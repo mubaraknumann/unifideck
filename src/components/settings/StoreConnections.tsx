@@ -128,10 +128,11 @@ const PendingSignInRow: FC<{ storeId: StoreId }> = ({ storeId }) => {
 // item 50. A mechanism that cannot work is worse than none, so this one goes.
 
 /**
- * Listed after the storefronts. GameVault is a self-hosted server rather
- * than a store, so it goes last instead of in alphabetical order.
+ * Listed after the storefronts. GameVault and RomM are self-hosted
+ * libraries rather than stores, so they go last instead of in
+ * alphabetical order.
  */
-const LISTED_LAST: readonly StoreId[] = ["gamevault"];
+const LISTED_LAST: readonly StoreId[] = ["gamevault", "romm"];
 
 /**
  * The status slot. A queued store gets a turning arrow, labelled for
