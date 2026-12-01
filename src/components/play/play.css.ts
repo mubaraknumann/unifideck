@@ -18,7 +18,7 @@
 import {
   playSectionClasses,
   basicAppDetailsSectionStylerClasses,
-} from "@decky/ui";
+} from "../../lib/steam-bridge/steam-modules/named-classes";
 
 const STYLE_ID = "unifideck-play-focus-styles";
 
@@ -61,10 +61,10 @@ export function nativeAppDetailsHideCss(): string {
     if (typeof v === "string" && v) classes.add(v);
   };
   // Native Play row (Gaming Mode + desktop variants).
-  add(basicAppDetailsSectionStylerClasses?.PlaySection);
-  add(playSectionClasses?.Container);
+  add(basicAppDetailsSectionStylerClasses().PlaySection);
+  add(playSectionClasses().Container);
   // Lower tabbed section (Activity / Community / Game Info + content).
-  add(basicAppDetailsSectionStylerClasses?.AppDetailsContainer);
+  add(basicAppDetailsSectionStylerClasses().AppDetailsContainer);
   return Array.from(classes)
     .map(
       (c) =>

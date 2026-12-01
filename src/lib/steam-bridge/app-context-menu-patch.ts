@@ -17,17 +17,22 @@
  * games — and unsupported stores (Microsoft xCloud) — are left untouched. The
  * patch only ADDS a menu item; it never mutates the overview or launch routing.
  */
+import { MenuItem, showModal } from "@decky/ui";
+import { createElement } from "react";
 import {
   afterPatch,
   fakeRenderComponent,
   findInReactTree,
   findInTree,
-  findModuleByExport,
-  MenuItem,
-  showModal,
   type Patch,
-} from "@decky/ui";
-import { createElement } from "react";
+} from "./kit";
+import {
+  findModuleWithExport,
+  getBackend,
+  isClassComponent,
+  viteModules,
+} from "./steam-modules";
+import { reportSurface } from "./steam-modules/health";
 import i18n from "i18next";
 import { getUnifideckGame } from "../library-filters";
 import { storeHasCapability } from "../../hooks/useStoreCapability";
@@ -197,14 +202,33 @@ function resolveAppId(component: {
   return found?.app?.appid ?? 0;
 }
 
-/** The `LibraryContextMenu` class component, or null if Steam changed it. */
+/**
+ * The `LibraryContextMenu` class component, or null if Steam changed it.
+ *
+ * Webpack: the sibling export (renders it with `navigator:`) of the module
+ * holding `().LibraryContextMenu`, fake-rendered to reach the class.
+ * Vite: that string is gone; the class is the one whose own source builds
+ * both the Play item (`launchSource`) and Properties (`AppProperties`)
+ * (verified live 2026-12-02: one class).
+ */
 function resolveLibraryContextMenu(): {
   prototype: Record<string, unknown>;
 } | null {
+  if (getBackend() === "vite") {
+    const hit = viteModules.only(
+      viteModules.findBySource(
+        ["launchSource", "AppProperties"],
+        isClassComponent,
+      ),
+    );
+    return hit && isClassComponent(hit.value) ? hit.value : null;
+  }
   try {
-    const mod = findModuleByExport(
-      (e: { toString?: () => string }) =>
-        !!e?.toString && e.toString().includes("().LibraryContextMenu"),
+    const mod = findModuleWithExport(
+      ["LibraryContextMenu"],
+      (e) =>
+        !!(e as { toString?: () => string })?.toString &&
+        String(e).includes("().LibraryContextMenu"),
     );
     const sibling = Object.values(mod ?? {}).find(
       (s: unknown) =>
@@ -212,7 +236,11 @@ function resolveLibraryContextMenu(): {
         (s as { toString: () => string }).toString().includes("navigator:"),
     );
     if (!sibling) return null;
-    return fakeRenderComponent(sibling as () => unknown).type ?? null;
+    return (
+      (fakeRenderComponent<{ type?: { prototype: Record<string, unknown> } }>(
+        sibling as () => unknown,
+      ).type as { prototype: Record<string, unknown> } | undefined) ?? null
+    );
   } catch (e) {
     console.error("[Unifideck] LibraryContextMenu resolve failed:", e);
     return null;
@@ -227,8 +255,13 @@ function resolveLibraryContextMenu(): {
 export function applyAppContextMenuPatch(): AppContextMenuPatchHandle {
   const LibraryContextMenu = resolveLibraryContextMenu();
   if (!LibraryContextMenu) {
+    reportSurface("game-context-menu", "off", {
+      detail: "LibraryContextMenu",
+      cost: '"Change executable…" and "Uninstall" in the game menu',
+    });
     return { unpatch: () => undefined };
   }
+  reportSurface("game-context-menu", "ok");
 
   let inner: Patch | undefined;
   const outer = afterPatch(
@@ -241,40 +274,44 @@ export function applyAppContextMenuPatch(): AppContextMenuPatchHandle {
         component as Parameters<typeof resolveAppId>[0],
       );
       if (!inner) {
-        inner = afterPatch(component, "type", (_a: unknown[], ret: unknown) => {
-          const proto = (
-            ret as { type?: { prototype?: Record<string, unknown> } }
-          )?.type?.prototype;
-          if (!proto) return ret;
-          afterPatch(proto, "render", (_b: unknown[], ret2: unknown) => {
-            const menuItems = (ret2 as { props?: { children?: unknown[] } })
-              ?.props?.children?.[0];
-            if (!isAppContextMenu(menuItems)) return ret2;
-            try {
-              patchMenuItems(menuItems as unknown[], appId);
-            } catch (e) {
-              console.error("[Unifideck] context-menu splice failed:", e);
-            }
-            return ret2;
-          });
-          afterPatch(
-            proto,
-            "shouldComponentUpdate",
-            (args: unknown[], shouldUpdate: unknown) => {
-              const next = (args?.[0] as { children?: unknown })?.children;
-              if (Array.isArray(next)) {
-                try {
-                  dedupe(next); // always clear stale, even when not updating
-                  if (shouldUpdate === true) patchMenuItems(next, appId);
-                } catch {
-                  /* wrong menu — leave it */
-                }
+        inner = afterPatch(
+          component as object,
+          "type",
+          (_a: unknown[], ret: unknown) => {
+            const proto = (
+              ret as { type?: { prototype?: Record<string, unknown> } }
+            )?.type?.prototype;
+            if (!proto) return ret;
+            afterPatch(proto, "render", (_b: unknown[], ret2: unknown) => {
+              const menuItems = (ret2 as { props?: { children?: unknown[] } })
+                ?.props?.children?.[0];
+              if (!isAppContextMenu(menuItems)) return ret2;
+              try {
+                patchMenuItems(menuItems as unknown[], appId);
+              } catch (e) {
+                console.error("[Unifideck] context-menu splice failed:", e);
               }
-              return shouldUpdate;
-            },
-          );
-          return ret;
-        });
+              return ret2;
+            });
+            afterPatch(
+              proto,
+              "shouldComponentUpdate",
+              (args: unknown[], shouldUpdate: unknown) => {
+                const next = (args?.[0] as { children?: unknown })?.children;
+                if (Array.isArray(next)) {
+                  try {
+                    dedupe(next); // always clear stale, even when not updating
+                    if (shouldUpdate === true) patchMenuItems(next, appId);
+                  } catch {
+                    /* wrong menu — leave it */
+                  }
+                }
+                return shouldUpdate;
+              },
+            );
+            return ret;
+          },
+        );
       } else {
         // Subsequent opens: the inner patch is bound to the FIRST menu's
         // component prototype and may not fire for this one — splice directly

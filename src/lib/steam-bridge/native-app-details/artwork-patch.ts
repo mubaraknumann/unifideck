@@ -26,7 +26,12 @@ import { getMatchedSteamAppId } from "../app-store-patcher";
 import { isUnifideckAppId } from "./gate";
 import { capLogoPosition, type LogoPosition } from "./logo-cap";
 import { patchSlot } from "./slot-patch";
-import { findClassMap, findExportInModule } from "./webpack";
+import {
+  findClassMap,
+  findExportInModule,
+  getBackend,
+  viteModules,
+} from "../steam-modules";
 
 let heroCss: string | null = null;
 
@@ -63,7 +68,9 @@ type GetHeroImages = (overview: AppRef) => HeroImages;
 type GetLogoImages = (overview: AppRef) => LogoImages;
 
 interface AssetStore {
-  GetHeroImages: GetHeroImages;
+  /** Webpack builds only. Vite builds have `GetHeroImage` instead, which
+   *  already counts a shortcut's custom hero as a real one. */
+  GetHeroImages?: GetHeroImages;
   GetLogoImages: GetLogoImages;
   GetLogoImagesForAppId: (
     appId: number,
@@ -77,10 +84,33 @@ function isAssetStore(v: unknown): v is AssetStore {
   return (
     !!o &&
     typeof o === "object" &&
-    typeof o.GetHeroImages === "function" &&
     typeof o.GetLogoImages === "function" &&
     typeof o.GetLogoImagesForAppId === "function"
   );
+}
+
+/**
+ * Steam's library asset store.
+ *
+ * Webpack: the export of the module holding `GetHeroImagesForAppId`.
+ * Vite: that method is gone (heroes moved to `GetHeroImage`); the store is
+ * the instance whose class holds `GetCustomLogoImageURLs` and
+ * `GetLogoImagesForAppId` (verified live 2026-12-02).
+ */
+function findAssetStore(): AssetStore | null {
+  if (getBackend() !== "vite") {
+    return findExportInModule(
+      ["GetHeroImagesForAppId", "GetCustomHeroImageURLs"],
+      isAssetStore,
+    );
+  }
+  const hit = viteModules.only(
+    viteModules.findBySource(
+      ["GetCustomLogoImageURLs", "GetLogoImagesForAppId"],
+      isAssetStore,
+    ),
+  );
+  return hit && isAssetStore(hit.value) ? hit.value : null;
 }
 
 /** Steam app ids whose details we already asked Steam for. */
@@ -128,13 +158,27 @@ function steamLogoPosition(
 
 /** Install the patches. Returns their disposer, or null when not found. */
 export function patchArtwork(): (() => void) | null {
-  const store = findExportInModule(
-    ["GetHeroImagesForAppId", "GetCustomHeroImageURLs"],
-    isAssetStore,
-  );
+  const store = findAssetStore();
   if (!store) return null;
-  const unpatchHero = patchSlot<GetHeroImages>(
-    store,
+  const unpatchHero = patchHeroImages(store);
+  const unpatchLogo = patchLogoImages(store);
+  return () => {
+    unpatchLogo();
+    unpatchHero?.();
+  };
+}
+
+/** True when this build reports a shortcut's custom hero as fallback art
+ *  (webpack builds), so the hero patch is needed. */
+export function heroPatchNeeded(): boolean {
+  const store = findAssetStore();
+  return !!store && typeof store.GetHeroImages === "function";
+}
+
+function patchHeroImages(store: AssetStore): (() => void) | null {
+  if (typeof store.GetHeroImages !== "function") return null;
+  return patchSlot<GetHeroImages>(
+    store as Required<AssetStore>,
     "GetHeroImages",
     (original) =>
       function getHeroImages(this: unknown, overview) {
@@ -160,7 +204,10 @@ export function patchArtwork(): (() => void) | null {
         }
       },
   );
-  const unpatchLogo = patchSlot<GetLogoImages>(
+}
+
+function patchLogoImages(store: AssetStore): () => void {
+  return patchSlot<GetLogoImages>(
     store,
     "GetLogoImages",
     (original) =>
@@ -182,8 +229,4 @@ export function patchArtwork(): (() => void) | null {
         }
       },
   );
-  return () => {
-    unpatchLogo();
-    unpatchHero();
-  };
 }

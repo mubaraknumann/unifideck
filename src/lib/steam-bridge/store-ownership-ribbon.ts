@@ -21,7 +21,7 @@
  * and none is deduplicated by URL.
  */
 import { call } from "@decky/api";
-import { Router } from "@decky/ui";
+import { gamepadMainWindow } from "./kit";
 import i18n from "i18next";
 import { rpcRoutes } from "../../api/rpc-routes";
 import { unwrapRpcEnvelope } from "../../api/useRPC";
@@ -134,7 +134,7 @@ function pathnameOf(update: unknown): string {
 }
 
 function gamepadWindow(): GamepadMainWindowInternals | undefined {
-  return Router.WindowStore?.GamepadUIMainWindowInstance as
+  return (gamepadMainWindow() ?? undefined) as
     | GamepadMainWindowInternals
     | undefined;
 }
@@ -249,7 +249,7 @@ export function startStoreOwnershipRibbon(): () => void {
       if (Date.now() - startedAt >= NO_WINDOW_WARN_MS) {
         warnOnce(
           "window",
-          "Router.WindowStore.GamepadUIMainWindowInstance not found (desktop / non-Big-Picture UI). The ribbon only works in Gaming Mode",
+          "SteamUIStore.WindowStore.GamepadUIMainWindowInstance not found (desktop / non-Big-Picture UI). The ribbon only works in Gaming Mode",
         );
       }
       return;

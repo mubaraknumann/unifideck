@@ -39,7 +39,7 @@
  * property lookup at call time, so wrapping the property reaches them.
  */
 import { call } from "@decky/api";
-import { findModuleExport } from "@decky/ui";
+import { findExportInModule } from "./steam-modules";
 
 import { rpcRoutes } from "../../api/rpc-routes";
 import { unwrapRpcEnvelope } from "../../api/useRPC";
@@ -207,15 +207,20 @@ async function noteForever(
 
 let dialog: ShowLaunchOptions | null | undefined;
 
+/** Steam's launch-options dialog: the function logging "showing launch
+ *  options" (webpack and Vite builds alike). */
+function findLaunchOptionsDialog(): ShowLaunchOptions | null {
+  return findExportInModule(
+    ["showing launch options"],
+    (e): e is ShowLaunchOptions =>
+      typeof e === "function" && String(e).includes("showing launch options"),
+  );
+}
+
 function findDialog(): ShowLaunchOptions | null {
   if (dialog === undefined) {
     try {
-      dialog =
-        (findModuleExport(
-          (e: unknown) =>
-            typeof e === "function" &&
-            String(e).includes("showing launch options"),
-        ) as ShowLaunchOptions | undefined) ?? null;
+      dialog = findLaunchOptionsDialog();
     } catch (error) {
       console.error(`${LOG} dialog lookup failed:`, error);
       dialog = null;

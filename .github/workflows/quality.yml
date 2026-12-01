@@ -174,3 +174,11 @@ jobs:
       # wrong union narrowing. Must be clean.
       - name: tsc --noEmit (hard gate)
         run: pnpm run typecheck
+
+      # ── Gate 8: vitest (hard) ──────────────────────────────
+      # The frontend unit tests, including the Steam module layer
+      # replayed against real captured Steam UI source
+      # (src/test-support/steam-fixtures, scripts/steam-fixtures).
+      # A lookup that would miss on that Steam build fails here.
+      - name: vitest (hard gate)
+        run: pnpm test

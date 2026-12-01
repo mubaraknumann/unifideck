@@ -1670,14 +1670,15 @@ _dev_release_changelog() {
             "refs/tags/$tag:refs/tags/$tag" >/dev/null 2>&1 || return 0
     fi
     local lines total
-    lines=$(git -C "$SCRIPT_DIR" log --no-merges --format='- %s (%h)' \
-        "$tag..HEAD" 2>/dev/null) || return 0
+    # Oldest first. Past the cap, the newest commits are the ones kept.
+    lines=$(git -C "$SCRIPT_DIR" log --reverse --no-merges \
+        --format='- %s (%h)' "$tag..HEAD" 2>/dev/null) || return 0
     [ -n "$lines" ] || return 0
     total=$(printf '%s\n' "$lines" | wc -l)
-    printf '%s\n' "$lines" | head -n "$DEV_CHANGELOG_MAX"
     if [ "$total" -gt "$DEV_CHANGELOG_MAX" ]; then
-        printf -- '- ...and %d more\n' "$((total - DEV_CHANGELOG_MAX))"
+        printf -- '- ...and %d earlier\n' "$((total - DEV_CHANGELOG_MAX))"
     fi
+    printf '%s\n' "$lines" | tail -n "$DEV_CHANGELOG_MAX"
 }
 
 publish_dev_release() {

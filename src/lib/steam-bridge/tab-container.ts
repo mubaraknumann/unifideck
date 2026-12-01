@@ -9,7 +9,7 @@
  * know which tabs to inject.
  */
 import React, { ReactElement } from "react";
-import { gamepadTabbedPageClasses } from "@decky/ui";
+import { gamepadTabbedPageClasses } from "./steam-modules/named-classes";
 import i18n from "i18next";
 import {
   runFilters,
@@ -383,7 +383,7 @@ export class UnifideckTabContainer {
         }
         return React.createElement(
           "span",
-          { className: gamepadTabbedPageClasses?.TabCount ?? "" },
+          { className: gamepadTabbedPageClasses().TabCount ?? "" },
           count,
         );
       },

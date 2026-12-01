@@ -14,7 +14,8 @@
  * from non-React code, confirmed safe by Decky's `@decky/ui`
  * implementation (showModal resolves the SP window via findSP()).
  */
-import { showModal, Navigation } from "@decky/ui";
+import { showModal } from "@decky/ui";
+import { navigate } from "../lib/steam-bridge/kit";
 import { EventBusClient } from "../api/event-bus-client";
 import { type ToastActionPayload } from "../types/events";
 import { CloudSaveConflictModal } from "../components/modals/CloudSaveConflictModal";
@@ -143,7 +144,7 @@ export function startBootEventListener(): () => void {
   unsubs.push(
     EventBusClient.subscribe("store_auth_complete", () => {
       try {
-        Navigation.Navigate("/library/home");
+        navigate("/library/home");
       } catch (e) {
         console.error("[BootEventListener] post-auth navigation failed:", e);
       }

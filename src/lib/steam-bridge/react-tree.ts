@@ -1,13 +1,13 @@
 /**
  * React tree traversal helpers.
  *
- * Wraps `@decky/ui`'s `findInReactTree` with a typed
+ * Wraps our kit's `findInReactTree` (same contract as `@decky/ui`'s) with a typed
  * signature and a depth limit. Steam's React tree is deep
  * (up to ~30 levels in some app detail views) so we cap the
  * search to avoid pathological cases when a matcher never
  * matches.
  */
-import { findInReactTree as deckyFind } from "@decky/ui";
+import { findInReactTree as kitFind } from "./kit";
 
 /**
  * Predicate run by `findInReactTree` against each node
@@ -28,7 +28,7 @@ export function findInReactTree<T = unknown>(
   if (root == null) return null;
 
   try {
-    const result = deckyFind(root, matcher);
+    const result = kitFind(root, matcher);
     return (result as T) ?? null;
   } catch {
     return null;
