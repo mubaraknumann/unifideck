@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "ゲーム実行ファイル",
       "fullReset": "完全リセット",
+      "game": "{{gameTitle}}",
       "gameLaunch": "ゲーム起動",
       "gameRepair": "ゲーム修復",
       "gameSetup": "ゲーム設定",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Xboxライブラリ",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "プレイできます",
     "itchKeyRejectedMessage": "再ログインしてください",
     "launcher": {
       "attemptingInstall": "取得中：{{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "再ログインしてください",
     "uninstallDone": "アンインストールしました",
     "updateQueued": "待機列に追加しました",
+    "updateReady": "アップデート完了",
     "updater": {
       "checkComplete": "確認が完了しました",
       "checkFailed": "確認に失敗しました",

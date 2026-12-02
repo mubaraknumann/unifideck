@@ -24,11 +24,15 @@ import {
 } from "../../lib/steam-bridge/native-app-details";
 import { describeDownload } from "../../components/downloads/download-progress-text";
 import { PLAY_FOCUS_CSS } from "../../components/play/play.css";
+import { isSteamDownloadsActive } from "../../lib/steam-bridge/steam-downloads";
 
 export const NativeDownloadBar: FC<{ appId: number }> = ({ appId }) => {
   const { t } = useTranslation();
   const state = usePlaySection(appId);
   if (state.kind !== "downloading") return null;
+  // Steam draws its own bar here once our download is in its downloads
+  // store (steam-downloads); a second bar would sit on top of it.
+  if (isSteamDownloadsActive()) return null;
   const c = getNativeClasses().playBar;
   const d = describeDownload(state.download, t);
   const paused = state.download.status !== "running";

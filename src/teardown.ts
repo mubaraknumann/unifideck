@@ -28,6 +28,7 @@ import { xboxPcStore } from "./stores/xbox-pc-store";
 export interface TeardownHandles {
   routerPatch?: RouterPatchHandle | null;
   nativeAppDetails?: (() => void) | null;
+  steamDownloads?: (() => void) | null;
   cacheAutoload?: (() => void) | null;
   libraryPatch?: RouterPatchHandle | null;
   collectionManager?: CollectionManagerHandle | null;
@@ -98,6 +99,7 @@ const DISPOSERS: Record<keyof TeardownHandles, (h: TeardownHandles) => void> = {
   routerPatch: (h) => h.routerPatch?.remove(),
   // Restores Steam's action button, play bar row and tabbed page.
   nativeAppDetails: (h) => h.nativeAppDetails?.(),
+  steamDownloads: (h) => h.steamDownloads?.(),
 };
 
 export function runTeardown(handles: TeardownHandles): void {

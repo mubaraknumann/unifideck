@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "Spelbestand",
       "fullReset": "Volledige reset",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Spel starten",
       "gameRepair": "Spelherstel",
       "gameSetup": "Spelinstelling",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Xbox-bibliotheek",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Speelklaar",
     "itchKeyRejectedMessage": "Meld je weer aan",
     "launcher": {
       "attemptingInstall": "Ophalen {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "Meld je weer aan",
     "uninstallDone": "Verwijderd",
     "updateQueued": "In de wachtrij",
+    "updateReady": "Bijgewerkt",
     "updater": {
       "checkComplete": "Check voltooid",
       "checkFailed": "Controle mislukt",

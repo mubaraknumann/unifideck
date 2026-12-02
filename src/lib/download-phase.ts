@@ -50,7 +50,9 @@ export function statusLabelKey(
   if (phase === "extracting") return "downloadsTab.extractingLabel";
   if (phase === "verifying") return "downloadsTab.verifyingLabel";
   if (phase === "finalizing") return "downloadsTab.finalizingLabel";
-  if (status === "queued") {
+  // A paused item is still in the queue: same label until "Paused" is
+  // translated.
+  if (status === "queued" || status === "paused") {
     return prev
       ? "downloadsTab.updateQueuedLabel"
       : "downloadsTab.downloadQueuedLabel";

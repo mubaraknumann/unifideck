@@ -246,6 +246,21 @@ describe(`Steam UI lookups on the captured Vite build`, () => {
     expect(feature.ExtraMargin).toBeTruthy();
   });
 
+  it("finds Steam's downloads store, the one our downloads are merged into", () => {
+    // Same needles as steam-downloads/store-shim.ts. The fixture rebuilds the
+    // instance's methods but not its fields, so the shape check there
+    // (the three maps) is covered by shims.test.ts.
+    const hits = mods.viteModules.findBySource(
+      ["RegisterForDownloadItemsUpdate", "m_DownloadItems"],
+      (v) =>
+        !!v &&
+        typeof v === "object" &&
+        typeof (v as { RegisterForDownloadItemsUpdate?: unknown })
+          .RegisterForDownloadItemsUpdate === "function",
+    );
+    expect(new Set(hits.map((h) => h.value)).size).toBe(1);
+  });
+
   it("finds Steam's Downloads page class (docs/feasibility/steam-downloads-page.md)", () => {
     const hits = mods.viteModules.findBySource(
       ["RegisterForDownloadItemsUpdate", "mapSectionItems"],

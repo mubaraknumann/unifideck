@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "Файл запуска",
       "fullReset": "Полный сброс",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Запуск игры",
       "gameRepair": "Починка игры",
       "gameSetup": "Настройка игры",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Библиотека Xbox",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Можно играть",
     "itchKeyRejectedMessage": "Войдите снова",
     "launcher": {
       "attemptingInstall": "Загрузка {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "Войдите снова",
     "uninstallDone": "Удалено",
     "updateQueued": "В очереди",
+    "updateReady": "Обновлено",
     "updater": {
       "checkComplete": "Проверено",
       "checkFailed": "Сбой проверки",

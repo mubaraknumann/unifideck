@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "Файл запуску гри",
       "fullReset": "Повне скидання",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Запуск гри",
       "gameRepair": "Ремонт гри",
       "gameSetup": "Налаштування гри",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Бібліотека Xbox",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Можна грати",
     "itchKeyRejectedMessage": "Увійдіть знову",
     "launcher": {
       "attemptingInstall": "Отримання {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "Увійдіть знову",
     "uninstallDone": "Видалено",
     "updateQueued": "Додано в чергу",
+    "updateReady": "Оновлено",
     "updater": {
       "checkComplete": "Перевірено",
       "checkFailed": "Збій перевірки",

@@ -129,3 +129,29 @@ async def pick_new_install_proton(item: DownloadItem, gets_prefix_setup: bool) -
     flat = "".join(ch for ch in tool.lower() if ch.isalnum())
     if "geproton" in flat or "protonge" in flat:  # not the Proton Experimental fallback
         item.proton_tool = tool
+
+
+async def announce_install_ready(bus: Any, item: DownloadItem) -> None:
+    """Toast that an install or update is finished and the game can be played.
+
+    Sent once the item is terminal: after the post-install prefix setup when
+    there is one, so the game really is ready. The header is the game's
+    title; the body says what happened. Best-effort: a toast must never fail
+    an install.
+    """
+    if not bus:
+        return
+    from unifideck.core.types.events import Events
+
+    try:
+        await bus.emit(
+            Events.LAUNCHER_STAGE,
+            i18n_title_key="toasts.header.game",
+            i18n_key="toasts.updateReady" if item.is_update else "toasts.installReady",
+            game_title=item.title or item.game_id,
+            store=item.store,
+            game_id=item.game_id,
+            severity="info",
+        )
+    except Exception:
+        logger.exception("[DownloadWorker] install-ready toast failed")

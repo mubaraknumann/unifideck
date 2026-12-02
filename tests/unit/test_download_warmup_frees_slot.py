@@ -153,7 +153,7 @@ async def test_wrapper_store_waits_for_running_setup(tmp_path, monkeypatch):
 
     gate.set()
     await asyncio.wait_for(asyncio.gather(*list(svc._running_tasks.values())), 5)
-    assert svc._head_can_start() is True
+    assert svc._next_startable_index() == 0
 
 
 @pytest.mark.asyncio

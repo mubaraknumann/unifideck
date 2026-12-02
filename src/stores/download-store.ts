@@ -190,6 +190,7 @@ function adaptQueue(raw: unknown): DownloadQueueInfo {
     current,
     active,
     state: running.length > 0 ? "running" : "idle",
+    suspended: obj.suspended === true,
   };
 }
 

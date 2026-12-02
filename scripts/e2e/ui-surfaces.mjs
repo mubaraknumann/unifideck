@@ -133,6 +133,9 @@ await check("boot surfaces report ok", async () => {
     "tile-store-badges",
     "game-context-menu",
     "native-artwork",
+    // Our downloads in Steam's Downloads page; the full scenario (installs
+    // real games) is scripts/e2e/steam-downloads.mjs.
+    "steam-downloads",
   ]) {
     assert(t[s], `${s} never reported`);
     assert(

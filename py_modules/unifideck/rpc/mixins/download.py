@@ -5,7 +5,9 @@ Carries two related surfaces:
 * per-game lifecycle — ``install_game`` / ``uninstall_game`` /
   ``update_game``;
 * download-queue management — ``cancel_download`` /
-  ``get_download_queue``.
+  ``get_download_queue`` and the Steam-Downloads-page controls
+  ``pause_download`` / ``resume_download`` / ``set_download_paused`` /
+  ``set_download_queue_index``.
 
 Storage-location RPCs (``get_storage_locations``,
 ``set_default_storage_location``, ``set_custom_install_path``)
@@ -423,6 +425,34 @@ class DownloadRPCMixin:
         """
         store, game_id = self._validate_pair(store, game_id)
         return await self._require_download().cancel(store, game_id)
+
+    async def pause_download(self, store: str, game_id: str) -> Any:
+        """Pause one download (Steam Downloads page: pause on a row)."""
+        store, game_id = self._validate_pair(store, game_id)
+        return await self._require_download().pause(store, game_id)
+
+    async def resume_download(
+        self, store: str, game_id: str, start_now: bool = False,
+    ) -> Any:
+        """Resume a paused download; ``start_now`` also moves it to the front."""
+        store, game_id = self._validate_pair(store, game_id)
+        return await self._require_download().resume(
+            store, game_id, start_now=bool(start_now),
+        )
+
+    async def set_download_paused(self, paused: bool) -> Any:
+        """Pause or resume the whole queue (Steam's hero pause button)."""
+        service = self._require_download()
+        return await (service.pause_all() if paused else service.resume_all())
+
+    async def set_download_queue_index(
+        self, store: str, game_id: str, index: int,
+    ) -> Any:
+        """Move a pending download to ``index`` among the pending ones."""
+        store, game_id = self._validate_pair(store, game_id)
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise RpcError("invalid_identifier", reason="index must be an int")
+        return await self._require_download().move(store, game_id, index)
 
     async def get_download_queue(self) -> Any:
         """Return the current download queue (sync method, no await)."""

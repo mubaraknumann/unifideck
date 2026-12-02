@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "游戏可执行文件",
       "fullReset": "完全重置",
+      "game": "{{gameTitle}}",
       "gameLaunch": "启动游戏",
       "gameRepair": "修复游戏",
       "gameSetup": "游戏设置",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Xbox 游戏库",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "可以开始游戏",
     "itchKeyRejectedMessage": "请重新登录",
     "launcher": {
       "attemptingInstall": "正在获取 {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "请重新登录",
     "uninstallDone": "已卸载",
     "updateQueued": "已加入队列",
+    "updateReady": "更新完成",
     "updater": {
       "checkComplete": "检查完成",
       "checkFailed": "检查失败",

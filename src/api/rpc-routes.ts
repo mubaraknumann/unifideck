@@ -68,6 +68,10 @@ export const rpcRoutes = {
   cancelDownload: "cancel_download",
   getDownloadQueue: "get_download_queue",
   clearDownloadHistory: "clear_download_history",
+  pauseDownload: "pause_download",
+  resumeDownload: "resume_download",
+  setDownloadPaused: "set_download_paused",
+  setDownloadQueueIndex: "set_download_queue_index",
   getAvailableUpdates: "get_available_updates",
   updateGame: "update_game",
   // A game paid for but not yet claimed (itch.io bundles): arm the claim

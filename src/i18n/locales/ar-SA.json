@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "ملف اللعبة",
       "fullReset": "إعادة ضبط كاملة",
+      "game": "{{gameTitle}}",
       "gameLaunch": "تشغيل اللعبة",
       "gameRepair": "إصلاح اللعبة",
       "gameSetup": "إعداد اللعبة",
@@ -385,6 +386,7 @@
       "xboxLibrary": "مكتبة Xbox",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "جاهزة للعب",
     "itchKeyRejectedMessage": "سجّل الدخول مجددًا",
     "launcher": {
       "attemptingInstall": "تنزيل {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "سجّل الدخول مجددًا",
     "uninstallDone": "تمت الإزالة",
     "updateQueued": "أُضيف للانتظار",
+    "updateReady": "تم التحديث",
     "updater": {
       "checkComplete": "اكتمل الفحص",
       "checkFailed": "فشل الفحص",

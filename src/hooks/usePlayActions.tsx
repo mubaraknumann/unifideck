@@ -112,7 +112,8 @@ export function useCancelDownload(
         );
       };
       // A queued game has not started, so it gets its own wording.
-      const queued = download.status === "queued";
+      const queued =
+        download.status === "queued" || download.status === "paused";
       const title = download.game_title;
       showModal(
         <ConfirmModal

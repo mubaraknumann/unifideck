@@ -55,6 +55,9 @@ if args[0] == "claim":
     sys.stderr.write("ERROR - EA refused the claim: NotFreeOrNoAppropriateSubscriptionError\\n" if {claim_rc} else "")
     print(json.dumps({{"claimed": True, "owned": True, "offer_id": args[2]}}) if not {claim_rc} else "")
     sys.exit({claim_rc})
+if args[0] == "build-size":
+    print(json.dumps({{"install_bytes": {install_bytes}}}) if {install_bytes} else "")
+    sys.exit(0 if {install_bytes} else 1)
 if args[0] == "build-locales":
     print(json.dumps({{"build_id": "/b.zip", "locales": ["en_US", "de_DE", "pl_PL"], "split": {split}}}))
     sys.exit(0)
@@ -80,14 +83,24 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _fake_cli(
     home: Path, *, rc: int = 0, final: str = '{"event": "done"}', claim_rc: int = 0, split: bool = True,
+    install_bytes: int = 4096,
 ) -> tuple[str, Path]:
     calls = home / "calls.jsonl"
     script = home / "maxima-cli"
     script.write_text(_FAKE.format(
         python=sys.executable, record=str(calls), final=final, rc=rc, claim_rc=claim_rc, split=split,
+        install_bytes=install_bytes,
     ))
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     return str(script), calls
+
+
+def _argvs(calls: Path) -> list[list[str]]:
+    return [json.loads(line)["argv"] for line in calls.read_text().splitlines()]
+
+
+def _install_call(calls: Path) -> dict[str, Any]:
+    return next(c for c in map(json.loads, calls.read_text().splitlines()) if c["argv"][0] == "install")
 
 
 def _record(home: Path, **over: str) -> InstallRecord:
@@ -169,7 +182,7 @@ async def test_install_records_the_build_and_reports_progress(home: Path) -> Non
     folder = home / "Games" / "EA" / "dragon-age-2"
     assert result.success, result.error
     assert result.install_path == str(folder)
-    call = json.loads(calls.read_text().splitlines()[0])
+    call = _install_call(calls)
     assert call["argv"] == ["install", "--offer-id", "OFB-EAST:59474", "--path", str(folder)]
     assert call["cwd"].endswith("/ea/maxima/run")
     record = read_record(_GAME_ID)
@@ -179,7 +192,10 @@ async def test_install_records_the_build_and_reports_progress(home: Path) -> Non
     assert result.metadata["exe_path"] == record.exe
     assert (record.build_id, record.version) == ("/b.zip", "1.04.8524.0")
     assert (folder / ".unifideck_manifest.json").is_file()
-    first = progress.await_args_list[0].args[0]
+    sent = [c.args[0] for c in progress.await_args_list]
+    # The folder and the build's installed size come first, before any byte.
+    assert sent[0] == {"install_dir": str(folder), "install_total_bytes": 4096}
+    first = next(p for p in sent if "percentage" in p)
     assert first["percentage"] == 50.0 and first["total_bytes"] == 100
 
 
@@ -227,9 +243,33 @@ async def test_no_language_leaves_the_build_default(home: Path) -> None:
     cli_path, calls = _fake_cli(home)
     installer = EAInstaller(MaximaCli(cli_path), AsyncMock(return_value=_ENTRY))
     assert (await installer.install(_GAME_ID, str(home / "Games"), None)).success
-    assert "--locale" not in json.loads(calls.read_text().splitlines()[0])["argv"]
+    assert "--locale" not in _install_call(calls)["argv"]
     record = read_record(_GAME_ID)
     assert record is not None and record.locale == ""
+
+
+async def test_a_picked_language_sends_the_folder_but_no_size(home: Path) -> None:
+    """The CLI skips other languages' files, so the whole build's size would be too big."""
+    cli_path, calls = _fake_cli(home)
+    progress = AsyncMock()
+    installer = EAInstaller(MaximaCli(cli_path), AsyncMock(return_value=_ENTRY))
+
+    assert (await installer.install(_GAME_ID, str(home / "Games"), progress, "de-DE")).success
+
+    folder = home / "Games" / "EA" / "dragon-age-2"
+    assert progress.await_args_list[0].args[0] == {"install_dir": str(folder)}
+    assert [a[0] for a in _argvs(calls)] == ["install"]
+
+
+async def test_an_unreadable_build_size_still_installs_and_sends_the_folder(home: Path) -> None:
+    cli_path, _ = _fake_cli(home, install_bytes=0)
+    progress = AsyncMock()
+    installer = EAInstaller(MaximaCli(cli_path), AsyncMock(return_value=_ENTRY))
+
+    assert (await installer.install(_GAME_ID, str(home / "Games"), progress)).success
+
+    folder = home / "Games" / "EA" / "dragon-age-2"
+    assert progress.await_args_list[0].args[0] == {"install_dir": str(folder)}
 
 
 async def test_a_failed_install_keeps_no_record(home: Path) -> None:
@@ -251,7 +291,7 @@ async def test_an_ea_play_game_is_claimed_before_its_first_download(home: Path) 
     assert result.success, result.error
     argvs = [json.loads(line)["argv"] for line in calls.read_text().splitlines()]
     assert argvs[0] == ["claim", "--offer-id", "OFB-EAST:59474"]
-    assert argvs[1][0] == "install"
+    assert [a[0] for a in argvs[1:]] == ["build-size", "install"]
     # Owned from here on: a retry or an update must not claim again.
     assert entry["claimable"] is False
 
@@ -267,7 +307,7 @@ async def test_an_owned_game_is_never_claimed(home: Path) -> None:
     cli_path, calls = _fake_cli(home)
     installer = EAInstaller(MaximaCli(cli_path), AsyncMock(return_value=_ENTRY))
     assert (await installer.install(_GAME_ID, str(home / "Games"), None)).success
-    assert [json.loads(line)["argv"][0] for line in calls.read_text().splitlines()] == ["install"]
+    assert [a[0] for a in _argvs(calls)] == ["build-size", "install"]
 
 
 async def test_a_refused_claim_fails_the_install_without_downloading(home: Path) -> None:

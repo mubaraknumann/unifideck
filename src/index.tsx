@@ -28,6 +28,7 @@ import { RootProvider } from "./contexts/RootProvider";
 import { QuickAccessPanel } from "./views/QuickAccessPanel";
 import { applyAppDetailsPatch } from "./views/AppDetailsPatch";
 import { startNativeAppDetails } from "./views/native-app-details";
+import { startSteamDownloads } from "./lib/steam-bridge/steam-downloads";
 import { applyLibraryPatch } from "./lib/steam-bridge/library-patch";
 import { startUnifideckCacheAutoload } from "./lib/library-filters";
 import { startCollectionManager } from "./lib/steam-bridge/collection-manager";
@@ -168,6 +169,14 @@ export default definePlugin(() => {
   void linkXboxPc({ auto: true });
   handles.xboxPcResetWatch = watchXboxPcReset();
   downloadStore.start();
+  // Our downloads on Steam's own Downloads page, download icon and game-page
+  // bar: merged into Steam's downloads store, so Steam draws them. After the
+  // download store, whose snapshot it feeds from.
+  try {
+    handles.steamDownloads = startSteamDownloads();
+  } catch (e) {
+    console.error("[Unifideck] Steam downloads integration start failed:", e);
+  }
   syncStore.start();
   // Boot-time event listener — handles STORE_ERROR, LAUNCHER_STAGE,
   // and STORE_AUTH_COMPLETE events independently of QAM mount.

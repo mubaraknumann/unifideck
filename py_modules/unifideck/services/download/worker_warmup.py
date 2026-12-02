@@ -58,15 +58,12 @@ class _WarmupMixin:
         warming = self._warming_keys()
         return sum(1 for key in self._running if key not in warming)
 
-    def _head_can_start(self) -> bool:
-        """Whether the item at the head of the queue may start now.
+    def _can_start_now(self, item: DownloadItem) -> bool:
+        """Whether ``item``, the next item in line, may start now.
 
         False only for a wrapper-store item while a warmup is running.
         """
-        if not self._queue:
-            return False
-        head = self._queue[0]
-        return not (self._warming_keys() and is_wrapper_store(head.store))
+        return not (self._warming_keys() and is_wrapper_store(item.store))
 
     def _warmup_applies(self, item: DownloadItem, result: Any = None) -> bool:
         """Whether this install gets an install-time prefix warmup.

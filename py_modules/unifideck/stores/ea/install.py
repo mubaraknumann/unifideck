@@ -25,6 +25,7 @@ from unifideck.core.safe_delete import safe_rmtree
 from unifideck.core.types import InstallResult, Result
 from unifideck.launcher.ea.records import InstallRecord, delete_record, read_record, write_record
 from unifideck.stores.shared.cli_install_helpers import DrainedRun, TailRingBuffer, run_drained_cli
+from unifideck.stores.shared.install_target import announce_install_target
 
 from .cli import MaximaCli, MaximaCliError
 from .ids import STORE
@@ -284,6 +285,20 @@ class EAInstaller:
             logger.warning("%s could not read the size of %s: %s", _LOG, game_id, e)
             return None
 
+    async def _install_bytes(self, game_id: str, entry: dict[str, Any], language: str | None) -> int | None:
+        """The live build's size once installed, or None when unsure.
+
+        With a language the CLI skips other languages' files, so the whole
+        build's size would be too big.
+        """
+        if language:
+            return None
+        try:
+            return await self._cli.build_size(str(entry["offer_id"]))
+        except MaximaCliError as e:
+            logger.info("%s no install size for %s: %s", _LOG, game_id, e)
+            return None
+
     async def uninstall(self, game_id: str) -> Result:
         """Delete the game folder and its record. The prefix is the RPC's job."""
         record = await asyncio.to_thread(read_record, game_id)
@@ -299,6 +314,7 @@ class EAInstaller:
         language: str | None = None,
     ) -> InstallResult:
         await asyncio.to_thread(lambda: folder.mkdir(parents=True, exist_ok=True))
+        await announce_install_target(progress_cb, folder, await self._install_bytes(game_id, entry, language))
         args = ["install", "--offer-id", str(entry["offer_id"]), "--path", str(folder)]
         if language:
             args += ["--locale", language]

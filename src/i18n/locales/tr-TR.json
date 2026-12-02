@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "Oyun Dosyası",
       "fullReset": "Tam Sıfırlama",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Oyun Başlatma",
       "gameRepair": "Oyun Onarımı",
       "gameSetup": "Oyun Kurulumu",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Xbox Kütüphanesi",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Oynamaya hazır",
     "itchKeyRejectedMessage": "Tekrar giriş yap",
     "launcher": {
       "attemptingInstall": "Alınıyor: {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "Tekrar giriş yap",
     "uninstallDone": "Kaldırıldı",
     "updateQueued": "Sıraya eklendi",
+    "updateReady": "Güncellendi",
     "updater": {
       "checkComplete": "Denetim bitti",
       "checkFailed": "Denetlenemedi",

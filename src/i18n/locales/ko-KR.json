@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "게임 실행 파일",
       "fullReset": "전체 초기화",
+      "game": "{{gameTitle}}",
       "gameLaunch": "게임 실행",
       "gameRepair": "게임 복구",
       "gameSetup": "게임 설정",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Xbox 라이브러리",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "플레이 가능",
     "itchKeyRejectedMessage": "다시 로그인하세요",
     "launcher": {
       "attemptingInstall": "받는 중: {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "다시 로그인하세요",
     "uninstallDone": "제거됨",
     "updateQueued": "대기열에 추가됨",
+    "updateReady": "업데이트 완료",
     "updater": {
       "checkComplete": "확인 완료",
       "checkFailed": "확인 실패",

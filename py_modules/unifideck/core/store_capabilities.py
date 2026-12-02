@@ -78,6 +78,21 @@ EXE_OVERRIDE_STORES = EXE_OVERRIDE_DIRECT_STORES | {"epic"}
 #: as "playable" instead. Not a ``capability_flags`` key: no frontend reads it.
 SUBSCRIPTION_LIBRARY_STORES = frozenset({"microsoft"})
 
+#: Stores whose install can be paused: the download is killed and re-run
+#: later, and the store CLI picks up from the data already on disk (legendary
+#: ``.resume``, gogdl ``.gogdl-resume``, maxima ``.maxima-files``, Xodus's
+#: journal; nile skips files that verify). itch and GameVault are absent:
+#: their cancel path deletes the partial data, so a "pause" would restart
+#: from zero. Vendor-client stores are absent: the client owns the download.
+PAUSABLE_STORES = frozenset({"epic", "gog", "amazon", "ea", "microsoft"})
+
+#: Stores whose CLI, after a resume, reports progress over the REMAINING work
+#: only (legendary's percentage, gogdl's written/total). The download worker
+#: re-bases those reports onto where the pause left off.
+RESUME_REPORTS_REMAINING_STORES = frozenset({"epic", "gog"})
+# Neither set is a ``capability_flags`` key: the backend decides
+# (``DownloadItem.can_pause``) and the UI reads the per-item answer.
+
 
 def capability_flags(store: str) -> dict[str, bool]:
     """The capability booleans for *store*, for the store-info payload.

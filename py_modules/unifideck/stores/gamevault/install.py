@@ -39,9 +39,10 @@ from typing import Any
 
 from unifideck.core.safe_delete import foreign_installs_under, safe_rmtree
 from unifideck.core.types import InstallResult, Result
+from unifideck.stores.shared.install_target import announce_install_target
 from unifideck.stores.shared.launch_target import find_executable
 
-from .archive import extract_archive, mkdir_p
+from .archive import extract_archive, mkdir_p, zip_install_size
 from .markers import (
     load_all_install_info,
     load_install_info,
@@ -145,6 +146,10 @@ class GameVaultInstaller:
             # whatever else was in it.
             if not await asyncio.to_thread(game_dir.exists):
                 created_dir = game_dir
+            await announce_install_target(
+                progress_callback, game_dir,
+                await asyncio.to_thread(zip_install_size, acquired.path),
+            )
             await extract_archive(acquired.path, game_dir)
 
             exe_path = await asyncio.to_thread(

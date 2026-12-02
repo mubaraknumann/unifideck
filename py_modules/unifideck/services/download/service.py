@@ -124,6 +124,7 @@ class DownloadService(_WorkerMixin):
 
         await self._load_queue()
         await self._load_history()
+        await self._load_control_state()
 
         # Emit queued event for all items restored from disk
         if self._bus:
@@ -209,6 +210,10 @@ class DownloadService(_WorkerMixin):
                 is_update=is_update,
                 language=language or "",
                 download_dir=download_dir,
+                # Known size up front, so a queued row shows it (Steam's
+                # Downloads page lists every queued game with its size). The
+                # store's own progress replaces it once the download starts.
+                total_bytes=max(0, int(required_bytes or 0)),
                 # Ubisoft is a launcher-driven (UPC) install with no real
                 # download — mark it "manual" from enqueue so the UI shows the
                 # indeterminate "Installing in <vendor client>" state instead
@@ -378,6 +383,8 @@ class DownloadService(_WorkerMixin):
             "running": [item.to_dict() for item in running_items],
             "finished": [item.to_dict() for item in finished_items],
             "state": "running" if running_items else "idle",
+            # Pause-all (``queue_control``): nothing starts until resumed.
+            "suspended": self.suspended,
         }
 
     async def clear_history(self, item_id: str | None = None) -> int:

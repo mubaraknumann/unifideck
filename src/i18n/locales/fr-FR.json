@@ -368,6 +368,7 @@
       "epic": "Epic Games",
       "executable": "Exécutable",
       "fullReset": "Réinitialisation",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Lancement du jeu",
       "gameRepair": "Réparation",
       "gameSetup": "Configuration",
@@ -385,6 +386,7 @@
       "xboxLibrary": "Jeux Xbox",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Prêt à jouer",
     "itchKeyRejectedMessage": "Reconnectez-vous",
     "launcher": {
       "attemptingInstall": "Récupère {{version}}",
@@ -498,6 +500,7 @@
     "ubisoftSignInExpiredMessage": "Reconnectez-vous",
     "uninstallDone": "Désinstallé",
     "updateQueued": "Ajouté à la file",
+    "updateReady": "Mis à jour",
     "updater": {
       "checkComplete": "Recherche finie",
       "checkFailed": "Non vérifié",

@@ -28,10 +28,13 @@ from unifideck.launcher.wrapper_stores import (
 )
 from unifideck.stores.shared.wrapper_install import CLIENT_CLOSED
 
+from .disk_progress import DiskProgressSampler
 from .installed_game import build_installed_game
 from .models import MAX_FINISHED_HISTORY, DownloadItem, classify_download_error
+from .progress_apply import apply_progress
+from .queue_control import _QueueControlMixin
 from .worker_helpers import (
-    apply_dict_progress,
+    announce_install_ready,
     pick_new_install_proton,
     track_task,
 )
@@ -58,7 +61,7 @@ _ERROR_BACKOFF_SEC: float = 5.0
 _PHASE_DONE = "complete"
 
 
-class _WorkerMixin(_WarmupMixin):
+class _WorkerMixin(_WarmupMixin, _QueueControlMixin):
     """Queue worker + install dispatcher for DownloadService.
 
     Attribute declarations satisfy mypy; at runtime they come
@@ -115,11 +118,11 @@ class _WorkerMixin(_WarmupMixin):
         """
         to_start: list[DownloadItem] = []
         async with self._lock:
-            while (
-                self._download_slots_used() < self._max_concurrent
-                and self._head_can_start()
-            ):
-                item = self._queue.pop(0)
+            while self._download_slots_used() < self._max_concurrent:
+                idx = self._next_startable_index()
+                if idx is None:
+                    break
+                item = self._queue.pop(idx)
                 key = f"{item.store}:{item.game_id}"
                 self._running[key] = item
                 to_start.append(item)
@@ -166,10 +169,14 @@ class _WorkerMixin(_WarmupMixin):
         try:
             await self._execute_install(item, key)
         except asyncio.CancelledError:
-            # ``DownloadService.cancel`` killed the running task. Mark
-            # + emit, then re-raise so the task machinery sees a clean
+            # ``DownloadService.cancel`` killed the running task: mark + emit.
+            # A pause cancels the same way and re-queues the item instead.
+            # Re-raise either way so the task machinery sees a clean
             # cancellation.
-            await self._mark_cancelled(item, key)
+            if self._pause_target(key):
+                await self._requeue_paused(item, key)
+            else:
+                await self._mark_cancelled(item, key)
             raise
         except Exception as e:
             logger.exception(
@@ -350,10 +357,12 @@ class _WorkerMixin(_WarmupMixin):
         if not self._warmup_applies(item, result):
             self._mark_item_complete(item)
             await self._finalise_install(item, result, store, key)
+            await announce_install_ready(self._bus, item)
             return
         await self._finalise_install(item, result, store, key)
         await self._run_prefix_warmup(item, key)
         self._mark_item_complete(item)
+        await announce_install_ready(self._bus, item)
         # Nothing else fires after this point — ``_cleanup_running`` is silent —
         # so the terminal state above needs an event of its own or the frontend
         # renders the warmup row forever.
@@ -472,7 +481,8 @@ class _WorkerMixin(_WarmupMixin):
         if running_tasks is not None:
             running_tasks.pop(key, None)
         finished = getattr(self, "_finished", None)
-        if isinstance(finished, list):
+        # A paused install went back into the queue; it is not history.
+        if isinstance(finished, list) and item.status not in ("queued", "paused"):
             # ``key`` is exactly the ``id`` that ``to_dict`` synthesises and
             # the frontend keys its rows on.
             for i in range(len(finished) - 1, -1, -1):
@@ -495,27 +505,15 @@ class _WorkerMixin(_WarmupMixin):
     async def _update_progress(self, item: DownloadItem, progress: Any) -> None:
         """Progress callback invoked from the store's ``install_game``.
 
-        Stores report progress in two shapes:
-        - Epic/Amazon pass a bare ``float`` (0.0-100.0), or a partial
-          ``dict`` when one output line only carries some of the fields.
-        - GOG/Ubisoft pass a ``dict`` with ``percentage``,
-          ``downloaded_bytes``, ``total_bytes``, ``speed_bps``,
-          ``eta_seconds``, ``phase``.
-
-        Either way the merged item is what gets emitted, as ``item=`` —
-        the same shape as every other ``DOWNLOAD_*`` event and byte-for-byte
-        what ``get_download_queue`` hands the frontend, so the UI applies it
-        by row id instead of guessing that it belongs to the visible row.
-        Carrying the whole item also means ``download_phase`` /
-        ``download_phase`` reaches the row on the progress tick rather than on
-        the next queue refetch.
+        ``progress_apply`` merges the report (a bare percentage or a dict)
+        into the item and re-bases it after a resume; ``disk_progress``
+        samples the install directory for Steam's "Installing files" bar and
+        disk rate. The merged item is emitted as ``item=``: the same shape as
+        every other ``DOWNLOAD_*`` event and what ``get_download_queue``
+        returns, so the UI applies it by row id.
         """
-        if isinstance(progress, (int, float)):
-            item.progress = float(progress)
-            if item.progress > 0:
-                item.download_phase = "downloading"
-        elif isinstance(progress, dict):
-            apply_dict_progress(item, progress)
+        apply_progress(item, progress)
+        await self._disk_sampler().sample(item)
         if self._bus:
             from unifideck.core.types.events import Events
 
@@ -523,3 +521,11 @@ class _WorkerMixin(_WarmupMixin):
                 Events.DOWNLOAD_PROGRESS,
                 item=item.to_dict(),
             )
+
+    def _disk_sampler(self) -> DiskProgressSampler:
+        """The host's install-directory sampler, created on first use."""
+        sampler: DiskProgressSampler | None = getattr(self, "_disk_progress", None)
+        if sampler is None:
+            sampler = DiskProgressSampler()
+            self._disk_progress = sampler
+        return sampler
