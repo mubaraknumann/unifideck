@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -20,8 +21,7 @@ logger = logging.getLogger(__name__)
 # ``_cffi_backend`` — unlike the launcher process itself, which Steam starts
 # via ``bin/unifideck-launcher``'s ``#!/usr/bin/env python3`` shebang and whose
 # cryptography import DOES need a matching backend. That coverage is handled at
-# build time: keep ACCEPTED_VERSIONS in sync with LAUNCHER_PYTHON_VERSIONS in
-# build-plugin.sh so a backend is shipped for every host Python we accept.
+# build time for the launcher's host Python in ``build-plugin.sh``.
 PYTHON_CANDIDATES: list[str] = [
     "/usr/bin/python3.14",
     "/usr/bin/python3.13",
@@ -30,10 +30,21 @@ PYTHON_CANDIDATES: list[str] = [
     "/usr/bin/python3.10",
     "/usr/bin/python3",
 ]
-ACCEPTED_VERSIONS = {"3.10", "3.11", "3.12", "3.13", "3.14"}
+
+
+def _python_candidates() -> list[str]:
+    """Known system locations first, then the active PATH's ``python3``."""
+    candidates = [*PYTHON_CANDIDATES]
+    path_python = shutil.which("python3")
+    if path_python:
+        candidates.append(path_python)
+    return list(dict.fromkeys(candidates))
+
+
 def find_python_3_10_plus() -> Path:
-    """Find python 3 10 plus."""
-    for candidate in PYTHON_CANDIDATES:
+    """Find a system Python >=3.10 for the umu zipapp."""
+    candidates = _python_candidates()
+    for candidate in candidates:
         path = Path(candidate)
         if not path.is_file():
             continue
@@ -48,14 +59,33 @@ def find_python_3_10_plus() -> Path:
                 timeout=5,
             )
         except (subprocess.SubprocessError, OSError):
+            logger.debug(
+                "[launcher.proton] Python probe failed: %s",
+                candidate,
+                exc_info=True,
+            )
             continue
         ver = out.decode().strip()
-        if ver in ACCEPTED_VERSIONS:
+        try:
+            major, minor = (int(part) for part in ver.split(".")[:2])
+        except ValueError:
+            logger.debug(
+                "[launcher.proton] Python probe returned an invalid version: %s (%r)",
+                candidate,
+                ver,
+            )
+            continue
+        if major == 3 and minor >= 10:
             logger.info("[launcher.proton] python selected: %s (%s)", candidate, ver)
             return path
+        logger.debug(
+            "[launcher.proton] Python %s at %s does not meet the Python 3.10+ requirement",
+            ver,
+            candidate,
+        )
     raise DependencyMissingError(
         "No Python 3.10+ interpreter found on system",
-        context={"tried": PYTHON_CANDIDATES},
+        context={"tried": candidates},
     )
 
 # Compat-tool roots live in ``vdf_compat`` — see ``compat_tool_roots()``.
