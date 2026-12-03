@@ -100,6 +100,27 @@ async function shot(name) {
   return file;
 }
 
+/**
+ * Safety net: if an uninstall confirmation is open, press its Cancel and
+ * report it. This script must never uninstall anything.
+ */
+async function cancelUninstallDialog() {
+  return bpm.evaluate(`(() => {
+    const title = [...document.querySelectorAll("div")].find(
+      (e) => e.children.length === 0 && /Confirm Uninstall/i.test(e.textContent),
+    );
+    if (!title) return false;
+    let box = title;
+    const cancelIn = (el) =>
+      [...el.querySelectorAll("button,[role=button],.DialogButton")].find(
+        (b) => b.textContent.trim() === "Cancel",
+      );
+    while (box && !cancelIn(box)) box = box.parentElement;
+    cancelIn(box)?.click();
+    return true;
+  })()`);
+}
+
 // ── checks ─────────────────────────────────────────────────
 
 const results = [];
@@ -201,19 +222,50 @@ if (!APP) {
 await check("native game page", async () => {
   assert(APP, "no Unifideck game found (pass --app <appid>)");
   await NAV(`/library/app/${APP}`);
-  await sleep(3000);
-  const d = await bpm.evaluate(`({
-    legacy: document.querySelectorAll(".unifideck-hide-native-play,.unifideck-play-btn").length,
-    playFrom: document.querySelectorAll(".unifideck-play-from").length,
-  })`);
+  // The play bar row is patched by a probe on first paint, then re-renders.
+  let d = {};
+  for (let i = 0; i < 16; i++) {
+    await sleep(500);
+    d = await bpm.evaluate(`({
+      legacy: document.querySelectorAll(".unifideck-hide-native-play,.unifideck-play-btn").length,
+      stats: document.querySelectorAll("[data-unifideck-stats]").length,
+    })`);
+    if (d.stats) break;
+  }
   assert(
     d.legacy === 0,
     "legacy game page markers present (native App-Details not active)",
   );
-  assert(d.playFrom > 0, "our action host not rendered on Steam's Play button");
+  assert(
+    d.stats > 0,
+    "our stats are not in Steam's play bar (row patch not live)",
+  );
   await shot("02-game-page");
   return `app ${APP}`;
 });
+
+await check(
+  "play bar: health, Uninstall (cloud line when the game has one)",
+  async () => {
+    const t = await shared.evaluate(
+      "window.__unifideckSurfaces?.['native-play-bar'] ?? null",
+    );
+    assert(t, "native-play-bar never reported (row probe did not run)");
+    assert(
+      t.state === "ok",
+      `native-play-bar is ${t.state}: ${t.detail ?? ""}`,
+    );
+    const d = await bpm.evaluate(`({
+    uninstall: document.querySelectorAll("[data-unifideck-uninstall]").length,
+    cloud: document.querySelectorAll(".unifideck-cloud-row").length,
+  })`);
+    // Picked from the Installed tab, so the trash button must be there.
+    assert(d.uninstall > 0, "no Uninstall button in the play bar");
+    return `row + section patched; cloud line ${
+      d.cloud ? "shown" : "not applicable for this game"
+    }`;
+  },
+);
 
 await check("Game Info tab", async () => {
   await NAV(`/library/app/${APP}/tab/GameInfo`);
@@ -239,15 +291,22 @@ await check("game menu items", async () => {
     "window.DFL?.playSectionClasses?.MenuButton ?? null",
   );
   assert(menuClass, "MenuButton class unknown (window.DFL.playSectionClasses)");
+  // Our own play-bar buttons (Uninstall) also wear Steam's button classes:
+  // never click anything inside our markup.
   const opened = await bpm.evaluate(`(() => {
     const btns = [...document.querySelectorAll(${JSON.stringify(
       "." + menuClass,
-    )})];
+    )})].filter((b) => !b.closest("[data-unifideck-uninstall]"));
     btns[btns.length - 1]?.click();
     return btns.length > 0;
   })()`);
   assert(opened, "gear button not found");
   await sleep(1500);
+  if (await cancelUninstallDialog()) {
+    throw new Error(
+      "clicked an Uninstall button instead of the gear (dialog cancelled, nothing removed)",
+    );
+  }
   const items = await bpm.evaluate(
     `[...document.querySelectorAll("div")].filter(e => e.children.length === 0 && /^(Uninstall|Change executable…|Properties\\.\\.\\.)$/.test(e.textContent.trim())).map(e => e.textContent.trim())`,
   );
@@ -263,6 +322,7 @@ await check("game menu items", async () => {
   return items.join(", ");
 });
 
+await cancelUninstallDialog();
 await NAV("/library/home");
 shared.close();
 bpm.close();

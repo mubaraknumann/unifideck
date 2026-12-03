@@ -158,7 +158,7 @@ const StatusAndStats: FC<Props> = ({ appId, overview }) => {
     (stats.steamLastPlayed ? formatLastPlayed(stats.steamLastPlayed) : null);
 
   return (
-    <div className={c.StatusAndStats}>
+    <div className={c.StatusAndStats} data-unifideck-stats="">
       {statusFor(state, t)}
       <div className={c.StatusNameContainer}>
         <div className={c.GameStatsSection}>
