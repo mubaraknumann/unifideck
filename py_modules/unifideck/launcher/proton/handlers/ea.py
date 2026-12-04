@@ -20,7 +20,13 @@ import logging
 from pathlib import Path
 
 from unifideck.launcher.ea import maxima
-from unifideck.launcher.ea.fingerprint import pin_install_date
+from unifideck.launcher.ea.build_manifest import launcher_parameters
+from unifideck.launcher.ea.fingerprint import (
+    confirm_install_date,
+    confirmed_date,
+    forget_fingerprint,
+    pin_install_date,
+)
 from unifideck.launcher.ea.records import InstallRecord, read_record
 from unifideck.launcher.ea.sidecar import DEBUG_MARKER, Sidecar, SidecarError, start_sidecar
 from unifideck.launcher.ea.standin import reap_standin, run_standin, wants_standin
@@ -40,6 +46,9 @@ from unifideck.utils.config_helpers import read_config_str_cold_start
 
 logger = logging.getLogger(__name__)
 
+#: Maxima refused to send a fingerprint other than the game's first.
+_FINGERPRINT_CHANGED = "FINGERPRINT_CHANGED"
+
 
 async def ea_launch(plan: ProtonLaunchPlan) -> int:
     """Prepare the prefix, start the sidecar, run the game, stop the sidecar."""
@@ -48,7 +57,7 @@ async def ea_launch(plan: ProtonLaunchPlan) -> int:
     await asyncio.to_thread(ensure_crt_activation_manifest, plan.context.exe_path)
     sidecar = await _start_sidecar(plan, record, cli)
     try:
-        rc = await _run_game(plan, sidecar)
+        rc = await _run_game(plan, sidecar, await _manifest_args(plan, record))
     finally:
         await sidecar.stop()
     if rc != 0:
@@ -90,7 +99,7 @@ async def _start_sidecar(plan: ProtonLaunchPlan, record: InstallRecord, cli: Pat
     await asyncio.to_thread(pin_install_date, ctx.game_id, state.prefix_path)
     env = {**plan.env, **maxima.base_env(), **maxima.prefix_env(state.prefix_path, state.proton_path, state.umu_wrapper)}
     try:
-        return await start_sidecar(cli, record.offer_id, ctx.exe_path, env)
+        sidecar = await _sidecar_resetting_lost_fingerprint(cli, record, ctx.exe_path, env)
     except SidecarError as e:
         refusal = e.licence_refusal
         if refusal:
@@ -105,12 +114,49 @@ async def _start_sidecar(plan: ProtonLaunchPlan, record: InstallRecord, cli: Pat
             "EA licence or LSX unavailable", subprocess_rc=e.returncode or -1,
             context={"store": "ea", "game_id": ctx.game_id, "detail": e.detail[-300:]},
         ) from e
+    await asyncio.to_thread(confirm_install_date, ctx.game_id, state.prefix_path)
+    return sidecar
 
 
-async def _run_game(plan: ProtonLaunchPlan, sidecar: Sidecar) -> int:
+async def _sidecar_resetting_lost_fingerprint(
+    cli: Path, record: InstallRecord, exe: Path, env: dict[str, str],
+) -> Sidecar:
+    """``start_sidecar``, once more after a reset when the first fingerprint is lost.
+
+    No install date was ever confirmed for the game (a reinstall by an older
+    build, or a prefix recreated before the date was kept), so its first
+    fingerprint cannot be rebuilt and Maxima would refuse it forever. Its pin
+    is dropped and the current fingerprint sent: EA counts one more PC, once.
+    """
+    try:
+        return await start_sidecar(cli, record.offer_id, exe, env)
+    except SidecarError as e:
+        if e.licence_refusal != _FINGERPRINT_CHANGED:
+            raise
+        if await asyncio.to_thread(confirmed_date, record):
+            raise
+        if not await asyncio.to_thread(forget_fingerprint, record, maxima.data_dir()):
+            raise
+    logger.warning(
+        "[EA] %s: its first machine fingerprint was lost with an older install, so the current one is sent; "
+        "EA counts one more PC for it", record.game_id,
+    )
+    return await start_sidecar(cli, record.offer_id, exe, env)
+
+
+async def _manifest_args(plan: ProtonLaunchPlan, record: InstallRecord) -> list[str]:
+    """The arguments the build's manifest gives the exe (a DOSBox game's ``-conf``)."""
+    exe = plan.context.exe_path
+    args = await asyncio.to_thread(launcher_parameters, Path(record.install_path), exe)
+    if args:
+        logger.info("[EA] %s: starting %s with the build's arguments %s", plan.context.game_id, exe.name, args)
+    return args
+
+
+async def _run_game(plan: ProtonLaunchPlan, sidecar: Sidecar, manifest_args: list[str]) -> int:
     """The game under umu, with the Origin client stand-in beside it when there is one."""
     exe = plan.context.exe_path
-    argv = [str(plan.python_bin), str(plan.umu_wrapper), str(exe), *plan.state.game_args]
+    argv = [str(plan.python_bin), str(plan.umu_wrapper), str(exe), *manifest_args, *plan.state.game_args]
     cwd = exe.parent if exe.parent.is_dir() else None
     env = {**plan.env, **sidecar.env}
     if plan.state.prefix_path:

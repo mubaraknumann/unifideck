@@ -207,6 +207,8 @@ async def _resolve_game_exe(
     app_id = (entry.app_id if entry else 0) or 0
     exe = (entry.exe if entry else "") or ""
     work_dir = (entry.work_dir if entry else "") or ""
+    if not exe and store == "ea":
+        exe = _ea_record_exe(game_id, game_key)
     if not exe:
         if not work_dir:
             work_dir = _install_path_from_cache(store, game_id)
@@ -222,6 +224,20 @@ async def _resolve_game_exe(
     if store == "gog":
         exe = _prefer_gog_start_script(exe, work_dir, game_key)
     return exe, work_dir, has_entry, app_id
+
+
+def _ea_record_exe(game_id: str, game_key: str) -> str:
+    """The exe EA's offer or build manifest named at install, from its install record.
+
+    A guess from the folder can pick an installer script (``__Installer/Cleanup.exe``).
+    """
+    from unifideck.launcher.ea.records import read_record
+
+    record = read_record(game_id)
+    if record is None or not record.exe or not Path(record.exe).is_file():
+        return ""
+    logger.info("[launcher.dispatcher] %s has no exe in games.map, using its install record's %s", game_key, record.exe)
+    return record.exe
 
 
 def _prefer_gog_start_script(exe: str, work_dir: str, game_key: str) -> str:

@@ -68,6 +68,10 @@ WRAPPER_EXES = {
 #: ``stores`` and must not import from it.
 STAGING_DIRS = frozenset({"uplay_download"})
 
+#: Installer folders that ship beside the game: EA builds keep their install
+#: scripts and ``Cleanup.exe`` in ``__Installer``. Matched ignoring case.
+INSTALLER_DIRS = frozenset({"__installer"})
+
 class ExeFinder:
     """Score-based .exe picker for game install directories."""
 
@@ -123,7 +127,8 @@ class ExeFinder:
           in the mutable list).
         * ``STAGING_DIRS`` are pruned the same way, so a
           vendor's download staging tree is never even
-          scored — see that constant for why.
+          scored — see that constant for why. So are
+          ``INSTALLER_DIRS``.
         * Skip non-``.exe`` files and the
           ``WRAPPER_EXES`` blocklist.
 
@@ -137,7 +142,7 @@ class ExeFinder:
         for root, dirs, files in os.walk(install_path):
             rel = os.path.relpath(root, install_path)
             depth = 0 if rel == "." else rel.count(os.sep) + 1
-            dirs[:] = [d for d in dirs if d not in STAGING_DIRS]
+            dirs[:] = [d for d in dirs if d not in STAGING_DIRS and d.lower() not in INSTALLER_DIRS]
             if depth > 3:
                 dirs.clear()
                 continue

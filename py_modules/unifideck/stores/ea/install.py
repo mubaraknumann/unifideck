@@ -14,7 +14,6 @@ import asyncio
 import json
 import logging
 import os
-import re
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -23,6 +22,11 @@ from typing import Any
 from unifideck.core.manifest import write_manifest
 from unifideck.core.safe_delete import safe_rmtree
 from unifideck.core.types import InstallResult, Result
+from unifideck.launcher.ea.build_manifest import (
+    exe_relative_path,
+    manifest_exe_template,
+    resolve_case_insensitive,
+)
 from unifideck.launcher.ea.records import InstallRecord, delete_record, read_record, write_record
 from unifideck.stores.shared.cli_install_helpers import DrainedRun, TailRingBuffer, run_drained_cli
 from unifideck.stores.shared.install_target import announce_install_target
@@ -39,76 +43,11 @@ EntryLookup = Callable[[str], Awaitable[dict[str, Any] | None]]
 EXIT_WAIT_S = 60
 #: The CLI prints progress every second, also while it checks existing files.
 STALL_S = 300.0
-_REGISTRY_PREFIX = re.compile(r"^\[[^\]]*\]")
-#: The build's own manifest; its ``<runtime><launcher>`` entries name the game exe.
-BUILD_MANIFEST = "__Installer/installerdata.xml"
-_LAUNCHER = re.compile(r"<launcher\b[^>]*>(.*?)</launcher>", re.DOTALL | re.IGNORECASE)
-_ESCAPES = {"&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'"}
-
-
-def exe_relative_path(template: str | None) -> str | None:
-    """The game exe relative to its folder, from an EA path template.
-
-    ``[HKEY_LOCAL_MACHINE\\...\\Install Dir]bin_ship\\Game.exe`` → ``bin_ship/Game.exe``.
-    """
-    if not template or not template.lower().endswith(".exe"):
-        return None
-    relative = _REGISTRY_PREFIX.sub("", template).replace("\\", "/").strip("/")
-    return relative or None
-
-
-def resolve_case_insensitive(root: Path, relative: str) -> Path | None:
-    """``root/relative`` matched one component at a time ignoring case, or None."""
-    current = root
-    for part in relative.split("/"):
-        if not part:
-            continue
-        exact = current / part
-        if exact.exists():
-            current = exact
-            continue
-        try:
-            match = next((c for c in current.iterdir() if c.name.lower() == part.lower()), None)
-        except OSError:
-            return None
-        if match is None:
-            return None
-        current = match
-    return current if current.is_file() else None
 
 
 def game_folder(base_path: str | None, slug: str) -> Path:
     """``<base_path>/EA/<slug>``; ``base_path`` is the queue's storage root."""
     return Path(base_path or "~/Games").expanduser() / "EA" / slug
-
-
-def _tag(block: str, name: str) -> str:
-    match = re.search(rf"<{name}\b[^>]*>(.*?)</{name}>", block, re.DOTALL | re.IGNORECASE)
-    if match is None:
-        return ""
-    return re.sub(r"&\w+;", lambda m: _ESCAPES.get(m.group(0), m.group(0)), match.group(1)).strip()
-
-
-def manifest_exe_template(folder: Path) -> str | None:
-    """The game exe template the downloaded build's manifest names, or None.
-
-    Some offers carry no path template in EA's catalogue; the build still
-    names its launcher. Trial and hidden launchers are skipped.
-    """
-    manifest = resolve_case_insensitive(folder, BUILD_MANIFEST)
-    if manifest is None:
-        return None
-    try:
-        text = manifest.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return None
-    for block in _LAUNCHER.findall(text):
-        if _tag(block, "trial") == "1" or _tag(block, "hidden") == "1":
-            continue
-        path = _tag(block, "filePath")
-        if exe_relative_path(path):
-            return path
-    return None
 
 
 def locate_exe(folder: Path, entry: dict[str, Any]) -> tuple[Path, str] | str:
