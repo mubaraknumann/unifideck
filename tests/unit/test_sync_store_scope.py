@@ -255,6 +255,7 @@ async def test_scoped_sync_fetches_one_store_and_keeps_the_rest(harness):
     assert done["stores_synced"] == ["gog"], "only gog may be swept"
     assert done["fetched_stores"] == ["gog"]
     assert done["force_stores"] == ["gog"], "only gog's shortcuts are rewritten"
+    assert done["is_force"] is False, "metadata fills in only what is missing"
     assert sorted(g.store for g in done["games"]).count("epic") == 3
     assert len(done["games"]) == 8
     assert events["started"][-1]["scope"] == "stores"

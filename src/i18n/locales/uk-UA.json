@@ -278,7 +278,8 @@
       "openStorageManager": "Звільнити місце",
       "retryLibrarySync": "Оновити",
       "retrySync": "Повторити",
-      "signInToStore": "Увійти"
+      "signInToStore": "Увійти",
+      "openSetupGuide": "Інструкція"
     },
     "auth": {
       "accessDenied": "Вхід відхилено",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Немає теки Steam",
       "xboxPcVcRedistMissing": "Немає VC++",
       "xboxPcVcRuntimeFailed": "Збій VC++",
-      "launchingGame": "Запуск…"
+      "launchingGame": "Запуск…",
+      "eacRuntimeMissing": "Потрібен EAC",
+      "antiCheatSteamOs": "Не для SteamOS",
+      "antiCheatHostUnsupported": "ПК не підходить"
     },
     "library": {
       "syncStoreFailed": "Збій: {{store}}",
@@ -821,6 +825,20 @@
     "open": "Відкрити itch.io",
     "openFailed": "Не вдалося відкрити сторінку itch.io для отримання гри",
     "notClaimed": "Гру не отримано, тому встановлення не почалося"
+  },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat у Linux (бета)",
+    "ready": "{{title}} використовує Easy Anti-Cheat від Epic для Linux, що поки в беті. Цей ПК проходить перевірки, які може прочитати Unifideck. Решту Epic перевірить під час запуску гри.",
+    "steamos": "{{title}} поки не працює в SteamOS. Античит Epic зараз підтримує лише деякі настільні Linux. Встановити гру можна, але на цьому пристрої вона не запуститься.",
+    "unsupported": "{{title}} потребує ввімкнених Secure Boot, TPM 2.0 та IOMMU, як пояснює інструкція Epic. Цьому ПК бракує: {{missing}}. Можна встановити зараз і завершити налаштування перед грою.",
+    "install": "Усе одно встановити",
+    "guide": "Інструкція",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "блокування ядра",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "Виявлено зміну акаунта",

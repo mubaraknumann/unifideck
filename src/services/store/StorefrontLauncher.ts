@@ -164,10 +164,12 @@ export function hasStorefront(store: StoreId): boolean {
  * Order matters. Refresh auth status FIRST, so a token that died in
  * there (the user signed out, or switched accounts) flips the row back
  * to "Sign in". Only then sync — and only if the store still reports
- * connected, because `request_auth_sync` triggers the post-sync
- * reconcile sweep, which REMOVES a logged-out store's shortcuts.
- * Syncing a store we just lost would delete the user's library tiles
- * for it. The sync covers this store alone; the others are not touched.
+ * connected, because the sync ends in the reconcile sweep, which REMOVES
+ * a logged-out store's shortcuts. Syncing a store we just lost would
+ * delete the user's library tiles for it. The sync covers this store
+ * alone: it fetches a fresh game list (bypassing the store's own cache,
+ * so a game just bought shows up) and fills in only missing metadata and
+ * artwork.
  */
 async function settleAfterClose(store: StoreId): Promise<void> {
   await authStore.refetch();
@@ -179,9 +181,13 @@ async function settleAfterClose(store: StoreId): Promise<void> {
   }
   try {
     await prepareForSync();
-    // Only the store that was opened: `request_auth_sync` is a full sync of
-    // every store, so closing one shop used to re-sync them all.
-    await call<[StoreId[]], unknown>(rpcRoutes.syncStoreLibraries, [store]);
+    // Only the store that was opened; closing one shop used to re-sync
+    // every store. Tagged so the log tells it apart from "Sync games".
+    await call<[StoreId[], string], unknown>(
+      rpcRoutes.syncStoreLibraries,
+      [store],
+      "storefront",
+    );
   } catch (e) {
     console.error(`[StorefrontLauncher:${store}] post-shop sync failed:`, e);
   }

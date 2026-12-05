@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any, NoReturn
 
+from unifideck.launcher.anticheat.runtime import installed_eac_runtime
 from unifideck.launcher.proton.infrastructure.prefix_layout import game_prefix_root
 from unifideck.launcher.steam_offline import steam_offline_mode
 from unifideck.launcher.types.context import LaunchContext
@@ -60,7 +61,7 @@ from .game_manifest import GameInfo, inspect_game
 from .layout import ActiveComponents, credential_dir, license_cache_dir, validate_pid
 from .output import OutputSink, classify_failure, game_crashed
 from .prefix import prepare_prefix, proton_env
-from .prefix_checks import installed_battleye_runtime, installed_eac_runtime
+from .prefix_checks import installed_battleye_runtime
 from .prefix_vcredist import (
     STEAM_REDIST_DIR,
     VC_ARCHES,

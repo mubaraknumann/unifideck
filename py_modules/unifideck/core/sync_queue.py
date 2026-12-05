@@ -118,13 +118,20 @@ class ResolvedRun:
 
     @property
     def is_force(self) -> bool:
-        """Whether every store this run fetches was asked to bypass its cache.
+        """Whether metadata and compat refresh every entry, cached or not.
 
-        Metadata and compat refresh every entry on a force run. A mixed
-        run (one store forced, another from cache) refreshes only what is
-        missing, rather than forcing the stores nobody asked to force.
+        Only a Force Sync of every store does (Library Sync → Force Sync).
+        A store row's "Sync games" also bypasses that store's library
+        cache, but only to get its current game list: it used to re-fetch
+        the metadata of every game in the store (327 Epic games on each
+        press) when only the new ones needed it. Every other run fills in
+        just what is missing.
         """
-        return bool(self.fetch_force) and not self.fetch_cached
+        return (
+            self.everyone
+            and bool(self.fetch_force)
+            and self.fetch_force == self.fetched
+        )
 
     def scope(self, stores: frozenset[str]) -> list[str] | None:
         """``stores`` as a payload scope: ``None`` when it means "all of them".

@@ -72,12 +72,16 @@ def test_only_a_full_fetch_of_every_store_replaces_the_library(
     assert run.is_partial is partial
 
 
-def test_force_counts_only_when_every_fetched_store_was_forced():
-    mixed = SyncPlan.for_stores(["epic"], fetch="force").merge(
-        SyncPlan.for_stores(["gog"], fetch="cached"),
+def test_only_force_sync_of_every_store_refreshes_cached_metadata():
+    """A store row's Sync games re-fetched all 327 Epic games' metadata."""
+    assert sync_plan(force=True).resolve(["epic", "gog"]).is_force
+    assert not sync_plan().resolve(["epic", "gog"]).is_force
+    one = SyncPlan.for_stores(["epic"], fetch="force").resolve(["epic"])
+    assert not one.is_force, "Sync games fills in only what is missing"
+    mixed = sync_plan(force=True).merge(
+        SyncPlan.for_stores(["epic"], art="replace"),
     ).resolve(["epic", "gog"])
-    assert mixed.is_force is False
-    assert SyncPlan.for_stores(["epic"], fetch="force").resolve(["epic"]).is_force
+    assert mixed.is_force
 
 
 def test_scope_is_none_only_for_everything_in_a_full_run():

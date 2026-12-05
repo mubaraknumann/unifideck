@@ -67,16 +67,22 @@ class SyncRPCMixin(CleanupRPCMixin):
             sync_plan(force=True, resync_artwork=resync_artwork),
         )
 
-    async def sync_store_libraries(self, stores: Any = None) -> Any:
-        """A store row's "Sync games": fetch ``stores``' libraries again.
+    async def sync_store_libraries(
+        self, stores: Any = None, source: Any = "manual",
+    ) -> Any:
+        """Fetch ``stores``' libraries again: a row's "Sync games", or the
+        sync after a store page closes.
 
-        Bypasses each store's own library cache, since the user asked for
-        it by name, and fetches the games' missing artwork.
+        Bypasses each store's own library cache (a game bought a moment
+        ago is not in it), and fills in only missing metadata and artwork.
 
         Args:
             stores: list of store ids, or ``None`` for every store.
+            source: where the request came from, for the log
+                (``"manual"``, ``"storefront"``).
         """
-        return await self.sync_service.sync_stores(stores)
+        label = source if source in ("manual", "storefront") else "manual"
+        return await self.sync_service.sync_stores(stores, source=label)
 
     async def resync_store_artwork(
         self, stores: Any = None, replace: bool = False,

@@ -27,6 +27,9 @@
  *    retried once. No language picker: Xodus picks the package. When the
  *    game has DLC over 1 GiB, `DlcSelectModal` asks which to install
  *    first (small DLC always installs with the game).
+ *  - A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): a
+ *    notice says whether this machine qualifies and offers Epic's setup
+ *    guide (`services/store/anticheat-flow.tsx`). It informs, never blocks.
  *  - Other stores: pass straight through.
  */
 import { useCallback, useState } from "react";
@@ -52,6 +55,7 @@ import {
   needsXboxPcSetup,
   runXboxPcSetup,
 } from "../services/store/xbox-pc-flow";
+import { confirmAntiCheatHost } from "../services/store/anticheat-flow";
 import { xboxPcSnapshot } from "./useXboxPcStatus";
 import { downloadSizeBytes } from "./useGameSize";
 import {
@@ -129,6 +133,9 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
         }
         if (needsXboxPcSetup(game, xboxPcSnapshot().status)) {
           if (!(await runXboxPcSetup())) return null;
+        }
+        if (!(await whileChoosing(() => confirmAntiCheatHost(game)))) {
+          return null;
         }
         const install = async (opts: {
           storage: string;

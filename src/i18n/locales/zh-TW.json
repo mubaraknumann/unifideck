@@ -278,7 +278,8 @@
       "openStorageManager": "釋出空間",
       "retryLibrarySync": "重新整理遊戲庫",
       "retrySync": "重試",
-      "signInToStore": "登入"
+      "signInToStore": "登入",
+      "openSetupGuide": "設定指南"
     },
     "auth": {
       "accessDenied": "登入遭拒",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "找不到 Steam 資料夾",
       "xboxPcVcRedistMissing": "缺少 VC++",
       "xboxPcVcRuntimeFailed": "VC++ 安裝失敗",
-      "launchingGame": "啟動中…"
+      "launchingGame": "啟動中…",
+      "eacRuntimeMissing": "需要 EAC",
+      "antiCheatSteamOs": "不支援 SteamOS",
+      "antiCheatHostUnsupported": "此電腦不支援"
     },
     "library": {
       "syncStoreFailed": "失敗：{{store}}",
@@ -860,6 +864,20 @@
     "open": "開啟 itch.io",
     "openFailed": "無法開啟 itch.io 領取頁面",
     "notClaimed": "遊戲未被領取，因此安裝沒有開始"
+  },
+  "antiCheatModal": {
+    "title": "Linux 版 Easy Anti-Cheat（測試版）",
+    "ready": "{{title}} 使用 Epic 的 Linux 版 Easy Anti-Cheat（測試版）。此電腦通過了 Unifideck 能讀取的檢查，其餘項目由 Epic 在遊戲啟動時檢查。",
+    "steamos": "{{title}} 暫時無法在 SteamOS 上執行。Epic 的反作弊目前只支援部分桌面 Linux 系統。你仍可安裝，但它不會在此裝置上啟動。",
+    "unsupported": "依照 Epic 設定指南，{{title}} 需要開啟 Secure Boot、TPM 2.0 和 IOMMU。此電腦缺少：{{missing}}。你可以現在安裝，在遊玩前完成設定。",
+    "install": "仍要安裝",
+    "guide": "設定指南",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "核心鎖定",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "已偵測的帳號切換",

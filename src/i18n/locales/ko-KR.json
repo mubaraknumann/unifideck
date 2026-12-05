@@ -278,7 +278,8 @@
       "openStorageManager": "공간 확보",
       "retryLibrarySync": "라이브러리 새로고침",
       "retrySync": "재시도",
-      "signInToStore": "로그인"
+      "signInToStore": "로그인",
+      "openSetupGuide": "설정 가이드"
     },
     "auth": {
       "accessDenied": "로그인 거부됨",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Steam 폴더 없음",
       "xboxPcVcRedistMissing": "VC++ 없음",
       "xboxPcVcRuntimeFailed": "VC++ 실패",
-      "launchingGame": "실행 중…"
+      "launchingGame": "실행 중…",
+      "eacRuntimeMissing": "EAC 필요",
+      "antiCheatSteamOs": "SteamOS 미지원",
+      "antiCheatHostUnsupported": "PC 미지원"
     },
     "library": {
       "syncStoreFailed": "실패: {{store}}",
@@ -821,6 +825,20 @@
     "open": "itch.io 열기",
     "openFailed": "itch.io 받기 페이지를 열 수 없습니다",
     "notClaimed": "게임을 받지 않아 설치가 시작되지 않았습니다"
+  },
+  "antiCheatModal": {
+    "title": "Linux용 Easy Anti-Cheat (베타)",
+    "ready": "{{title}}은(는) Epic의 Linux용 Easy Anti-Cheat(베타)를 사용합니다. 이 PC는 Unifideck가 확인할 수 있는 항목을 통과했습니다. 나머지는 게임 시작 시 Epic이 확인합니다.",
+    "steamos": "{{title}}은(는) 아직 SteamOS에서 실행되지 않습니다. Epic 안티치트는 현재 일부 데스크톱 Linux만 지원합니다. 설치는 가능하지만 이 기기에서는 시작되지 않습니다.",
+    "unsupported": "{{title}}에는 Epic 가이드에 나온 대로 Secure Boot, TPM 2.0, IOMMU가 필요합니다. 이 PC에 없는 항목: {{missing}}. 지금 설치하고 플레이 전에 설정을 마칠 수 있습니다.",
+    "install": "그래도 설치",
+    "guide": "설정 가이드",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "커널 잠금",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "계정 변경 감지됨",

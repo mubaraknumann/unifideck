@@ -278,7 +278,8 @@
       "openStorageManager": "Ruimte vrijmaken",
       "retryLibrarySync": "Vernieuw lijst",
       "retrySync": "Opnieuw",
-      "signInToStore": "Aanmelden"
+      "signInToStore": "Aanmelden",
+      "openSetupGuide": "Handleiding"
     },
     "auth": {
       "accessDenied": "Geweigerd",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Geen Steam-map",
       "xboxPcVcRedistMissing": "VC++ ontbreekt",
       "xboxPcVcRuntimeFailed": "VC++ mislukt",
-      "launchingGame": "Starten…"
+      "launchingGame": "Starten…",
+      "eacRuntimeMissing": "EAC nodig",
+      "antiCheatSteamOs": "Niet op SteamOS",
+      "antiCheatHostUnsupported": "PC ongeschikt"
     },
     "library": {
       "syncStoreFailed": "Mislukt: {{store}}",
@@ -821,6 +825,20 @@
     "open": "itch.io openen",
     "openFailed": "De itch.io-pagina om de game te claimen kon niet worden geopend",
     "notClaimed": "De game is niet geclaimd, dus de installatie is niet gestart"
+  },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat op Linux (bèta)",
+    "ready": "{{title}} gebruikt Epics Easy Anti-Cheat voor Linux, dat nog in bèta is. Deze pc doorstaat de controles die Unifideck kan lezen. Epic controleert de rest bij het starten van de game.",
+    "steamos": "{{title}} draait nog niet op SteamOS. Epics anti-cheat ondersteunt voorlopig alleen sommige desktop-Linuxsystemen. Je kunt het installeren, maar het start niet op dit apparaat.",
+    "unsupported": "{{title}} heeft Secure Boot, TPM 2.0 en IOMMU nodig, zoals Epics handleiding uitlegt. Deze pc mist: {{missing}}. Je kunt nu installeren en de instelling afronden voordat je speelt.",
+    "install": "Toch installeren",
+    "guide": "Handleiding",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "kernel-lockdown",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "Accountwijziging gedetecteerd",

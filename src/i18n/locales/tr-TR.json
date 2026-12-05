@@ -278,7 +278,8 @@
       "openStorageManager": "Yer aç",
       "retryLibrarySync": "Yenile",
       "retrySync": "Yeniden dene",
-      "signInToStore": "Giriş yap"
+      "signInToStore": "Giriş yap",
+      "openSetupGuide": "Kurulum rehberi"
     },
     "auth": {
       "accessDenied": "Giriş reddedildi",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Steam yolu yok",
       "xboxPcVcRedistMissing": "VC++ eksik",
       "xboxPcVcRuntimeFailed": "VC++ başarısız",
-      "launchingGame": "Başlatılıyor…"
+      "launchingGame": "Başlatılıyor…",
+      "eacRuntimeMissing": "EAC gerekli",
+      "antiCheatSteamOs": "SteamOS'ta yok",
+      "antiCheatHostUnsupported": "PC uyumsuz"
     },
     "library": {
       "syncStoreFailed": "Hata: {{store}}",
@@ -821,6 +825,20 @@
     "open": "itch.io'yu aç",
     "openFailed": "itch.io talep sayfası açılamadı",
     "notClaimed": "Oyun talep edilmediği için kurulum başlamadı"
+  },
+  "antiCheatModal": {
+    "title": "Linux'ta Easy Anti-Cheat (beta)",
+    "ready": "{{title}}, Epic'in beta aşamasındaki Linux için Easy Anti-Cheat'ini kullanır. Bu bilgisayar Unifideck'in okuyabildiği kontrolleri geçiyor. Gerisini oyun açılırken Epic kontrol eder.",
+    "steamos": "{{title}} henüz SteamOS'ta çalışmıyor. Epic'in hile koruması şimdilik yalnızca bazı masaüstü Linux sistemlerini destekliyor. Yükleyebilirsin ama bu cihazda açılmaz.",
+    "unsupported": "{{title}}, Epic'in rehberinde anlatıldığı gibi Secure Boot, TPM 2.0 ve IOMMU ister. Bu bilgisayarda eksik olan: {{missing}}. Şimdi yükleyip oynamadan önce kurulumu bitirebilirsin.",
+    "install": "Yine de yükle",
+    "guide": "Kurulum rehberi",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "çekirdek kilidi",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "Hesap Değişikliği Algılandı",

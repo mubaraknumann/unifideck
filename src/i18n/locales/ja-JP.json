@@ -278,7 +278,8 @@
       "openStorageManager": "空き容量を増やす",
       "retryLibrarySync": "ライブラリを更新",
       "retrySync": "再試行",
-      "signInToStore": "ログインする"
+      "signInToStore": "ログインする",
+      "openSetupGuide": "設定ガイド"
     },
     "auth": {
       "accessDenied": "ログインが拒否されました",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Steamフォルダーなし",
       "xboxPcVcRedistMissing": "VC++がありません",
       "xboxPcVcRuntimeFailed": "VC++の導入に失敗",
-      "launchingGame": "起動中…"
+      "launchingGame": "起動中…",
+      "eacRuntimeMissing": "EACが必要です",
+      "antiCheatSteamOs": "SteamOS非対応",
+      "antiCheatHostUnsupported": "このPCは非対応"
     },
     "library": {
       "syncStoreFailed": "失敗：{{store}}",
@@ -821,6 +825,20 @@
     "open": "itch.io を開く",
     "openFailed": "itch.io の受け取りページを開けませんでした",
     "notClaimed": "ゲームが受け取られなかったため、インストールは開始されませんでした"
+  },
+  "antiCheatModal": {
+    "title": "Linux版 Easy Anti-Cheat（ベータ）",
+    "ready": "{{title}} は Epic の Linux 版 Easy Anti-Cheat（ベータ）を使います。この PC は Unifideck が確認できる項目を満たしています。残りはゲーム起動時に Epic が確認します。",
+    "steamos": "{{title}} はまだ SteamOS で動きません。Epic のアンチチートは現在、一部のデスクトップ Linux のみ対応しています。インストールはできますが、このデバイスでは起動しません。",
+    "unsupported": "{{title}} には Epic のガイドにあるとおり Secure Boot、TPM 2.0、IOMMU が必要です。この PC に足りないもの：{{missing}}。今インストールして、プレイ前に設定を済ませることもできます。",
+    "install": "インストールする",
+    "guide": "設定ガイド",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "カーネルロックダウン",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "アカウントの変更を検出しました",

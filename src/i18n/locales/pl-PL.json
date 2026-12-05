@@ -278,7 +278,8 @@
       "openStorageManager": "Zwolnij miejsce",
       "retryLibrarySync": "Odśwież listę",
       "retrySync": "Ponów",
-      "signInToStore": "Zaloguj się"
+      "signInToStore": "Zaloguj się",
+      "openSetupGuide": "Poradnik"
     },
     "auth": {
       "accessDenied": "Odmowa logowania",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Brak folderu",
       "xboxPcVcRedistMissing": "Brak VC++",
       "xboxPcVcRuntimeFailed": "Błąd VC++",
-      "launchingGame": "Uruchamianie…"
+      "launchingGame": "Uruchamianie…",
+      "eacRuntimeMissing": "Wymaga EAC",
+      "antiCheatSteamOs": "Nie na SteamOS",
+      "antiCheatHostUnsupported": "PC nie spełnia"
     },
     "library": {
       "syncStoreFailed": "Błąd: {{store}}",
@@ -821,6 +825,20 @@
     "open": "Otwórz itch.io",
     "openFailed": "Nie udało się otworzyć strony itch.io do odebrania gry",
     "notClaimed": "Gra nie została odebrana, więc instalacja się nie rozpoczęła"
+  },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat w Linuksie (beta)",
+    "ready": "{{title}} używa Easy Anti-Cheat od Epic dla Linuksa, który jest w becie. Ten komputer przechodzi testy, które Unifideck może odczytać. Resztę Epic sprawdzi przy starcie gry.",
+    "steamos": "{{title}} nie działa jeszcze na SteamOS. Na razie anti-cheat Epic obsługuje tylko niektóre desktopowe Linuksy. Możesz zainstalować grę, ale nie uruchomi się na tym urządzeniu.",
+    "unsupported": "{{title}} wymaga włączenia Secure Boot, TPM 2.0 i IOMMU, jak opisuje poradnik Epic. Temu komputerowi brakuje: {{missing}}. Możesz zainstalować teraz i dokończyć konfigurację przed grą.",
+    "install": "Zainstaluj mimo to",
+    "guide": "Poradnik",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "blokada jądra",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "Wykryto zmianę konta",

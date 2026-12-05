@@ -17,10 +17,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from unifideck.launcher.anticheat.runtime import EAC_RUNTIME_APPID
 from unifideck.launcher.types.errors import LauncherError
 from unifideck.launcher.types.exit_codes import ExitCode
 
-from .prefix_checks import BATTLEYE_RUNTIME_APPID, EAC_RUNTIME_APPID
+from .prefix_checks import BATTLEYE_RUNTIME_APPID
 
 _PREFIX = "toasts.launcher."
 

@@ -172,6 +172,7 @@ async def _prepare_epic_env(
     is best-effort and never blocks the launch.
     """
     from unifideck.launcher.proton.compat.epic import (
+        apply_eac_runtime_env,
         apply_eos_overlay,
         build_legendary_env,
         resolve_legendary_bin,
@@ -185,7 +186,14 @@ async def _prepare_epic_env(
         logger.exception(
             "[launcher.proton.epic] EOS overlay step failed (non-fatal)",
         )
-    return legendary_bin, build_legendary_env(plan, config_path)
+    env = build_legendary_env(plan, config_path)
+    try:
+        apply_eac_runtime_env(plan, env)
+    except Exception:
+        logger.exception(
+            "[launcher.proton.epic] Easy Anti-Cheat runtime step failed (non-fatal)",
+        )
+    return legendary_bin, env
 
 
 def _resolve_epic_language(plan: ProtonLaunchPlan) -> str:

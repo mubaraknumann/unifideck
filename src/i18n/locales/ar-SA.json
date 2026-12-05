@@ -278,7 +278,8 @@
       "openStorageManager": "تفريغ مساحة",
       "retryLibrarySync": "تحديث المكتبة",
       "retrySync": "إعادة المحاولة",
-      "signInToStore": "تسجيل الدخول"
+      "signInToStore": "تسجيل الدخول",
+      "openSetupGuide": "دليل الإعداد"
     },
     "auth": {
       "accessDenied": "رُفض تسجيل الدخول",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "لا مجلد Steam",
       "xboxPcVcRedistMissing": "VC++ مفقود",
       "xboxPcVcRuntimeFailed": "فشل VC++",
-      "launchingGame": "جارٍ التشغيل…"
+      "launchingGame": "جارٍ التشغيل…",
+      "eacRuntimeMissing": "يلزم EAC",
+      "antiCheatSteamOs": "ليس لـ SteamOS",
+      "antiCheatHostUnsupported": "الجهاز غير مدعوم"
     },
     "library": {
       "syncStoreFailed": "فشل {{store}}",
@@ -821,6 +825,20 @@
     "open": "فتح itch.io",
     "openFailed": "تعذّر فتح صفحة الاستلام في itch.io",
     "notClaimed": "لم تُستلم اللعبة، لذلك لم يبدأ التثبيت"
+  },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat على لينكس (تجريبي)",
+    "ready": "تستخدم {{title}} نظام Easy Anti-Cheat من Epic على لينكس، وهو تجريبي. يجتاز هذا الجهاز الفحوص التي يستطيع Unifideck قراءتها، وتتحقق Epic من الباقي عند بدء اللعبة.",
+    "steamos": "لا يمكن تشغيل {{title}} على SteamOS بعد. يدعم نظام مكافحة الغش من Epic بعض أنظمة لينكس المكتبية فقط حاليًا. يمكنك تثبيتها، لكنها لن تعمل على هذا الجهاز.",
+    "unsupported": "تحتاج {{title}} إلى تفعيل Secure Boot وTPM 2.0 وIOMMU كما يشرح دليل Epic. ينقص هذا الجهاز: {{missing}}. يمكنك التثبيت الآن وإكمال الإعداد قبل اللعب.",
+    "install": "التثبيت على أي حال",
+    "guide": "دليل الإعداد",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "قفل النواة",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "تم رصد تغيير الحساب",

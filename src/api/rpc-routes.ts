@@ -80,6 +80,9 @@ export const rpcRoutes = {
   // page before the shop window opens, check the claim once it closes.
   beginStoreClaim: "begin_store_claim",
   finishStoreClaim: "finish_store_claim",
+  // A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): can this
+  // machine run it? Asked before the download starts.
+  getAnticheatStatus: "get_anticheat_status",
   // Game info / metadata (StoreRPCMixin)
   getGameInfo: "get_game_info",
   getGameMetadataDisplay: "get_game_metadata_display",

@@ -278,7 +278,8 @@
       "openStorageManager": "Platz schaffen",
       "retryLibrarySync": "Aktualisieren",
       "retrySync": "Wiederholen",
-      "signInToStore": "Anmelden"
+      "signInToStore": "Anmelden",
+      "openSetupGuide": "Anleitung"
     },
     "auth": {
       "accessDenied": "Abgelehnt",
@@ -496,7 +497,10 @@
       "xboxPcSteamRootMissing": "Kein Steam-Pfad",
       "xboxPcVcRedistMissing": "VC++ fehlt",
       "xboxPcVcRuntimeFailed": "VC++ misslungen",
-      "launchingGame": "Startet…"
+      "launchingGame": "Startet…",
+      "eacRuntimeMissing": "EAC nötig",
+      "antiCheatSteamOs": "Nicht in SteamOS",
+      "antiCheatHostUnsupported": "PC ungeeignet"
     },
     "library": {
       "syncStoreFailed": "Fehler: {{store}}",
@@ -821,6 +825,20 @@
     "open": "itch.io öffnen",
     "openFailed": "Die itch.io-Seite zum Einlösen konnte nicht geöffnet werden",
     "notClaimed": "Das Spiel wurde nicht eingelöst, daher wurde die Installation nicht gestartet"
+  },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat unter Linux (Beta)",
+    "ready": "{{title}} nutzt Epics Easy Anti-Cheat für Linux, das noch in der Beta ist. Dieser PC besteht die Prüfungen, die Unifideck lesen kann. Den Rest prüft Epic beim Spielstart.",
+    "steamos": "{{title}} läuft noch nicht unter SteamOS. Epics Anti-Cheat unterstützt vorerst nur einige Desktop-Linux-Systeme. Du kannst es installieren, aber es startet auf diesem Gerät nicht.",
+    "unsupported": "{{title}} braucht Secure Boot, TPM 2.0 und IOMMU, wie Epics Anleitung erklärt. Diesem PC fehlt: {{missing}}. Du kannst jetzt installieren und die Einrichtung vor dem Spielen abschließen.",
+    "install": "Trotzdem installieren",
+    "guide": "Anleitung",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "Kernel-Lockdown",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU"
+    }
   },
   "accountSwitch": {
     "title": "Konto-Wechsel erkannt",
