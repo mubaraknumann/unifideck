@@ -146,7 +146,7 @@
     "decideLater": "القرار لاحقًا"
   },
   "storeConnections": {
-    "title": "ربط المتاجر",
+    "title": "المتاجر",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "تعذّر التحقق من الدخول",
     "signOut": "تسجيل الخروج",
     "signOutBody": "ستحتاج إلى تسجيل الدخول مجددًا لاستخدام ألعابه.",
-    "signOutTitle": "تسجيل الخروج من {{store}}؟"
+    "signOutTitle": "تسجيل الخروج من {{store}}؟",
+    "allStores": "جميع المتاجر",
+    "notSynced": "لم تتم المزامنة بعد",
+    "gameCount": "{{count}} لعبة",
+    "gameCount_other": "{{count}} ألعاب",
+    "queued": "في قائمة الانتظار",
+    "done": "تم",
+    "failed": "فشلت المزامنة",
+    "cancelled": "تم الإلغاء",
+    "storesDone": "اكتمل {{done}} من {{total}}",
+    "syncGames": "مزامنة الألعاب",
+    "syncImages": "مزامنة الصور",
+    "syncAllGames": "مزامنة جميع الألعاب",
+    "syncAllImages": "مزامنة جميع الصور",
+    "cancelSync": "إلغاء المزامنة",
+    "cancelling": "جارٍ الإلغاء…",
+    "progressGames": "{{done}}/{{count}} لعبة",
+    "progressGames_other": "{{done}}/{{count}} ألعاب",
+    "progressImages": "{{done}}/{{count}} صورة",
+    "progressImages_other": "{{done}}/{{count}} صور",
+    "options": "خيارات {{store}}"
   },
   "librarySync": {
     "title": "مزامنة المكتبة",

@@ -146,7 +146,7 @@
     "decideLater": "Sonra karar ver"
   },
   "storeConnections": {
-    "title": "MAĞAZA BAĞLANTILARI",
+    "title": "MAĞAZALAR",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "Oturum denetlenemedi",
     "signOut": "Çıkış yap",
     "signOutBody": "Oyunlarını kullanmak için yeniden giriş yapmalısın.",
-    "signOutTitle": "{{store}} hesabından çıkılsın mı?"
+    "signOutTitle": "{{store}} hesabından çıkılsın mı?",
+    "allStores": "Tüm mağazalar",
+    "notSynced": "Henüz senkronize edilmedi",
+    "gameCount": "{{count}} oyun",
+    "gameCount_other": "{{count}} oyun",
+    "queued": "Sırada",
+    "done": "Tamamlandı",
+    "failed": "Senkronizasyon başarısız",
+    "cancelled": "İptal edildi",
+    "storesDone": "{{total}} mağazadan {{done}} tamamlandı",
+    "syncGames": "Oyunları senkronize et",
+    "syncImages": "Görselleri senkronize et",
+    "syncAllGames": "Tüm oyunları senkronize et",
+    "syncAllImages": "Tüm görselleri senkronize et",
+    "cancelSync": "Senkronizasyonu iptal et",
+    "cancelling": "İptal ediliyor…",
+    "progressGames": "{{done}}/{{count}} oyun",
+    "progressGames_other": "{{done}}/{{count}} oyun",
+    "progressImages": "{{done}}/{{count}} görsel",
+    "progressImages_other": "{{done}}/{{count}} görsel",
+    "options": "{{store}} seçenekleri"
   },
   "librarySync": {
     "title": "KÜTÜPHANE SENK.",

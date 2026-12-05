@@ -146,7 +146,7 @@
     "decideLater": "Decidir más tarde"
   },
   "storeConnections": {
-    "title": "CONEXIONES DE TIENDAS",
+    "title": "TIENDAS",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "No se pudo comprobar la sesión",
     "signOut": "Cerrar sesión",
     "signOutBody": "Tendrás que iniciar sesión de nuevo para usar sus juegos.",
-    "signOutTitle": "¿Cerrar sesión en {{store}}?"
+    "signOutTitle": "¿Cerrar sesión en {{store}}?",
+    "allStores": "Todas las tiendas",
+    "notSynced": "Aún no sincronizada",
+    "gameCount": "{{count}} juego",
+    "gameCount_other": "{{count}} juegos",
+    "queued": "En cola",
+    "done": "Listo",
+    "failed": "Error de sincronización",
+    "cancelled": "Cancelada",
+    "storesDone": "{{done}} de {{total}} listas",
+    "syncGames": "Sincronizar juegos",
+    "syncImages": "Sincronizar imágenes",
+    "syncAllGames": "Sincronizar todos los juegos",
+    "syncAllImages": "Sincronizar todas las imágenes",
+    "cancelSync": "Cancelar sincronización",
+    "cancelling": "Cancelando…",
+    "progressGames": "{{done}}/{{count}} juego",
+    "progressGames_other": "{{done}}/{{count}} juegos",
+    "progressImages": "{{done}}/{{count}} imagen",
+    "progressImages_other": "{{done}}/{{count}} imágenes",
+    "options": "Opciones de {{store}}"
   },
   "librarySync": {
     "title": "SINC. DE BIBLIOTECA",

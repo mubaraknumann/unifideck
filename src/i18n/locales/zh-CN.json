@@ -146,7 +146,7 @@
     "decideLater": "稍后决定"
   },
   "storeConnections": {
-    "title": "商店连接",
+    "title": "商店",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "无法检查登录状态",
     "signOut": "退出登录",
     "signOutBody": "需要重新登录才能使用其游戏。",
-    "signOutTitle": "要退出 {{store}} 吗？"
+    "signOutTitle": "要退出 {{store}} 吗？",
+    "allStores": "所有商店",
+    "notSynced": "尚未同步",
+    "gameCount": "{{count}} 款游戏",
+    "gameCount_other": "{{count}} 款游戏",
+    "queued": "排队中",
+    "done": "完成",
+    "failed": "同步失败",
+    "cancelled": "已取消",
+    "storesDone": "已完成 {{done}}/{{total}}",
+    "syncGames": "同步游戏",
+    "syncImages": "同步图片",
+    "syncAllGames": "同步所有游戏",
+    "syncAllImages": "同步所有图片",
+    "cancelSync": "取消同步",
+    "cancelling": "正在取消…",
+    "progressGames": "{{done}}/{{count}} 款游戏",
+    "progressGames_other": "{{done}}/{{count}} 款游戏",
+    "progressImages": "{{done}}/{{count}} 张图片",
+    "progressImages_other": "{{done}}/{{count}} 张图片",
+    "options": "{{store}} 选项"
   },
   "librarySync": {
     "title": "游戏库同步",

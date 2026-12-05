@@ -146,7 +146,7 @@
     "decideLater": "Вирішити пізніше"
   },
   "storeConnections": {
-    "title": "ПІДКЛЮЧЕННЯ МАГАЗИНІВ",
+    "title": "МАГАЗИНИ",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "Не вдалося перевірити вхід",
     "signOut": "Вийти",
     "signOutBody": "Щоб грати в його ігри, потрібно увійти знову.",
-    "signOutTitle": "Вийти з {{store}}?"
+    "signOutTitle": "Вийти з {{store}}?",
+    "allStores": "Усі магазини",
+    "notSynced": "Ще не синхронізовано",
+    "gameCount": "{{count}} гра",
+    "gameCount_other": "{{count}} ігор",
+    "queued": "У черзі",
+    "done": "Готово",
+    "failed": "Помилка синхронізації",
+    "cancelled": "Скасовано",
+    "storesDone": "Готово {{done}} з {{total}}",
+    "syncGames": "Синхронізувати ігри",
+    "syncImages": "Синхронізувати обкладинки",
+    "syncAllGames": "Синхронізувати всі ігри",
+    "syncAllImages": "Синхронізувати всі обкладинки",
+    "cancelSync": "Скасувати синхронізацію",
+    "cancelling": "Скасування…",
+    "progressGames": "{{done}}/{{count}} гра",
+    "progressGames_other": "{{done}}/{{count}} ігор",
+    "progressImages": "{{done}}/{{count}} обкладинка",
+    "progressImages_other": "{{done}}/{{count}} обкладинок",
+    "options": "Параметри: {{store}}"
   },
   "librarySync": {
     "title": "СИНХРОНІЗАЦІЯ БІБЛІОТЕКИ",

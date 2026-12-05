@@ -146,7 +146,7 @@
     "decideLater": "Later beslissen"
   },
   "storeConnections": {
-    "title": "WINKELVERBINDINGEN",
+    "title": "WINKELS",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "Aanmelding niet te controleren",
     "signOut": "Afmelden",
     "signOutBody": "Je moet opnieuw aanmelden om de games te gebruiken.",
-    "signOutTitle": "Afmelden bij {{store}}?"
+    "signOutTitle": "Afmelden bij {{store}}?",
+    "allStores": "Alle winkels",
+    "notSynced": "Nog niet gesynchroniseerd",
+    "gameCount": "{{count}} spel",
+    "gameCount_other": "{{count}} spellen",
+    "queued": "In wachtrij",
+    "done": "Klaar",
+    "failed": "Synchronisatie mislukt",
+    "cancelled": "Geannuleerd",
+    "storesDone": "{{done}} van {{total}} klaar",
+    "syncGames": "Spellen synchroniseren",
+    "syncImages": "Afbeeldingen synchroniseren",
+    "syncAllGames": "Alle spellen synchroniseren",
+    "syncAllImages": "Alle afbeeldingen synchroniseren",
+    "cancelSync": "Synchronisatie annuleren",
+    "cancelling": "Annuleren…",
+    "progressGames": "{{done}}/{{count}} spel",
+    "progressGames_other": "{{done}}/{{count}} spellen",
+    "progressImages": "{{done}}/{{count}} afbeelding",
+    "progressImages_other": "{{done}}/{{count}} afbeeldingen",
+    "options": "Opties voor {{store}}"
   },
   "librarySync": {
     "title": "BIBLIOTHEEK SYNC",

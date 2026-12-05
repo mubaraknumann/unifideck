@@ -146,7 +146,7 @@
     "decideLater": "나중에 결정"
   },
   "storeConnections": {
-    "title": "스토어 연동",
+    "title": "스토어",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "로그인 상태 확인 불가",
     "signOut": "로그아웃",
     "signOutBody": "게임을 사용하려면 다시 로그인해야 합니다.",
-    "signOutTitle": "{{store}}에서 로그아웃할까요?"
+    "signOutTitle": "{{store}}에서 로그아웃할까요?",
+    "allStores": "모든 스토어",
+    "notSynced": "아직 동기화되지 않음",
+    "gameCount": "게임 {{count}}개",
+    "gameCount_other": "게임 {{count}}개",
+    "queued": "대기열에 있음",
+    "done": "완료",
+    "failed": "동기화 실패",
+    "cancelled": "취소됨",
+    "storesDone": "{{total}}개 중 {{done}}개 완료",
+    "syncGames": "게임 동기화",
+    "syncImages": "이미지 동기화",
+    "syncAllGames": "모든 게임 동기화",
+    "syncAllImages": "모든 이미지 동기화",
+    "cancelSync": "동기화 취소",
+    "cancelling": "취소 중…",
+    "progressGames": "게임 {{done}}/{{count}}개",
+    "progressGames_other": "게임 {{done}}/{{count}}개",
+    "progressImages": "이미지 {{done}}/{{count}}개",
+    "progressImages_other": "이미지 {{done}}/{{count}}개",
+    "options": "{{store}} 옵션"
   },
   "librarySync": {
     "title": "라이브러리 동기화",

@@ -146,7 +146,7 @@
     "decideLater": "Decide later"
   },
   "storeConnections": {
-    "title": "STORE CONNECTIONS",
+    "title": "STORES",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "Couldn't check sign-in",
     "signOut": "Sign out",
     "signOutBody": "You'll need to sign in again to use its games.",
-    "signOutTitle": "Sign out of {{store}}?"
+    "signOutTitle": "Sign out of {{store}}?",
+    "allStores": "All stores",
+    "notSynced": "Not synced yet",
+    "gameCount": "{{count}} game",
+    "gameCount_other": "{{count}} games",
+    "queued": "Queued",
+    "done": "Done",
+    "failed": "Sync failed",
+    "cancelled": "Cancelled",
+    "storesDone": "{{done}} of {{total}} done",
+    "syncGames": "Sync games",
+    "syncImages": "Sync images",
+    "syncAllGames": "Sync all games",
+    "syncAllImages": "Sync all images",
+    "cancelSync": "Cancel sync",
+    "cancelling": "Cancelling…",
+    "progressGames": "{{done}}/{{count}} game",
+    "progressGames_other": "{{done}}/{{count}} games",
+    "progressImages": "{{done}}/{{count}} image",
+    "progressImages_other": "{{done}}/{{count}} images",
+    "options": "Options for {{store}}"
   },
   "librarySync": {
     "title": "LIBRARY SYNC",

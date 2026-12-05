@@ -146,7 +146,7 @@
     "decideLater": "Решить позже"
   },
   "storeConnections": {
-    "title": "ПОДКЛЮЧЕНИЕ МАГАЗИНОВ",
+    "title": "МАГАЗИНЫ",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -164,7 +164,27 @@
     "signInProblem": "Не удалось проверить вход",
     "signOut": "Выйти",
     "signOutBody": "Чтобы играть в его игры, нужно войти снова.",
-    "signOutTitle": "Выйти из {{store}}?"
+    "signOutTitle": "Выйти из {{store}}?",
+    "allStores": "Все магазины",
+    "notSynced": "Ещё не синхронизировано",
+    "gameCount": "{{count}} игра",
+    "gameCount_other": "{{count}} игр",
+    "queued": "В очереди",
+    "done": "Готово",
+    "failed": "Ошибка синхронизации",
+    "cancelled": "Отменено",
+    "storesDone": "Готово {{done}} из {{total}}",
+    "syncGames": "Синхронизировать игры",
+    "syncImages": "Синхронизировать обложки",
+    "syncAllGames": "Синхронизировать все игры",
+    "syncAllImages": "Синхронизировать все обложки",
+    "cancelSync": "Отменить синхронизацию",
+    "cancelling": "Отмена…",
+    "progressGames": "{{done}}/{{count}} игра",
+    "progressGames_other": "{{done}}/{{count}} игр",
+    "progressImages": "{{done}}/{{count}} обложка",
+    "progressImages_other": "{{done}}/{{count}} обложек",
+    "options": "Параметры: {{store}}"
   },
   "librarySync": {
     "title": "СИНХРОНИЗАЦИЯ БИБЛИОТЕКИ",
