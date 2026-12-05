@@ -1,21 +1,19 @@
 /**
- * The status text a store row shows — the one place its rules live.
+ * The status a store row shows — the one place its rules live.
  *
  * `t` here echoes the key plus its interpolation values, so assertions
  * pin both which string was chosen and what was fed into it.
  */
 import { describe, it, expect } from "vitest";
 import type { TFunction } from "i18next";
-import {
-  formatAllStoresStatus,
-  formatStoreStatus,
-  isQueued,
-  type StoreStatusInput,
-} from "./storeStatus";
+import { formatStoreStatus, isQueued, type StoreStatusInput } from "./storeStatus";
 import type { StoreSyncRow } from "../../types/syncProgress";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key}${JSON.stringify(values)}` : key) as unknown as TFunction;
+
+const BLANK = { text: "", tone: "normal" };
+const QUEUED = { text: "storeConnections.queued", tone: "normal", queued: true };
 
 function input(over: Partial<StoreStatusInput> = {}): StoreStatusInput {
   return {
@@ -43,25 +41,25 @@ describe("formatStoreStatus", () => {
       t,
       input({ connected: false, row: row({ state: "error" }), queued: true }),
     );
-    expect(line).toEqual({ text: "", tone: "normal" });
+    expect(line).toEqual(BLANK);
   });
 
-  it("counts games, number first, while the library is fetched", () => {
+  it("counts games while the library is fetched", () => {
     const line = formatStoreStatus(
       t,
       input({ row: row({ phase: "games", done: 41, total: 120 }) }),
     );
     expect(line.text).toBe('storeConnections.progressGames{"done":41,"count":120}');
     expect(line.detail).toBeUndefined();
+    expect(line.queued).toBeUndefined();
   });
 
-  it("counts images, number first, while artwork downloads", () => {
+  it("counts images while artwork downloads", () => {
     const line = formatStoreStatus(
       t,
       input({ row: row({ phase: "artwork", done: 210, total: 340 }) }),
     );
     expect(line.text).toBe('storeConnections.progressImages{"done":210,"count":340}');
-    expect(line.detail).toBeUndefined();
   });
 
   it("counts games for the metadata and compat steps too", () => {
@@ -69,12 +67,12 @@ describe("formatStoreStatus", () => {
     expect(line.text).toBe('storeConnections.progressGames{"done":0,"count":0}');
   });
 
-  it("says Queued, not 0/N, for an active store that has not started", () => {
+  it("marks an active store that has not started as queued, not 0/N", () => {
     const line = formatStoreStatus(
       t,
       input({ row: row({ phase: "artwork", done: 0, total: 459 }) }),
     );
-    expect(line.text).toBe("storeConnections.queued");
+    expect(line).toEqual(QUEUED);
     const started = formatStoreStatus(
       t,
       input({ row: row({ phase: "artwork", done: 1, total: 459 }) }),
@@ -82,18 +80,12 @@ describe("formatStoreStatus", () => {
     expect(started.text).toBe('storeConnections.progressImages{"done":1,"count":459}');
   });
 
-  it("names a queued row", () => {
-    expect(formatStoreStatus(t, input({ row: row({ state: "queued" }) })).text).toBe(
-      "storeConnections.queued",
-    );
+  it("marks a queued row as queued", () => {
+    expect(formatStoreStatus(t, input({ row: row({ state: "queued" }) }))).toEqual(QUEUED);
   });
 
-  it("shows the game count for a row that finished its part of the run", () => {
-    const waiting = row({ state: "waiting" });
-    expect(
-      formatStoreStatus(t, input({ row: waiting, summary: { count: 185, synced_at: null } })).text,
-    ).toBe('storeConnections.gameCount{"count":185}');
-    expect(formatStoreStatus(t, input({ row: waiting })).text).toBe("storeConnections.notSynced");
+  it("is blank for a row that finished its part of the run", () => {
+    expect(formatStoreStatus(t, input({ row: row({ state: "waiting" }) }))).toEqual(BLANK);
   });
 
   it("keeps a failure red with its message as detail", () => {
@@ -110,9 +102,7 @@ describe("formatStoreStatus", () => {
     expect(formatStoreStatus(t, input({ row: done, recentlyFinished: true })).text).toBe(
       "storeConnections.done",
     );
-    expect(
-      formatStoreStatus(t, input({ row: done, summary: { count: 3, synced_at: null } })).text,
-    ).toBe('storeConnections.gameCount{"count":3}');
+    expect(formatStoreStatus(t, input({ row: done }))).toEqual(BLANK);
   });
 
   it("shows Cancelled only right after the run is cancelled", () => {
@@ -123,19 +113,11 @@ describe("formatStoreStatus", () => {
   });
 
   it("marks a store that a queued request names", () => {
-    expect(formatStoreStatus(t, input({ queued: true })).text).toBe("storeConnections.queued");
+    expect(formatStoreStatus(t, input({ queued: true }))).toEqual(QUEUED);
   });
 
-  it("shows the game count when idle", () => {
-    const line = formatStoreStatus(t, input({ summary: { count: 340, synced_at: 1 } }));
-    expect(line).toEqual({
-      text: 'storeConnections.gameCount{"count":340}',
-      tone: "normal",
-    });
-  });
-
-  it("says not synced yet without a summary", () => {
-    expect(formatStoreStatus(t, input()).text).toBe("storeConnections.notSynced");
+  it("shows no game count when idle", () => {
+    expect(formatStoreStatus(t, input())).toEqual(BLANK);
   });
 });
 
@@ -145,47 +127,5 @@ describe("isQueued", () => {
     expect(isQueued({ kind: "force", stores: ["gog"] }, "epic")).toBe(false);
     expect(isQueued({ kind: "force", stores: ["epic"] }, "epic")).toBe(true);
     expect(isQueued({ kind: "sync", stores: null }, "epic")).toBe(true);
-  });
-});
-
-describe("formatAllStoresStatus", () => {
-  it("counts finished stores during a run", () => {
-    const line = formatAllStoresStatus(
-      t,
-      {
-        epic: row({ state: "done" }),
-        gog: row({ state: "error" }),
-        amazon: row({ state: "active" }),
-      },
-      undefined,
-      null,
-      true,
-    );
-    expect(line.text).toBe('storeConnections.storesDone{"done":2,"total":3}');
-  });
-
-  it("says queued when every store is queued", () => {
-    const line = formatAllStoresStatus(
-      t,
-      undefined,
-      undefined,
-      { kind: "sync", stores: null },
-      false,
-    );
-    expect(line.text).toBe("storeConnections.queued");
-  });
-
-  it("totals the library when idle", () => {
-    const line = formatAllStoresStatus(
-      t,
-      { epic: row({ state: "done" }) },
-      {
-        epic: { count: 10, synced_at: 1 },
-        gog: { count: 5, synced_at: null },
-      },
-      null,
-      false,
-    );
-    expect(line.text).toBe('storeConnections.gameCount{"count":15}');
   });
 });

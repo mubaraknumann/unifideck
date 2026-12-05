@@ -145,7 +145,7 @@
   },
   "storeConnections.title": {
     "locales": ["de-DE"],
-    "reason": "'Stores' is the loanword the German strings already use ('Alle Stores', 'Store öffnen')."
+    "reason": "'Stores' is the loanword German uses for digital game stores."
   },
   "downloads.title": {
     "locales": ["de-DE", "nl-NL", "pt-BR"],

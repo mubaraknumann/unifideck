@@ -6,11 +6,11 @@
  * they only need to arrive once (same reason `play.css.ts` exists). The
  * options modal is its own document too, so it renders the block again.
  *
- * Each store is one row: icon, name, one line of status, options button.
- * The button opens `StoreOptionsModal`, which holds the full-width actions.
- * The button is a fixed column so every row lines up; the status takes only
- * the room its text needs (capped), and the name gets the rest. Either is cut
- * off with an ellipsis before it can push the button.
+ * Each store is one row: icon, name, status, Sign in / Sign out, options
+ * button. The options button opens `StoreOptionsModal`, which holds the
+ * full-width actions. It is a fixed column so every row lines up; the
+ * status takes only the room its text needs (capped), and the name gets the
+ * rest. Either is cut off with an ellipsis before it can push the buttons.
  *
  * The focus ring is lifted from `play.css.ts`: solid white inner ring, dark
  * outer ring so it has contrast against any background.
@@ -62,6 +62,24 @@ export const STORE_ROW_CSS = `
   color: ${UI.dangerText};
 }
 
+/* Queued: a turning arrow instead of a word. Reduced motion keeps the
+   arrow, standing still, so the state still shows. */
+.unifideck-store-row-queued {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.unifideck-store-row-queued svg {
+  animation: unifideck-store-queued-spin 1.6s linear infinite;
+}
+@keyframes unifideck-store-queued-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unifideck-store-row-queued svg { animation: none; }
+}
+
 /* The row's only focus target: the options button. */
 .unifideck-store-row-options {
   /* Steam's DialogButton is width: 100% with its own min-width; pin it to a
@@ -76,6 +94,16 @@ export const STORE_ROW_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+/* A signed-out store has no options; keep its column so the Sign in
+   buttons line up with the Sign out buttons above and below. */
+.unifideck-store-row-options-gap {
+  flex: 0 0 32px;
+  width: 32px;
+}
+/* The Sign in / Sign out button keeps its own width beside the name. */
+.unifideck-store-row-header .unifideck-store-auth-button {
+  flex: 0 0 auto;
 }
 
 .unifideck-store-modal-title {

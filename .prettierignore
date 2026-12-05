@@ -12,6 +12,7 @@ node_modules
 .pytest_cache
 .agent
 .claude
+.impeccable
 CLAUDE.md
 .cache
 __pycache__

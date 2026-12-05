@@ -1,11 +1,12 @@
 /**
- * StoreAuthButton — Sign in / Sign out, one of the full-width actions in
- * a store's options modal (`StoreConnections`).
+ * StoreAuthButton — compact connect / disconnect button on each
+ * `StoreConnections` row, beside the row's options button.
  *
- * Two visual states: disconnected (standard button labelled "Sign in")
- * and connected (red, sign-out icon + "Sign out"; hover/focus inverts to
- * white-on-red). Pressing Sign out asks before signing out (see
- * useStoreAuth.disconnect).
+ * Two visual states: disconnected (standard button with the
+ * "Sign in" label) and connected (red background with a sign-out
+ * icon; hover/focus inverts to white-on-red). The icon-only state
+ * carries an aria-label, and pressing it asks before signing out
+ * (see useStoreAuth.disconnect).
  *
  * **A button is always rendered.** This used to return null for
  * `"checking"` / `"error"`, which made the whole row blank whenever a
@@ -27,6 +28,7 @@ import { DialogButton } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { FiLogOut } from "react-icons/fi";
 import type { StoreId } from "../../types/api";
+import { TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
 
 interface Props {
   store: StoreId;
@@ -49,17 +51,35 @@ export const StoreAuthButton: FC<Props> = ({
   // `StoreConnections`. They used to be an inline `<style>` here, which
   // meant the same block was parsed once per store row.
   return (
-    <DialogButton
-      disabled={busy}
-      className={`unifideck-store-action unifideck-store-auth-button ${
-        isConnected ? "connected" : "disconnected"
-      }`}
-      onClick={() => (isConnected ? onDisconnect(store) : onConnect(store))}
-    >
-      {isConnected && <FiLogOut />}
-      {isConnected
-        ? t("storeConnections.signOut")
-        : t("storeConnections.authenticate")}
-    </DialogButton>
+    <>
+      <DialogButton
+        disabled={busy}
+        className={`unifideck-store-auth-button ${
+          isConnected ? "connected" : "disconnected"
+        }`}
+        onClick={() => (isConnected ? onDisconnect(store) : onConnect(store))}
+        aria-label={
+          isConnected
+            ? t("storeConnections.signOut")
+            : t("storeConnections.authenticate")
+        }
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "0 10px",
+          fontSize: TEXT_MIN,
+          height: TARGET_MIN_QAM,
+          width: "fit-content",
+          minWidth: TARGET_MIN_QAM,
+        }}
+      >
+        {isConnected ? (
+          <FiLogOut size={14} />
+        ) : (
+          t("storeConnections.authenticate")
+        )}
+      </DialogButton>
+    </>
   );
 };

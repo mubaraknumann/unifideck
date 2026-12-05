@@ -1,19 +1,24 @@
 /**
- * StoreConnections — one row per store, plus an "All stores" row.
+ * StoreConnections — one row per store.
  *
  * Each row shows the store's icon (green when signed in, white when not),
- * its localised name, one line of status text and a three-dot button. The
- * button opens `StoreOptionsModal` with the actions: Sync games, Sync
- * images, Open store, Sign in/out. "All stores" offers Sync all games,
- * Sync all images and Cancel. Every action closes the modal, so its
- * result shows in the row's status line.
+ * its localised name, a status slot, the Sign in / Sign out button and,
+ * for a signed-in store, a three-dot button. That opens
+ * `StoreOptionsModal` with the store's own actions: Sync games, Sync
+ * images, Open store. Every action closes the modal, so its result shows
+ * in the row's status slot. Syncing every store is Library Sync's job,
+ * the section below.
+ *
+ * The status slot is empty unless a sync involves the store: progress,
+ * an animated arrow while it waits its turn, "Sync failed", or a brief
+ * "Done".
  *
  * A sign-in waiting on the user (the Microsoft device-code flow) shows
  * its code beneath the store's row, without opening the modal.
  *
  * Status comes from the per-store rows the backend reports on
- * `get_sync_progress` (`SyncProgress.stores`, `store_summary`,
- * `queued`) and is worded by `storeStatus.ts`. An expired or failed
+ * `get_sync_progress` (`SyncProgress.stores`, `queued`) and is worded by
+ * `storeStatus.ts`. An expired or failed
  * sign-in takes the status slot instead, so it never looks like a store
  * that was simply never connected.
  *
@@ -31,13 +36,7 @@ import {
 import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { PanelSection } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
-import {
-  FaEllipsisV,
-  FaImage,
-  FaLayerGroup,
-  FaSync,
-  FaTimes,
-} from "react-icons/fa";
+import { FaEllipsisV, FaImage, FaSync } from "react-icons/fa";
 import { useStores } from "../../contexts/StoreContext";
 import { useSync } from "../../contexts/SyncContext";
 import { useStoreAuth } from "../../hooks/useStoreAuth";
@@ -51,7 +50,6 @@ import { StoreStorefrontButton } from "./StoreStorefrontButton";
 import { STORE_ROW_CSS } from "./storeConnections.css";
 import {
   type StoreStatusLine,
-  formatAllStoresStatus,
   formatStoreStatus,
   isQueued,
 } from "./storeStatus";
@@ -159,7 +157,7 @@ const IN_RUN_STATES: readonly StoreSyncState[] = [
  * True for a few seconds after `state` turns `done` / `cancelled`.
  *
  * Only a transition counts: a row that was already finished when the QAM
- * opened shows its idle summary, not a stale "Done".
+ * opened stays blank, not a stale "Done".
  */
 function useRecentlyFinished(state: StoreSyncState | undefined): boolean {
   const [recent, setRecent] = useState(false);
@@ -185,34 +183,64 @@ interface RowProps {
 }
 
 /**
- * One row: icon, name, status line and the options button. Not focusable
- * itself; the button is the row's single gamepad target.
+ * The status slot. A queued store gets a turning arrow, labelled for
+ * screen readers; everything else is text.
+ */
+const StatusSlot: FC<{ status: StoreStatusLine }> = ({ status }) => {
+  if (status.queued) {
+    return (
+      <span
+        className="unifideck-store-row-status unifideck-store-row-queued"
+        role="img"
+        aria-label={status.text}
+        title={status.text}
+      >
+        <FaSync size={12} />
+      </span>
+    );
+  }
+  return (
+    <span
+      className={`unifideck-store-row-status${
+        status.tone === "error" ? " error" : ""
+      }`}
+    >
+      {status.text}
+    </span>
+  );
+};
+
+/**
+ * One row: icon, name, status, the Sign in / Sign out button and the
+ * options button. Not focusable itself; its buttons are the targets.
+ * `onOptions` is absent for a store with no actions (signed out), and its
+ * column stays reserved so every row's buttons line up.
  */
 const OptionsRow: FC<{
   icon: ReactNode;
   label: string;
   status: StoreStatusLine;
-  onOptions: () => void;
-}> = ({ icon, label, status, onOptions }) => {
+  auth: ReactNode;
+  onOptions?: () => void;
+}> = ({ icon, label, status, auth, onOptions }) => {
   const { t } = useTranslation();
   return (
     <div className="unifideck-store-row-header">
       {icon}
       <span className="unifideck-store-row-name">{label}</span>
-      <span
-        className={`unifideck-store-row-status${
-          status.tone === "error" ? " error" : ""
-        }`}
-      >
-        {status.text}
-      </span>
-      <DialogButton
-        className="unifideck-store-row-options"
-        aria-label={t("storeConnections.options", { store: label })}
-        onClick={onOptions}
-      >
-        <FaEllipsisV size={12} />
-      </DialogButton>
+      <StatusSlot status={status} />
+      {auth}
+      {onOptions ? (
+        <DialogButton
+          className="unifideck-store-row-options"
+          aria-label={t("storeConnections.options", { store: label })}
+          onClick={onOptions}
+        >
+          <FaEllipsisV size={12} />
+        </DialogButton>
+      ) : (
+        <span className="unifideck-store-row-options-gap" aria-hidden />
+      )}
     </div>
   );
 };
@@ -264,7 +292,6 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
     : formatStoreStatus(t, {
         connected: isConnected,
         row,
-        summary: sync.progress?.store_summary?.[storeId],
         queued,
         recentlyFinished,
       });
@@ -280,58 +307,57 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
     />
   );
 
+  // A signed-out store has no actions besides Sign in, which is on the row.
   const onOptions = (): void =>
-    openOptions({ icon, title: displayName, status: line }, (close) => (
-      <>
-        {isConnected && (
-          <>
-            <DialogButton
-              className="unifideck-store-action"
-              disabled={syncDisabled}
-              onClick={() => {
-                close();
-                void sync.syncGames([storeId]);
-              }}
-            >
-              <FaSync />
-              {t("storeConnections.syncGames")}
-            </DialogButton>
-            <DialogButton
-              className="unifideck-store-action"
-              disabled={syncDisabled}
-              onClick={() => {
-                close();
-                void sync.syncImages([storeId]);
-              }}
-            >
-              <FaImage />
-              {t("storeConnections.syncImages")}
-            </DialogButton>
-          </>
-        )}
-        {hasStorefront(storeId) && (
-          <StoreStorefrontButton
-            store={storeId}
-            isConnected={isConnected}
-            busy={busy}
-            onPress={close}
-          />
-        )}
-        <StoreAuthButton
-          store={storeId}
-          status={status ?? "disconnected"}
-          busy={busy || !statusKnown}
-          onConnect={() => {
-            close();
-            void connect();
-          }}
-          onDisconnect={() => {
-            close();
-            void disconnect();
-          }}
-        />
-      </>
-    ));
+    openOptions(
+      {
+        icon,
+        title: displayName,
+        status: line,
+        // The last synced library, kept between runs; 0 before the first.
+        gamesListed: t("storeConnections.gamesListed", {
+          count: sync.progress?.store_summary?.[storeId]?.count ?? 0,
+        }),
+      },
+      (close) => (
+        <>
+          {isConnected && (
+            <>
+              <DialogButton
+                className="unifideck-store-action"
+                disabled={syncDisabled}
+                onClick={() => {
+                  close();
+                  void sync.syncGames([storeId]);
+                }}
+              >
+                <FaSync />
+                {t("storeConnections.syncGames")}
+              </DialogButton>
+              <DialogButton
+                className="unifideck-store-action"
+                disabled={syncDisabled}
+                onClick={() => {
+                  close();
+                  void sync.syncImages([storeId]);
+                }}
+              >
+                <FaImage />
+                {t("storeConnections.syncImages")}
+              </DialogButton>
+            </>
+          )}
+          {hasStorefront(storeId) && (
+            <StoreStorefrontButton
+              store={storeId}
+              isConnected={isConnected}
+              busy={busy}
+              onPress={close}
+            />
+          )}
+        </>
+      ),
+    );
 
   return (
     <>
@@ -339,74 +365,19 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
         icon={icon}
         label={displayName}
         status={line}
-        onOptions={onOptions}
+        auth={
+          <StoreAuthButton
+            store={storeId}
+            status={status ?? "disconnected"}
+            busy={busy || !statusKnown}
+            onConnect={() => void connect()}
+            onDisconnect={() => void disconnect()}
+          />
+        }
+        onOptions={isConnected ? onOptions : undefined}
       />
       <PendingSignInRow storeId={storeId} />
     </>
-  );
-};
-
-const AllStoresRow: FC<RowProps> = ({ canSync }) => {
-  const { t } = useTranslation();
-  const sync = useSync();
-  const progress = sync.progress;
-  const line = formatAllStoresStatus(
-    t,
-    progress?.stores,
-    progress?.store_summary,
-    progress?.queued,
-    sync.isSyncing,
-  );
-  // Everything is already queued; another press would add nothing.
-  const disabled = !canSync || progress?.queued?.stores === null;
-  const label = t("storeConnections.allStores");
-  const icon = <FaLayerGroup size={18} />;
-
-  const onOptions = (): void =>
-    openOptions({ icon, title: label, status: line }, (close) => (
-      <>
-        <DialogButton
-          className="unifideck-store-action"
-          disabled={disabled}
-          onClick={() => {
-            close();
-            void sync.syncGames();
-          }}
-        >
-          <FaSync />
-          {t("storeConnections.syncAllGames")}
-        </DialogButton>
-        <DialogButton
-          className="unifideck-store-action"
-          disabled={disabled}
-          onClick={() => {
-            close();
-            void sync.syncImages();
-          }}
-        >
-          <FaImage />
-          {t("storeConnections.syncAllImages")}
-        </DialogButton>
-        {sync.isSyncing && (
-          <DialogButton
-            className="unifideck-store-action"
-            disabled={sync.isCancelling}
-            onClick={() => {
-              close();
-              void sync.cancelSync();
-            }}
-          >
-            <FaTimes />
-            {sync.isCancelling
-              ? t("storeConnections.cancelling")
-              : t("storeConnections.cancelSync")}
-          </DialogButton>
-        )}
-      </>
-    ));
-
-  return (
-    <OptionsRow icon={icon} label={label} status={line} onOptions={onOptions} />
   );
 };
 
@@ -415,8 +386,8 @@ export const StoreConnections: FC = () => {
   const { stores, loading, error, refetch } = useStores();
   const cooldown = useSyncCooldown();
 
-  // The status poll only runs while a sync does, so read the idle game
-  // counts and sync times once when the panel opens.
+  // The status poll only runs while a sync does, so read the queued
+  // request once when the panel opens.
   useEffect(() => {
     void syncStore.refresh();
   }, []);
@@ -446,9 +417,12 @@ export const StoreConnections: FC = () => {
     <PanelSection title={t("storeConnections.title")}>
       {/* Rendered once for the whole section, not per row. */}
       <style>{STORE_ROW_CSS}</style>
-      {/* One column; each row's options button is its single focus target. */}
+      {/* "grid", not "row" and not one Focusable per row: the rows each
+          hold two buttons and resolve as a 2-D grid. With a nav container
+          per row, every vertical step re-enters a fresh container and
+          lands on an arbitrary column. Same reasoning as DownloadsTab. */}
       <Focusable
-        flow-children="column"
+        flow-children="grid"
         style={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
         {ordered.map((s) => (
@@ -459,7 +433,6 @@ export const StoreConnections: FC = () => {
             canSync={cooldown.canSync}
           />
         ))}
-        <AllStoresRow canSync={cooldown.canSync} />
       </Focusable>
     </PanelSection>
   );

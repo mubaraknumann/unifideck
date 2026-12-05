@@ -1,14 +1,13 @@
 /**
- * StoreOptionsModal — the actions for one store row (or the "All stores"
- * row) in Settings → Stores: sync games, sync images, open the store,
- * sign in / out.
+ * StoreOptionsModal — the actions for one signed-in store row in
+ * Settings → Stores: sync games, sync images, open the store. Sign in /
+ * out sits on the row itself.
  *
  * A shell, not a feature: the caller builds the action buttons and wraps
  * each onClick so it closes the modal first, then acts. Modals render
  * outside the plugin's React providers, so the buttons are built by the
  * row, which can read the contexts, and handed in as `children`. Every
  * action closes the modal, so the result shows in the row's status line.
- * That also keeps a sign-in's own modal from stacking on this one.
  *
  * Callback, not the injected ``closeModal``: Steam's modal manager
  * overwrites that prop (see ``GameVaultConnectModal``). B / Esc /
@@ -26,6 +25,8 @@ interface Props {
   icon: ReactNode;
   title: string;
   status: StoreStatusLine;
+  /** "Games listed: 340", worded by the row; shown under the title. */
+  gamesListed: string;
   onCancel: () => void;
   /** The action buttons. */
   children: ReactNode;
@@ -35,6 +36,7 @@ export const StoreOptionsModal: FC<Props> = ({
   icon,
   title,
   status,
+  gamesListed,
   onCancel,
   children,
 }) => {
@@ -46,10 +48,13 @@ export const StoreOptionsModal: FC<Props> = ({
         {icon}
         <span className="unifideck-store-row-name">{title}</span>
       </div>
-      <div className={`unifideck-store-row-detail${toneClass}`}>
-        {status.text}
-        {status.detail ? ` — ${status.detail}` : ""}
-      </div>
+      <div className="unifideck-store-row-detail">{gamesListed}</div>
+      {status.text && (
+        <div className={`unifideck-store-row-detail${toneClass}`}>
+          {status.text}
+          {status.detail ? `: ${status.detail}` : ""}
+        </div>
+      )}
       <Focusable flow-children="column" className="unifideck-store-row-actions">
         {children}
       </Focusable>

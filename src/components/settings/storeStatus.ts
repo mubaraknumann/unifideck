@@ -1,47 +1,46 @@
 /**
- * storeStatus — the one line of status text each store row shows.
+ * storeStatus — the status each store row shows.
  *
  * Pure, so the rules live in one tested place and the rows stay layout
- * only. A store row reads, in order of precedence:
+ * only. The row shows something only while a sync involves the store;
+ * otherwise the slot is empty. In order of precedence:
  *
- *   1. blank                  — signed out; the grey icon says so.
+ *   1. blank                  — signed out; the white icon says so.
  *   2. its row in the current run (`SyncProgress.stores[id]`):
- *        queued  → `Queued`
+ *        queued  → queued (an animated arrow on the row)
  *        active  → `41/120 games`, or `210/340 images` while artwork
- *                   downloads — number first, like the idle `340 games`.
- *                   `Queued` until its first game is done, so a store
- *                   whose turn has not come never reads `0/459`
- *        waiting → its game count, as idle (its part is done, the run
- *                   is not)
+ *                   downloads. Queued until its first game is done, so a
+ *                   store whose turn has not come never reads `0/459`
+ *        waiting → blank (its part is done, the run is not)
  *        error   → `Sync failed` (stays until the next run)
- *        done / cancelled → `Done` / `Cancelled` briefly, then idle
- *   3. a queued request that names it → `Queued`
- *   4. idle → `340 games`, or `Not synced yet`
+ *        done / cancelled → `Done` / `Cancelled` briefly, then blank
+ *   3. a queued request that names it → queued
+ *   4. idle → blank
  *
- * Progress lives only in the row. `detail` is shown at the top of an
- * expanded row, above its buttons, and carries just what the row cannot: a failure's message.
+ * `detail` is shown in the options modal under the title, and carries
+ * just what the row cannot: a failure's message.
  */
 import type { TFunction } from "i18next";
-import type {
-  QueuedSync,
-  StoreSyncRow,
-  StoreSyncSummary,
-} from "../../types/syncProgress";
+import type { QueuedSync, StoreSyncRow } from "../../types/syncProgress";
 
 export interface StoreStatusLine {
+  /** The words. For a queued store they label the arrow icon. */
   text: string;
   tone: "normal" | "error";
   detail?: string;
+  /** Waiting for its turn: the row draws an animated arrow, not `text`. */
+  queued?: boolean;
 }
 
 export interface StoreStatusInput {
   connected: boolean;
   row?: StoreSyncRow;
-  summary?: StoreSyncSummary;
   queued: boolean;
   /** The row turned `done` / `cancelled` moments ago, so say so. */
   recentlyFinished: boolean;
 }
+
+const BLANK: StoreStatusLine = { text: "", tone: "normal" };
 
 /** Whether `queued` names `store` (`stores: null` names every store). */
 export function isQueued(
@@ -52,27 +51,20 @@ export function isQueued(
   return queued.stores === null || queued.stores.includes(store);
 }
 
+function queuedLine(t: TFunction): StoreStatusLine {
+  return { text: t("storeConnections.queued"), tone: "normal", queued: true };
+}
+
 function activeLine(t: TFunction, row: StoreSyncRow): StoreStatusLine {
   // Every phase walks this store's games one at a time, so it reads as a
-  // count of them, number first like the idle "340 games". Artwork is the
-  // one step the user knows as images. `count` drives the plural.
+  // count of them. Artwork is the one step the user knows as images.
+  // `count` drives the plural.
   const key =
     row.phase === "artwork"
       ? "storeConnections.progressImages"
       : "storeConnections.progressGames";
   return {
     text: t(key, { done: row.done, count: row.total }),
-    tone: "normal",
-  };
-}
-
-function idleLine(t: TFunction, input: StoreStatusInput): StoreStatusLine {
-  const { summary } = input;
-  if (!summary) {
-    return { text: t("storeConnections.notSynced"), tone: "normal" };
-  }
-  return {
-    text: t("storeConnections.gameCount", { count: summary.count }),
     tone: "normal",
   };
 }
@@ -84,20 +76,16 @@ function runLine(
 ): StoreStatusLine | null {
   switch (row.state) {
     case "queued":
-      return { text: t("storeConnections.queued"), tone: "normal" };
+      return queuedLine(t);
     case "active":
       // A phase marks every store with games `active` up front, then walks
       // them one after another, so a store whose turn has not come reads
       // 0/459. That is not "synced, found nothing"; it is still queued.
-      if (row.done === 0 && row.total > 0) {
-        return { text: t("storeConnections.queued"), tone: "normal" };
-      }
+      if (row.done === 0 && row.total > 0) return queuedLine(t);
       return activeLine(t, row);
     case "waiting":
-      // Its part is done and the run is not: show its game count, the
-      // same line it shows idle, rather than a word that reads like it is
-      // still working.
-      return idleLine(t, input);
+      // Its part is done and the run is not: nothing left to say.
+      return BLANK;
     case "error":
       return {
         text: t("storeConnections.failed"),
@@ -117,52 +105,14 @@ function runLine(
   }
 }
 
-/** The status line for one store row. */
+/** The status for one store row. */
 export function formatStoreStatus(
   t: TFunction,
   input: StoreStatusInput,
 ): StoreStatusLine {
-  if (!input.connected) {
-    return { text: "", tone: "normal" };
-  }
+  if (!input.connected) return BLANK;
   const fromRun = input.row ? runLine(t, input.row, input) : null;
   if (fromRun) return fromRun;
-  if (input.queued) {
-    return { text: t("storeConnections.queued"), tone: "normal" };
-  }
-  return idleLine(t, input);
-}
-
-/**
- * The status line for the "All stores" row: how many of the run's stores
- * have finished, `Queued`, or the whole library's game count when idle.
- */
-export function formatAllStoresStatus(
-  t: TFunction,
-  rows: Record<string, StoreSyncRow> | undefined,
-  summary: Record<string, StoreSyncSummary> | undefined,
-  queued: QueuedSync | null | undefined,
-  isSyncing: boolean,
-): StoreStatusLine {
-  const list = Object.values(rows ?? {});
-  if (isSyncing && list.length > 0) {
-    const finished = list.filter((r) =>
-      ["done", "error", "cancelled"].includes(r.state),
-    ).length;
-    return {
-      text: t("storeConnections.storesDone", {
-        done: finished,
-        total: list.length,
-      }),
-      tone: "normal",
-    };
-  }
-  if (queued?.stores === null) {
-    return { text: t("storeConnections.queued"), tone: "normal" };
-  }
-  const total = Object.values(summary ?? {}).reduce((n, s) => n + s.count, 0);
-  return {
-    text: t("storeConnections.gameCount", { count: total }),
-    tone: "normal",
-  };
+  if (input.queued) return queuedLine(t);
+  return BLANK;
 }
