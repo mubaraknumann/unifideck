@@ -38,6 +38,11 @@ export interface RouteContext {
   layout: Layout;
   queue: DownloadQueueInfo | null;
   rpc: DownloadRpc;
+  /** Asks the user before a cancel that discards partial files; resolves
+   *  true to go ahead. Steam's own X keeps a download's progress, ours
+   *  deletes it, so the press on Steam's page must ask like our panel does.
+   *  Absent (tests): cancel without asking. */
+  confirmCancel?: (item: DownloadItem) => Promise<boolean>;
 }
 
 const isLocal = (client: unknown) =>
@@ -112,10 +117,11 @@ function routeOurs(
     case "RemoveFromDownloadList":
       return {
         kind: "ours",
-        run: () =>
-          row.kind === "completed"
-            ? rpc.clearHistory(row.item)
-            : rpc.cancel(row.item),
+        run: async () => {
+          if (row.kind === "completed") return rpc.clearHistory(row.item);
+          if (ctx.confirmCancel && !(await ctx.confirmCancel(row.item))) return;
+          return rpc.cancel(row.item);
+        },
       };
     case "SetQueueIndex":
       return routeOurQueueIndex(ctx, row, Number(args[1]));

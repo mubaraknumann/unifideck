@@ -14,7 +14,7 @@ import {
   statusLabelKey,
 } from "../../lib/download-phase";
 import { steadyEta } from "../../lib/eta-smoother";
-import { formatBytes } from "../play/PlayMeta";
+import { formatBytes } from "../../utils/format";
 
 export interface DownloadProgressText {
   /** Status label, e.g. "Downloading" / "Extracting". */
@@ -75,13 +75,18 @@ export function describeDownload(
           download.total_bytes,
         )}`
       : `${pct.toFixed(1)}%`;
+  // An unknown ETA is left out rather than shown as "ETA: --:--".
+  const etaSecs = steadyEta(download);
+  const speed = t("downloadsTab.speedMbps", {
+    speed: download.speed_mbps.toFixed(1),
+  });
   const rate =
     download.status === "running"
-      ? `${t("downloadsTab.speedMbps", {
-          speed: download.speed_mbps.toFixed(1),
-        })} · ${t("downloadsTab.etaLabel", {
-          eta: formatEta(steadyEta(download)),
-        })}`
+      ? etaSecs > 0
+        ? `${speed} · ${t("downloadsTab.etaLabel", {
+            eta: formatEta(etaSecs),
+          })}`
+        : speed
       : null;
   return {
     label,

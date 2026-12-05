@@ -42,7 +42,6 @@
     "defaultUpdated": "기본 저장 경로가 업데이트되었습니다",
     "isDefault": "기본",
     "setDefault": "기본으로 설정",
-    "customPath": "사용자 지정 경로",
     "up": "↑ 상위",
     "refresh": "새로고침",
     "useThisPath": "이 경로 사용"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "저장 위치 업데이트됨",
     "toastUpdatedBody": "새로운 게임이 {{location}}에 설치됩니다",
     "toastFailedTitle": "업데이트 실패",
-    "toastFailedBody": "{{error}}",
     "unknown": "알 수 없음",
     "browseButton": "찾아보기...",
     "clearCustom": "지정 위치 초기화",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "해당 위치에 쓰기 권한이 없습니다",
     "validationErrors.notFound": "디렉토리가 존재하지 않습니다",
     "validationErrors.homeRoot": "사용자 루트 경로는 사용할 수 없습니다",
-    "freeSpaceLabel": "{{label}} (여유 공간 {{freeSpace}} GB)"
+    "freeSpaceLabel": "{{label}} (여유 공간 {{freeSpace}} GB)",
+    "listFailed": "이 폴더를 열 수 없음",
+    "parentFolder": "상위 폴더"
   },
   "downloadsTab": {
     "currentDownload": "진행 중인 다운로드",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "{{client}}로 설치 중",
     "extractingMessage": "파일 압축 해제 중...",
     "verifyingMessage": "파일 확인 중... {{pct}}%",
-    "installingViaClientMessage": "{{client}} 창에 따라 설치를 완료하세요..."
+    "installingViaClientMessage": "{{client}} 창에 따라 설치를 완료하세요...",
+    "installedLoadFailed": "설치된 게임을 불러올 수 없음",
+    "loadFailed": "다운로드를 불러올 수 없음"
   },
   "cloudSave": {
     "title": "클라우드 저장 데이터 충돌",
@@ -139,14 +141,9 @@
     "useCloud": "클라우드 데이터 사용",
     "useLocal": "로컬 데이터 사용",
     "unknownDate": "알 수 없음",
-    "toastUsingCloudTitle": "클라우드 데이터 적용",
-    "toastUsingCloudBody": "{{game}}의 클라우드 저장 데이터를 다운로드하는 중",
-    "toastUsingLocalTitle": "로컬 데이터 적용",
-    "toastUsingLocalBody": "{{game}}의 로컬 저장 데이터를 클라우드에 업로드하는 중",
-    "toastErrorTitle": "오류",
-    "toastErrorBody": "충돌 해결 실패",
     "filesSize": "{{count}}개 파일 · {{size}}",
-    "uploadBlockedEmpty": "{{game}}의 클라우드 업로드를 건너뛰었습니다. 로컬 저장 파일을 찾을 수 없습니다"
+    "uploadBlockedEmpty": "{{game}}의 클라우드 업로드를 건너뛰었습니다. 로컬 저장 파일을 찾을 수 없습니다",
+    "decideLater": "나중에 결정"
   },
   "storeConnections": {
     "title": "스토어 연동",
@@ -160,7 +157,14 @@
     "authenticate": "로그인",
     "error": "오류 - 로그 확인 필요",
     "storefrontOpening": "{{store}} 상점을 여는 중...",
-    "storefrontFailed": "{{store}} 상점을 열 수 없습니다"
+    "storefrontFailed": "{{store}} 상점을 열 수 없습니다",
+    "expired": "로그인 만료됨",
+    "loadFailed": "스토어를 불러올 수 없음",
+    "openStore": "{{store}} 스토어 열기",
+    "signInProblem": "로그인 상태 확인 불가",
+    "signOut": "로그아웃",
+    "signOutBody": "게임을 사용하려면 다시 로그인해야 합니다.",
+    "signOutTitle": "{{store}}에서 로그아웃할까요?"
   },
   "librarySync": {
     "title": "라이브러리 동기화",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "RAWG 메타데이터: {{synced}} / {{total}}",
     "compatChecked": "호환성 정보: {{synced}} / {{total}}",
     "cancelling": "취소 중…",
-    "error": "오류"
+    "cooldown": "{{secs}}초 후 다시 동기화",
+    "storesFailed": "동기화 안 됨: {{stores}}"
   },
   "cleanup": {
     "title": "정리 작업",
-    "deleteAll": "모든 UNIFIDECK 라이브러리 및 캐시 삭제",
     "modalTitle": "모든 Unifideck 데이터를 삭제하시겠습니까?",
     "modalDescription": "이렇게 하면 모든 Unifideck 바로가기, Steam 라이브러리 이미지, 저장된 스토어 로그인 정보 및 캐시 데이터가 삭제됩니다. 설치된 게임 파일은 유지되므로 언제든 다시 동기화할 수 있습니다. 설치된 게임의 로컬 파일까지 함께 삭제하려면 아래 파괴적 모드를 활성화하세요.",
     "deleteFilesLabel": "설치된 게임 파일도 삭제 (파괴적 모드)",
     "deleteFilesDescription": "안전 루트 경로 하위에 설치된 모든 Unifideck 게임 폴더를 디스크에서 삭제합니다.",
     "confirmDelete": "예, 모두 삭제합니다",
     "cancel": "취소",
-    "deleting": "삭제 중..."
+    "deleting": "삭제 중...",
+    "removeAll": "Unifideck 데이터 모두 삭제"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ko-KR).",
@@ -272,7 +277,9 @@
       "networkBody": "인터넷 연결 없음",
       "noXboxProfile": "Xbox 프로필 없음",
       "regionUnavailable": "지역 제한됨",
-      "signingIn": "로그인 중…"
+      "signingIn": "로그인 중…",
+      "signOutFailed": "로그아웃 실패",
+      "signedOut": "로그아웃됨"
     },
     "backendUnavailableMessage": "응답 없음",
     "cancelFailed": "취소 실패",
@@ -565,7 +572,11 @@
       "xodusFailed": "확인 실패",
       "xodusNotReady": "Xodus 준비 안 됨"
     },
-    "xboxPcSignedInBody": "로그인됨"
+    "xboxPcSignedInBody": "로그인됨",
+    "actionFailed": "작업 실패",
+    "clearFailed": "지우기 실패",
+    "migrateFailed": "이전 실패",
+    "syncIncomplete": "동기화 불완전"
   },
   "uninstallModal": {
     "title": "설치 제거 확인",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Unifideck 오류",
-    "errorLoadingView": "통합 라이브러리 화면을 불러올 수 없습니다",
-    "checkConsole": "세부 정보는 브라우저 콘솔을 확인해 주세요",
-    "errorLoadingGames": "게임 목록 로딩 오류",
-    "tryReloading": "플러그인을 다시 실행하거나 콘솔을 확인해 보세요",
-    "storeLabel": "스토어:",
-    "allStores": "모든 스토어",
-    "searchPlaceholder": "게임 검색...",
-    "library": "라이브러리"
-  },
   "gameInfoPanel": {
     "loading": "게임 정보 불러오는 중...",
     "noMetadata": "이 게임에 사용할 수 있는 메타데이터가 없습니다.",
@@ -784,12 +784,12 @@
       "unknown": "정보 없음"
     },
     "failedToLoadMetadata": "메타데이터 로드 실패",
-    "lastSession": "지난 세션: {{names}} 달성"
+    "lastSession": "지난 세션: {{names}} 달성",
+    "collectionsHeader": "포함된 컬렉션"
   },
   "gameDetailsSettings": {
     "title": "게임 상세 화면 레이아웃",
-    "simple": "기본형",
-    "detailed": "상세형"
+    "simpleLabel": "간단한 게임 정보"
   },
   "installLanguageModal": {
     "title": "언어 선택",
@@ -814,10 +814,7 @@
     "freshStart": "새로 시작",
     "freshStartDescription": "다른 Epic/GOG/Amazon/Ubisoft 계정을 연결할 수 있도록 저장된 연동 세션 정보 삭제",
     "skip": "건너뛰기",
-    "toastMigrateTitle": "마이그레이션 완료",
-    "toastMigrateBody": "바로가기 {{shortcuts}}개, 아트워크 {{artwork}}개가 이동되었습니다",
-    "toastClearTitle": "인증 토큰이 삭제됨",
-    "toastClearBody": "상점 연동 로그인 정보가 리셋되었습니다. 이제 다른 계정으로 로그인할 수 있습니다."
+    "freshStartConfirmTitle": "모든 스토어에서 로그아웃할까요?"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect 로그인",
@@ -859,7 +856,8 @@
     "working": "처리 중…",
     "loading": "불러오는 중…",
     "free": "무료",
-    "close": "닫기"
+    "close": "닫기",
+    "retry": "다시 시도"
   },
   "info": {
     "expandDetails": "자세히 보기",
@@ -928,7 +926,7 @@
       "download": "클라우드 저장 데이터 다운로드",
       "filesCount": "{{count}}개 파일",
       "label": "클라우드 저장 데이터",
-      "menuTitle": "클라우드 저장 데이터. {{game}}",
+      "menuTitle": "클라우드 저장 데이터: {{game}}",
       "noCloudData": "알 수 없음",
       "noCloudSupport": "클라우드 저장 미지원",
       "setLocation": "저장 위치 설정",
@@ -946,7 +944,8 @@
       "statusInSync": "클라우드 저장 최신 상태",
       "statusWaitingUpload": "업로드 대기 중",
       "statusWaitingLaunch": "실행 대기 중",
-      "checkConnection": "연결을 확인하세요"
+      "checkConnection": "연결을 확인하세요",
+      "unknownDetails": "세부 정보 알 수 없음"
     },
     "exe": {
       "browse": "찾아보기…",
@@ -956,9 +955,11 @@
       "reset": "기본 실행 파일로 재설정",
       "resetButton": "기본값으로 재설정",
       "subtitle": "이 게임이 실행할 파일을 선택하십시오 (예: 런처를 건너뛰고 게임을 직접 실행). 작업 디렉토리와 클라우드 저장 데이터는 영향을 받지 않습니다.",
-      "title": "실행 파일 변경. {{game}}",
+      "title": "실행 파일 변경: {{game}}",
       "unavailable": "이 게임의 폴더를 읽을 수 없습니다."
-    }
+    },
+    "playFrom": "플레이 위치",
+    "thisDevice": "이 기기"
   },
   "playMeta": {
     "spaceRequired": "필요한 용량",
@@ -978,24 +979,21 @@
     "empty": "활성화된 다운로드가 없습니다. 라이브러리에서 게임을 설치하면 여기에 표시됩니다.",
     "current": "현재 다운로드 중",
     "queued": "대기 목록",
-    "finished": "최근 완료 항목",
     "cancel": "취소",
     "removeFromQueue": "삭제",
     "play": "플레이",
     "update": "업데이트",
-    "outcome": {
-      "queued": "대기 중",
-      "downloading": "다운로드 중",
-      "completed": "완료됨",
-      "cancelled": "취소됨",
-      "error": "에러"
-    },
     "installedCount": "설치됨 ({{count}})",
     "failed": "실패",
     "clearFailed": "실패 항목 지우기",
     "uninstall": "설치 제거",
     "locationInternal": "내부",
-    "locationExternal": "외부"
+    "locationExternal": "외부",
+    "dismiss": "닫기",
+    "installed": "설치됨",
+    "pause": "일시 정지",
+    "resume": "재개",
+    "retry": "다시 시도"
   },
   "navigation": {
     "loading": "불러오는 중...",
@@ -1163,18 +1161,20 @@
     "customOption": "다른 폴더 선택...",
     "customLabel": "사용자 지정 폴더",
     "change": "변경...",
-    "gameSize": "설치에 필요한 공간"
+    "folderRejected": "이 폴더는 사용할 수 없음",
+    "freeSpace": "{{size}}GB 사용 가능",
+    "gameSizeValue": "설치 크기: {{size}}"
   },
   "restart": {
     "title": "동기화 완료!",
     "body": "새로운 게임과 이미지를 적용하려면 Steam을 재시작해 주세요",
     "confirm": "지금 재시작",
-    "later": "나중에"
+    "later": "나중에",
+    "migrateTitle": "데이터 이전됨"
   },
   "updater": {
     "checkButton": "업데이트 확인",
     "checkingButton": "확인 중...",
-    "currentTitle": "현재 버전",
     "downgradeButton": "v{{version}}(으)로 다운그레이드",
     "installedLabel": "설치됨",
     "installingButton": "설치 중...",
@@ -1182,7 +1182,7 @@
     "manageButton": "업데이트",
     "manageButtonAvailable": "업데이트 (v{{version}} 사용 가능)",
     "manageTitle": "플러그인 업데이트",
-    "modalTitle": "UNIFIDECK v{{version}}. 릴리스 노트",
+    "modalTitle": "Unifideck v{{version}}: 릴리스 노트",
     "noBackend": "Decky 백엔드 연결 불가.",
     "noReleaseNotes": "릴리스 노트가 존재하지 않습니다.",
     "noticeBody": "Unifideck 설정에서 v{{version}}을 설치할 수 있습니다.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "이전 버전 제거 중…",
     "stageStart": "시작 중…",
     "stageWorking": "설치 중…",
-    "titleLoading": "버전 검사 중",
+    "titleLoading": "버전 검사 중…",
     "typeDowngrade": "다운그레이드 진행:",
     "typeReinstall": "재설치 진행",
     "typeUpdate": "업데이트 진행:",
-    "updateButton": "v{{version}}(으)로 업데이트"
+    "updateButton": "v{{version}}(으)로 업데이트",
+    "currentTitleBuild": "현재: v{{version}} ({{build}})",
+    "currentTitleVersion": "현재: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "버전 알 수 없음"
   },
   "achievementsModal": {
     "title": "도전 과제",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "이 게임에서는 도전 과제를 사용할 수 없습니다."
   },
   "collectionSettings": {
-    "title": "라이브러리 게임 항목",
-    "enabled": "컬렉션 활성화됨",
-    "disabled": "컬렉션 비활성화됨",
     "groupDuplicates": "중복 항목 그룹화",
-    "tabMasterHint": "TabMaster는 Unifideck의 라이브러리 탭을 숨깁니다. TabMaster에서 스토어별 탭을 만들려면 컬렉션을 켜세요."
+    "tabMasterHint": "TabMaster는 Unifideck의 라이브러리 탭을 숨깁니다. TabMaster에서 스토어별 탭을 만들려면 컬렉션을 켜세요.",
+    "sectionTitle": "컬렉션",
+    "steamCollections": "Steam 컬렉션"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM 상점",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "런타임 {{version}} (업데이트 있음)",
       "backendVersion": "백엔드 {{version}}",
       "runtimeDownloading": "다운로드 중… {{percent}}%",
-      "runtimeInstalling": "설치 중…"
+      "runtimeInstalling": "설치 중…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Xbox PC 게임을 켜기 전에",

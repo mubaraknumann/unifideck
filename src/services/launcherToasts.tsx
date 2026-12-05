@@ -14,11 +14,9 @@
  * panel-independent delivery path for everything the launcher emits.
  */
 import { call } from "@decky/api";
-import { showModal } from "@decky/ui";
 import { rpcRoutes } from "../api/rpc-routes";
 import { unwrapRpcEnvelope } from "../api/useRPC";
-import { EventBusClient } from "../api/event-bus-client";
-import { CloudSaveConflictModal } from "../components/modals/CloudSaveConflictModal";
+import { showCloudSaveConflict } from "./cloud-conflict-modal";
 import { isConflictAction } from "./toast-action";
 import { showStageToast } from "./stage-toast";
 import { REPAIR_VERB, repairXboxPcGame } from "./store/xbox-pc-repair";
@@ -86,32 +84,7 @@ function showLauncherToast(ev: LauncherToast): void {
   // `retry-sync` for a transient failure with nothing to choose between
   // (audit register item 4b).
   if (isConflictAction(ev)) {
-    const [store, gameId, phase] = ev.action?.args ?? [];
-    showModal(
-      <CloudSaveConflictModal
-        gameTitle={String(ev.game_title ?? gameId)}
-        local={(ev.local_snapshot ?? {}) as never}
-        remote={(ev.remote_snapshot ?? {}) as never}
-        onKeepLocal={() => {
-          void EventBusClient.dispatchAction(
-            "retry-sync",
-            store,
-            gameId,
-            "sync_up",
-          );
-        }}
-        onKeepRemote={() => {
-          void EventBusClient.dispatchAction(
-            "retry-sync",
-            store,
-            gameId,
-            phase,
-          );
-        }}
-        onCancel={() => {}}
-        closeModal={() => {}}
-      />,
-    );
+    showCloudSaveConflict(ev);
     return;
   }
 

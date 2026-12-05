@@ -8,6 +8,19 @@
  */
 import { patchSlot } from "../native-app-details/slot-patch";
 import { routeDownloadsCall, type RouteContext } from "./actions";
+import { showToast } from "../../../services/show-toast";
+import { headerText, toastText } from "../../../services/toast-text";
+
+/** A press on Steam's Downloads page that we could not carry out must
+ *  say so: the row would otherwise just sit there unchanged. */
+function reportActionFailed(): void {
+  showToast({
+    title: headerText("toasts.header.download"),
+    body: toastText("toasts.actionFailed"),
+    duration: 6000,
+    severity: "error",
+  });
+}
 
 const NON_STEAM_APP_TYPE = 1073741824;
 /** Methods that take an appid first. */
@@ -74,6 +87,7 @@ export function installActionShim(
                     `[Unifideck SteamDownloads] ${method} failed:`,
                     e,
                   );
+                  reportActionFailed();
                 });
               }
               if (route.kind === "both") {
@@ -82,6 +96,7 @@ export function installActionShim(
                     `[Unifideck SteamDownloads] ${method} failed:`,
                     e,
                   );
+                  reportActionFailed();
                 });
               }
               if (APPID_FIRST.test(method) && isShortcutAppId(route.args[0])) {

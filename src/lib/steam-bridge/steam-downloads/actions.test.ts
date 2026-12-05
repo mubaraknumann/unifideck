@@ -81,6 +81,22 @@ describe("row actions", () => {
     expect(r.cancel).not.toHaveBeenCalled();
   });
 
+  it("remove asks first, and a declined confirm leaves the download", async () => {
+    const declined = { ...ctx(), confirmCancel: vi.fn(() => Promise.resolve(false)) };
+    expect(
+      (await runOurs("RemoveFromDownloadList", [B, "0"], declined)).cancel,
+    ).not.toHaveBeenCalled();
+    expect(declined.confirmCancel).toHaveBeenCalled();
+    const accepted = { ...ctx(), confirmCancel: vi.fn(() => Promise.resolve(true)) };
+    expect((await runOurs("RemoveFromDownloadList", [B, "0"], accepted)).cancel).toHaveBeenCalled();
+  });
+
+  it("clearing a completed row never asks", async () => {
+    const c = { ...ctx(), confirmCancel: vi.fn(() => Promise.resolve(false)) };
+    expect((await runOurs("RemoveFromDownloadList", [D, "0"], c)).clearHistory).toHaveBeenCalled();
+    expect(c.confirmCancel).not.toHaveBeenCalled();
+  });
+
   it("appid may arrive as a string", async () => {
     expect((await runOurs("PauseAppUpdate", [String(A), "0"])).pause).toHaveBeenCalled();
   });

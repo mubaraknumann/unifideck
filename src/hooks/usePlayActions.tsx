@@ -10,13 +10,13 @@
  * Needs `<DownloadProvider>` above it, like `useGameActions`.
  */
 import { useCallback, useMemo } from "react";
-import { ConfirmModal, showModal } from "@decky/ui";
-import i18n from "i18next";
+import { showModal } from "@decky/ui";
 import { useGameInfo } from "./useGameInfo";
 import { useGameActions, type UseGameActionsResult } from "./useGameActions";
 import { useGameUpdate } from "./useGameUpdate";
 import { useInstallFlow } from "./useInstallFlow";
 import { useToast } from "./useToast";
+import { confirmCancelDownload } from "../components/modals/cancel-download-confirm";
 import { useDownloads } from "../contexts/DownloadContext";
 import { downloadErrorToast } from "../lib/download-errors";
 import { toastText, headerText } from "../services/toast-text";
@@ -111,38 +111,9 @@ export function useCancelDownload(
           toastText("toasts.cancelFailed"),
         );
       };
-      // A queued game has not started, so it gets its own wording.
-      const queued =
-        download.status === "queued" || download.status === "paused";
-      const title = download.game_title;
-      showModal(
-        <ConfirmModal
-          strTitle={
-            queued
-              ? i18n.t("play.removeConfirmTitle")
-              : i18n.t("play.cancelConfirmTitle")
-          }
-          strDescription={
-            queued
-              ? i18n.t("play.removeConfirmBody", { title })
-              : i18n.t("play.cancelConfirmBody", { title })
-          }
-          strOKButtonText={
-            queued
-              ? i18n.t("downloads.removeFromQueue")
-              : i18n.t("play.cancelConfirmConfirm")
-          }
-          strCancelButtonText={
-            queued
-              ? i18n.t("play.removeConfirmCancel")
-              : i18n.t("play.cancelConfirmCancel")
-          }
-          bDestructiveWarning
-          onOK={() => {
-            void doCancel();
-          }}
-        />,
-      );
+      void confirmCancelDownload(download).then((ok) => {
+        if (ok) void doCancel();
+      });
     },
     [actions, downloads, toast],
   );
@@ -153,7 +124,7 @@ export function usePlayActions(
   bridge: SteamBridge = defaultBridge,
 ): PlayActions {
   const { data: game } = useGameInfo(appId);
-  const actions = useGameActions(bridge);
+  const actions = useGameActions(bridge, appId);
   const installFlow = useInstallFlow(bridge);
   const toast = useToast();
   const hasUpdate = useGameUpdate(game?.store, game?.id);

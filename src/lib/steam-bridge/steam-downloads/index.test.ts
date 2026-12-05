@@ -30,6 +30,10 @@ vi.mock("./store-shim", async (orig) => ({
   findDownloadsStore: () => fakeStore,
 }));
 
+vi.mock("../../../components/modals/cancel-download-confirm", () => ({
+  confirmCancelDownload: () => Promise.resolve(true),
+}));
+vi.mock("../../../services/show-toast", () => ({ showToast: vi.fn() }));
 import { isSteamDownloadsActive, startSteamDownloads } from "./index";
 import { resetSurfaceReports, surfaceReports } from "../steam-modules/health";
 

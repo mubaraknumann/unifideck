@@ -42,7 +42,6 @@
     "defaultUpdated": "Varsayılan depolama güncellendi",
     "isDefault": "Varsayılan",
     "setDefault": "Varsayılan Yap",
-    "customPath": "Özel Yol",
     "up": "↑ Yukarı",
     "refresh": "Yenile",
     "useThisPath": "Bu Yolu Kullan"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Depolama Konumu Güncellendi",
     "toastUpdatedBody": "Yeni oyunlar şuraya yüklenecek: {{location}}",
     "toastFailedTitle": "Güncelleme Başarısız",
-    "toastFailedBody": "{{error}}",
     "unknown": "Bilinmeyen",
     "browseButton": "Göz at...",
     "clearCustom": "Özel Konumu Temizle",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "Konum yazılabilir değil",
     "validationErrors.notFound": "Dizin mevcut değil",
     "validationErrors.homeRoot": "Ana dizin kökü kullanılamaz",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB boş)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB boş)",
+    "listFailed": "Bu klasör açılamadı",
+    "parentFolder": "Üst klasör"
   },
   "downloadsTab": {
     "currentDownload": "AKTİF İNDİRME",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "{{client}} ile yükleniyor",
     "extractingMessage": "Dosyalar çıkarılıyor...",
     "verifyingMessage": "Dosyalar doğrulanıyor... {{pct}}%",
-    "installingViaClientMessage": "Kurulumu tamamlamak için {{client}} penceresini izleyin..."
+    "installingViaClientMessage": "Kurulumu tamamlamak için {{client}} penceresini izleyin...",
+    "installedLoadFailed": "Yüklü oyunlar yüklenemedi",
+    "loadFailed": "İndirmeler yüklenemedi"
   },
   "cloudSave": {
     "title": "Bulut Kaydı Çakışması",
@@ -139,14 +141,9 @@
     "useCloud": "Bulut Kaydını Kullan",
     "useLocal": "Yerel Kaydı Kullan",
     "unknownDate": "Bilinmeyen",
-    "toastUsingCloudTitle": "Bulut Kaydı Kullanılıyor",
-    "toastUsingCloudBody": "{{game}} için bulut kayıtları indiriliyor",
-    "toastUsingLocalTitle": "Yerel Kayıt Kullanılıyor",
-    "toastUsingLocalBody": "{{game}} için yerel kayıtlar karşıya yükleniyor",
-    "toastErrorTitle": "Hata",
-    "toastErrorBody": "Çakışma çözülemedi",
     "filesSize": "{{count}} dosya · {{size}}",
-    "uploadBlockedEmpty": "{{game}} için buluta yükleme atlandı. Yerel kayıt bulunamadı"
+    "uploadBlockedEmpty": "{{game}} için buluta yükleme atlandı. Yerel kayıt bulunamadı",
+    "decideLater": "Sonra karar ver"
   },
   "storeConnections": {
     "title": "MAĞAZA BAĞLANTILARI",
@@ -160,7 +157,14 @@
     "authenticate": "Giriş Yap",
     "error": "Hata. Günlükleri kontrol edin",
     "storefrontOpening": "{{store}} mağazası açılıyor...",
-    "storefrontFailed": "{{store}} mağazası açılamadı"
+    "storefrontFailed": "{{store}} mağazası açılamadı",
+    "expired": "Oturum süresi doldu",
+    "loadFailed": "Mağazalar yüklenemedi",
+    "openStore": "{{store}} mağazasını aç",
+    "signInProblem": "Oturum denetlenemedi",
+    "signOut": "Çıkış yap",
+    "signOutBody": "Oyunlarını kullanmak için yeniden giriş yapmalısın.",
+    "signOutTitle": "{{store}} hesabından çıkılsın mı?"
   },
   "librarySync": {
     "title": "KÜTÜPHANE SENK.",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "RAWG Meta Verisi: {{synced}} / {{total}}",
     "compatChecked": "Uyumluluk Verisi: {{synced}} / {{total}}",
     "cancelling": "İptal ediliyor…",
-    "error": "Hata"
+    "cooldown": "{{secs}} sn sonra tekrar eşitle",
+    "storesFailed": "Eşitlenmedi: {{stores}}"
   },
   "cleanup": {
     "title": "Temizlik",
-    "deleteAll": "Tüm UNIFIDECK kütüphanelerini ve önbelleğini sil",
     "modalTitle": "Tüm Unifideck Verileri Silinsin mi?",
     "modalDescription": "Bu işlem tüm Unifideck kısayollarını, Steam kapak görsellerini, kayıtlı mağaza girişlerini ve önbelleğe alınmış verileri kaldıracaktır. Yüklü oyunlar diskte kalacak ve yeniden senkronize edilebilecektir. Yüklü oyun dosyalarını da silmek için aşağıdaki yıkıcı modu etkinleştirin.",
     "deleteFilesLabel": "Yüklü oyun dosyalarını da sil (Yıkıcı)",
     "deleteFilesDescription": "Güvenli bir kök dizin altındaki her Unifideck oyunu için diskteki yükleme dizinini siler.",
     "confirmDelete": "Evet, Hepsini Sil",
     "cancel": "İptal Et",
-    "deleting": "Siliniyor..."
+    "deleting": "Siliniyor...",
+    "removeAll": "Tüm Unifideck verilerini kaldır"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (tr-TR).",
@@ -272,7 +277,9 @@
       "networkBody": "İnternet yok",
       "noXboxProfile": "Xbox profili yok",
       "regionUnavailable": "Bölge engelli",
-      "signingIn": "Giriş yapılıyor…"
+      "signingIn": "Giriş yapılıyor…",
+      "signOutFailed": "Çıkış başarısız",
+      "signedOut": "Çıkış yapıldı"
     },
     "backendUnavailableMessage": "Yanıt vermiyor",
     "cancelFailed": "İptal edilemedi",
@@ -565,7 +572,11 @@
       "xodusFailed": "Denetim hatası",
       "xodusNotReady": "Xodus başlamadı"
     },
-    "xboxPcSignedInBody": "Giriş yapıldı"
+    "xboxPcSignedInBody": "Giriş yapıldı",
+    "actionFailed": "İşlem başarısız",
+    "clearFailed": "Temizlenemedi",
+    "migrateFailed": "Taşıma başarısız",
+    "syncIncomplete": "Eşitleme eksik"
   },
   "uninstallModal": {
     "title": "Kaldırmayı Onayla",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Unifideck Hatası",
-    "errorLoadingView": "Birleşik kütüphane görünümü yüklenemedi",
-    "checkConsole": "Detaylar için tarayıcı konsolunu kontrol edin",
-    "errorLoadingGames": "Oyunlar yüklenirken hata oluştu",
-    "tryReloading": "Eklentiyi yeniden yüklemeyi deneyin veya konsolu kontrol edin",
-    "storeLabel": "Mağaza:",
-    "allStores": "Tüm Mağazalar",
-    "searchPlaceholder": "Oyun ara...",
-    "library": "Kütüphane"
-  },
   "gameInfoPanel": {
     "loading": "Oyun bilgileri yükleniyor...",
     "noMetadata": "Bu oyun için meta veri bulunmuyor.",
@@ -784,12 +784,12 @@
       "unknown": "BİLİNMİYOR"
     },
     "failedToLoadMetadata": "Meta veriler yüklenemedi",
-    "lastSession": "Son oturum: {{names}} açıldı"
+    "lastSession": "Son oturum: {{names}} açıldı",
+    "collectionsHeader": "Bu koleksiyonlarda"
   },
   "gameDetailsSettings": {
     "title": "OYUN DETAYLARI GÖRÜNÜMÜ",
-    "simple": "Basit",
-    "detailed": "Detaylı"
+    "simpleLabel": "Basit oyun ayrıntıları"
   },
   "installLanguageModal": {
     "title": "Dil Seçin",
@@ -814,10 +814,7 @@
     "freshStart": "Temiz Başlangıç",
     "freshStartDescription": "Diğer Epic/GOG/Amazon/Ubisoft hesaplarını bağlamak için kayıtlı mağaza girişlerini temizle",
     "skip": "Geç",
-    "toastMigrateTitle": "Taşıma Tamamlandı",
-    "toastMigrateBody": "{{shortcuts}} kısayol ve {{artwork}} kapak resmi dosyası taşındı",
-    "toastClearTitle": "Kimlik Doğrulama Belirteçleri Temizlendi",
-    "toastClearBody": "Mağaza giriş bilgileri temizlendi. Artık farklı hesaplarla giriş yapabilirsiniz."
+    "freshStartConfirmTitle": "Tüm mağazalardan çıkış yapılsın mı?"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect Girişi",
@@ -859,7 +856,8 @@
     "working": "İşleniyor…",
     "loading": "Yükleniyor…",
     "free": "ücretsiz",
-    "close": "Kapat"
+    "close": "Kapat",
+    "retry": "Yeniden dene"
   },
   "info": {
     "expandDetails": "Ayrıntıları Genişlet",
@@ -928,7 +926,7 @@
       "download": "Bulut kaydını indir",
       "filesCount": "{{count}} dosya",
       "label": "Bulut kayıtları",
-      "menuTitle": "Bulut kayıtları. {{game}}",
+      "menuTitle": "Bulut kayıtları: {{game}}",
       "noCloudData": "Bilinmeyen",
       "noCloudSupport": "Bulut kaydı desteği yok",
       "setLocation": "Kayıt konumunu ayarla",
@@ -946,7 +944,8 @@
       "statusInSync": "Bulut kayıtları güncel",
       "statusWaitingUpload": "Yükleme bekliyor",
       "statusWaitingLaunch": "Başlatma bekleniyor",
-      "checkConnection": "Bağlantıyı kontrol edin"
+      "checkConnection": "Bağlantıyı kontrol edin",
+      "unknownDetails": "Ayrıntılar bilinmiyor"
     },
     "exe": {
       "browse": "Göz at…",
@@ -956,9 +955,11 @@
       "reset": "Varsayılan çalıştırılabilir dosyaya sıfırla",
       "resetButton": "Varsayılana sıfırla",
       "subtitle": "Bu oyunun hangi dosyayı başlatacağını seçin (örn. bir başlatıcıyı atlayıp oyunu doğrudan çalıştırmak için). Çalışma dizini ve bulut kayıtları etkilenmez.",
-      "title": "Çalıştırılabilir dosyayı değiştir. {{game}}",
+      "title": "Çalıştırılabilir dosyayı değiştir: {{game}}",
       "unavailable": "Bu oyunun klasörü okunamadı."
-    }
+    },
+    "playFrom": "Şuradan oyna",
+    "thisDevice": "Bu cihaz"
   },
   "playMeta": {
     "spaceRequired": "Gerekli Alan",
@@ -978,24 +979,21 @@
     "empty": "Aktif indirme yok. Kütüphanenizden oyun yükleyerek burada görebilirsiniz.",
     "current": "Şu Anda İndirilen",
     "queued": "Kuyrukta",
-    "finished": "Son Tamamlananlar",
     "cancel": "İptal Et",
     "removeFromQueue": "Kaldır",
     "play": "Oyna",
     "update": "Güncelle",
-    "outcome": {
-      "queued": "Kuyrukta",
-      "downloading": "İndiriliyor",
-      "completed": "Tamamlandı",
-      "cancelled": "İptal Edildi",
-      "error": "Başarısız"
-    },
     "installedCount": "Yüklü ({{count}})",
     "failed": "Başarısız",
     "clearFailed": "Başarısızları temizle",
     "uninstall": "Kaldır",
     "locationInternal": "Dahili",
-    "locationExternal": "Harici"
+    "locationExternal": "Harici",
+    "dismiss": "Kapat",
+    "installed": "Yüklü",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "retry": "Yeniden dene"
   },
   "navigation": {
     "loading": "Yükleniyor...",
@@ -1163,18 +1161,20 @@
     "customOption": "Farklı bir konum seçin...",
     "customLabel": "Özel Konum",
     "change": "Değiştir...",
-    "gameSize": "Yükleme Boyutu"
+    "folderRejected": "Bu klasör kullanılamaz",
+    "freeSpace": "{{size}} GB boş",
+    "gameSizeValue": "Kurulum boyutu: {{size}}"
   },
   "restart": {
     "title": "Senkronizasyon Tamamlandı!",
     "body": "Yeni oyunlarınızı ve kapak görsellerinizi uygulamak için lütfen Steam'i yeniden başlatın",
     "confirm": "Şimdi Yeniden Başlat",
-    "later": "Daha Sonra"
+    "later": "Daha Sonra",
+    "migrateTitle": "Veriler taşındı"
   },
   "updater": {
     "checkButton": "Güncellemeleri Denetle",
     "checkingButton": "Denetleniyor...",
-    "currentTitle": "Mevcut",
     "downgradeButton": "v{{version}} sürümüne düşür",
     "installedLabel": "yüklendi",
     "installingButton": "Yükleniyor...",
@@ -1182,7 +1182,7 @@
     "manageButton": "Güncelle",
     "manageButtonAvailable": "Güncelle (v{{version}} mevcut)",
     "manageTitle": "Eklenti güncellemesi",
-    "modalTitle": "UNIFIDECK v{{version}}. Sürüm Notları",
+    "modalTitle": "Unifideck v{{version}}: Sürüm Notları",
     "noBackend": "Decky arka ucu kullanılamıyor.",
     "noReleaseNotes": "Sürüm notu bulunmuyor.",
     "noticeBody": "v{{version}} sürümü Unifideck ayarlarından kurulabilir.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "Eski sürüm kaldırılıyor…",
     "stageStart": "Başlatılıyor…",
     "stageWorking": "Yükleniyor…",
-    "titleLoading": "Sürüm Denetleniyor",
+    "titleLoading": "Sürüm Denetleniyor…",
     "typeDowngrade": "Sürüm düşürülüyor:",
     "typeReinstall": "Yeniden yükleniyor",
     "typeUpdate": "Güncelleniyor:",
-    "updateButton": "v{{version}} sürümüne güncelle"
+    "updateButton": "v{{version}} sürümüne güncelle",
+    "currentTitleBuild": "Geçerli: v{{version}} ({{build}})",
+    "currentTitleVersion": "Geçerli: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Sürüm bilinmiyor"
   },
   "achievementsModal": {
     "title": "Başarımlar",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "Bu oyun için başarımlar mevcut değil."
   },
   "collectionSettings": {
-    "title": "KÜTÜPHANE ÖĞELERİ",
-    "enabled": "Koleksiyonlar etkin",
-    "disabled": "Koleksiyonlar devre dışı",
     "groupDuplicates": "Yinelenenleri grupla",
-    "tabMasterHint": "TabMaster, Unifideck'in kütüphane sekmelerini gizler. TabMaster'da mağaza sekmeleri oluşturmak için koleksiyonları açın."
+    "tabMasterHint": "TabMaster, Unifideck'in kütüphane sekmelerini gizler. TabMaster'da mağaza sekmeleri oluşturmak için koleksiyonları açın.",
+    "sectionTitle": "KOLEKSİYONLAR",
+    "steamCollections": "Steam Koleksiyonları"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM MAĞAZASI",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Çalışma ortamı {{version}} (güncelleme hazır)",
       "backendVersion": "Arka uç {{version}}",
       "runtimeDownloading": "İndiriliyor… %{{percent}}",
-      "runtimeInstalling": "Kuruluyor…"
+      "runtimeInstalling": "Kuruluyor…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Xbox PC oyunlarını açmadan önce",

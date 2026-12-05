@@ -42,7 +42,6 @@
     "defaultUpdated": "預設儲存位置已更新",
     "isDefault": "預設",
     "setDefault": "設為預設",
-    "customPath": "自訂路徑",
     "up": "↑ 回到上一層",
     "refresh": "重新整理",
     "useThisPath": "使用此路徑"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "儲存位置已更新",
     "toastUpdatedBody": "新遊戲將會被安裝至 {{location}}",
     "toastFailedTitle": "更新失敗",
-    "toastFailedBody": "{{error}}",
     "unknown": "未知",
     "browseButton": "瀏覽…",
     "clearCustom": "清除自訂安裝位置",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "這個位置無法寫入",
     "validationErrors.notFound": "目錄不存在",
     "validationErrors.homeRoot": "不能使用家目錄或根目錄",
-    "freeSpaceLabel": "{{label}}（剩餘 {{freeSpace}} GB）"
+    "freeSpaceLabel": "{{label}}（剩餘 {{freeSpace}} GB）",
+    "listFailed": "無法開啟此資料夾",
+    "parentFolder": "上層資料夾"
   },
   "downloadsTab": {
     "currentDownload": "目前下載中",
@@ -128,7 +128,9 @@
     "downloadingLabel": "正在下載…",
     "finalizingInstallation": "正在完成安裝…",
     "speedMbps": "{{speed}} MB/s",
-    "etaLabel": "剩餘時間：{{eta}}"
+    "etaLabel": "剩餘時間：{{eta}}",
+    "installedLoadFailed": "無法載入已安裝的遊戲",
+    "loadFailed": "無法載入下載"
   },
   "cloudSave": {
     "title": "雲端存檔衝突",
@@ -141,12 +143,7 @@
     "useCloud": "使用雲端存檔",
     "useLocal": "使用本機存檔",
     "unknownDate": "未知",
-    "toastUsingCloudTitle": "使用雲端存檔中",
-    "toastUsingCloudBody": "正在替 {{game}} 下載雲端存檔",
-    "toastUsingLocalTitle": "使用本機存檔中",
-    "toastUsingLocalBody": "正在替 {{game}} 上傳本機存檔",
-    "toastErrorTitle": "錯誤",
-    "toastErrorBody": "無法解決存檔衝突"
+    "decideLater": "稍後決定"
   },
   "storeConnections": {
     "title": "商店連結",
@@ -160,7 +157,14 @@
     "authenticate": "登入",
     "error": "錯誤。請檢查紀錄檔",
     "storefrontOpening": "正在開啟 {{store}} 商店...",
-    "storefrontFailed": "無法開啟 {{store}} 商店"
+    "storefrontFailed": "無法開啟 {{store}} 商店",
+    "expired": "登入已過期",
+    "loadFailed": "無法載入商店",
+    "openStore": "開啟 {{store}} 商店",
+    "signInProblem": "無法檢查登入狀態",
+    "signOut": "登出",
+    "signOutBody": "需要重新登入才能使用其遊戲。",
+    "signOutTitle": "要登出 {{store}} 嗎？"
   },
   "librarySync": {
     "title": "遊戲庫同步",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "RAWG 中繼資料：{{synced}} / {{total}}",
     "compatChecked": "相容性資料：{{synced}} / {{total}}",
     "cancelling": "正在取消…",
-    "error": "錯誤"
+    "cooldown": "{{secs}} 秒後可再次同步",
+    "storesFailed": "未同步：{{stores}}"
   },
   "cleanup": {
     "title": "清理",
-    "deleteAll": "刪除所有 Unifideck 遊戲庫及快取",
     "modalTitle": "刪除所有 Unifideck 資料？",
     "modalDescription": "這會刪除所有 Unifideck 捷徑、Steam 封面圖、已儲存的商店登入狀態及快取資料。已安裝的遊戲檔案會保留在磁碟中，之後仍可重新同步。若啟用下方的選項，也會一併刪除已安裝的遊戲檔案。",
     "deleteFilesLabel": "同時刪除已安裝的遊戲檔案（無法復原）",
     "deleteFilesDescription": "刪除各個 Unifideck 遊戲位於安全根目錄內的安裝資料夾。",
     "confirmDelete": "是，將一切都刪除",
     "cancel": "取消",
-    "deleting": "正在刪除中…"
+    "deleting": "正在刪除中…",
+    "removeAll": "移除所有 Unifideck 資料"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection（QAM 設定分頁，顯示於 CleanupSection 下方）+ CaptureLogsConfirmModal。按鈕會呼叫 capture_logs RPC，將記錄、狀態檔與診斷報告打包成壓縮檔，存到下載資料夾，方便附加到錯誤回報。Toast 消失後仍會顯示路徑。partialNote 與 partialNote_other 供複數處理；bundleInfo 使用 {{files}}。",
@@ -272,7 +277,9 @@
       "networkBody": "未連上網路",
       "noXboxProfile": "無 Xbox 個人檔案",
       "regionUnavailable": "所在地區受限",
-      "signingIn": "登入中…"
+      "signingIn": "登入中…",
+      "signOutFailed": "登出失敗",
+      "signedOut": "已登出"
     },
     "backendUnavailableMessage": "沒有回應",
     "cancelFailed": "無法取消",
@@ -565,7 +572,11 @@
       "xodusFailed": "檢查失敗",
       "xodusNotReady": "Xodus 尚未就緒"
     },
-    "xboxPcSignedInBody": "已登入"
+    "xboxPcSignedInBody": "已登入",
+    "actionFailed": "操作失敗",
+    "clearFailed": "無法清除",
+    "migrateFailed": "移轉失敗",
+    "syncIncomplete": "同步未完成"
   },
   "uninstallModal": {
     "title": "確認解除安裝",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Unifideck 錯誤",
-    "errorLoadingView": "無法載入整合遊戲庫畫面",
-    "checkConsole": "詳細資訊請查看瀏覽器主控台",
-    "errorLoadingGames": "載入遊戲時發生錯誤",
-    "tryReloading": "請嘗試重新載入外掛程式或檢查主控台",
-    "storeLabel": "商店：",
-    "allStores": "所有商店",
-    "searchPlaceholder": "搜尋遊戲…",
-    "library": "收藏庫"
-  },
   "gameInfoPanel": {
     "loading": "載入遊戲資訊中…",
     "noMetadata": "此遊戲無可用中繼資料。",
@@ -784,7 +784,8 @@
       "unknown": "不明"
     },
     "failedToLoadMetadata": "載入中繼資料失敗",
-    "lastSession": "上次遊玩：解鎖了 {{names}}"
+    "lastSession": "上次遊玩：解鎖了 {{names}}",
+    "collectionsHeader": "所在收藏庫"
   },
   "achievementsModal": {
     "title": "成就",
@@ -802,15 +803,13 @@
   },
   "gameDetailsSettings": {
     "title": "遊戲詳情頁面視圖",
-    "simple": "精簡",
-    "detailed": "詳細"
+    "simpleLabel": "簡潔遊戲詳細資料"
   },
   "collectionSettings": {
-    "title": "遊戲庫項目",
-    "enabled": "已啟用收藏",
-    "disabled": "已禁用收藏",
     "groupDuplicates": "合併重複項目",
-    "tabMasterHint": "TabMaster 會隱藏 Unifideck 的收藏庫分頁。開啟收藏集即可在 TabMaster 中建立各商店的分頁。"
+    "tabMasterHint": "TabMaster 會隱藏 Unifideck 的收藏庫分頁。開啟收藏集即可在 TabMaster 中建立各商店的分頁。",
+    "sectionTitle": "收藏庫",
+    "steamCollections": "Steam 收藏庫"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM 商店",
@@ -854,10 +853,7 @@
     "freshStart": "全新開始",
     "freshStartDescription": "清除已儲存的商店登入狀態，以便連結其他 Epic、GOG、Amazon 或 Ubisoft 帳號",
     "skip": "跳過",
-    "toastMigrateTitle": "遷移已完成",
-    "toastMigrateBody": "已遷移 {{shortcuts}} 個捷徑，{{artwork}} 張封面",
-    "toastClearTitle": "已清除驗證資訊",
-    "toastClearBody": "商店登入狀態已重設。您現在可以登入其他帳號。"
+    "freshStartConfirmTitle": "要登出所有商店嗎？"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect 登入",
@@ -899,7 +895,8 @@
     "close": "關閉",
     "working": "正在處理…",
     "loading": "正在載入…",
-    "free": "免費"
+    "free": "免費",
+    "retry": "重試"
   },
   "info": {
     "expandDetails": "展開詳情",
@@ -964,7 +961,7 @@
     "playInBrowser": "在瀏覽器中遊玩",
     "cloudSave": {
       "label": "雲端存檔",
-      "menuTitle": "雲端存檔。{{game}}",
+      "menuTitle": "雲端存檔：{{game}}",
       "close": "關閉",
       "download": "下載雲端存檔",
       "upload": "上傳本機存檔",
@@ -986,11 +983,12 @@
       "statusInSync": "雲端存檔已同步",
       "statusWaitingUpload": "等待上傳",
       "statusWaitingLaunch": "等待啟動",
-      "checkConnection": "請檢查網路連線"
+      "checkConnection": "請檢查網路連線",
+      "unknownDetails": "詳細資料不明"
     },
     "exe": {
       "menuItem": "變更可執行檔…",
-      "title": "變更可執行檔。{{game}}",
+      "title": "變更可執行檔：{{game}}",
       "subtitle": "選擇此遊戲啟動的檔案（例如：跳過啟動器並直接執行遊戲）。工作目錄和雲端存檔不受影響。",
       "defaultTag": "（預設）",
       "browse": "瀏覽…",
@@ -998,7 +996,9 @@
       "unavailable": "無法讀取此遊戲的資料夾。",
       "changed": "可執行檔已變更",
       "reset": "重設為預設可執行檔"
-    }
+    },
+    "playFrom": "遊玩來源",
+    "thisDevice": "此裝置"
   },
   "playMeta": {
     "spaceRequired": "所需空間",
@@ -1018,24 +1018,21 @@
     "empty": "目前沒有下載項目。請從遊戲庫安裝遊戲，之後即可在這裡查看。",
     "current": "正在下載",
     "queued": "排隊佇列",
-    "finished": "最近完成",
     "cancel": "取消",
     "removeFromQueue": "移出佇列",
     "play": "遊玩",
     "update": "更新",
-    "outcome": {
-      "queued": "佇列中",
-      "downloading": "下載中",
-      "completed": "已完成",
-      "cancelled": "已取消",
-      "error": "錯誤"
-    },
     "installedCount": "已安裝（{{count}}）",
     "failed": "失敗",
     "clearFailed": "清除失敗",
     "uninstall": "解除安裝",
     "locationInternal": "內部",
-    "locationExternal": "外部"
+    "locationExternal": "外部",
+    "dismiss": "忽略",
+    "installed": "已安裝",
+    "pause": "暫停",
+    "resume": "繼續",
+    "retry": "重試"
   },
   "navigation": {
     "loading": "正在載入…",
@@ -1203,18 +1200,20 @@
     "customOption": "選擇其他路徑…",
     "customLabel": "自定義路徑",
     "change": "更改設置…",
-    "gameSize": "安裝預佔空間"
+    "folderRejected": "無法使用此資料夾",
+    "freeSpace": "可用 {{size}} GB",
+    "gameSizeValue": "安裝大小：{{size}}"
   },
   "restart": {
     "title": "同步完成！",
     "body": "請重啟 Steam 以套用您的新遊戲和封面",
     "confirm": "立即重啟",
-    "later": "稍後"
+    "later": "稍後",
+    "migrateTitle": "資料已移轉"
   },
   "updater": {
     "checkButton": "檢查更新",
     "checkingButton": "檢查中…",
-    "currentTitle": "目前版本",
     "downgradeButton": "降級至 v{{version}}",
     "installedLabel": "已安裝",
     "installingButton": "正在安裝…",
@@ -1222,7 +1221,7 @@
     "manageButton": "更新",
     "manageButtonAvailable": "更新（v{{version}} 可用）",
     "manageTitle": "外掛更新",
-    "modalTitle": "UNIFIDECK v{{version}}。發行說明",
+    "modalTitle": "Unifideck v{{version}}：發行說明",
     "noBackend": "Decky 後端服務不可用。",
     "noReleaseNotes": "無可用發行說明。",
     "noticeBody": "可在 Unifideck 設定中安裝 v{{version}}。",
@@ -1236,11 +1235,15 @@
     "stageRemove": "正在移除舊版本…",
     "stageStart": "正在啟動…",
     "stageWorking": "安裝中…",
-    "titleLoading": "正在檢查版本",
+    "titleLoading": "正在檢查版本…",
     "typeDowngrade": "降級至",
     "typeReinstall": "重新安裝",
     "typeUpdate": "升級至",
-    "updateButton": "升級至 v{{version}}"
+    "updateButton": "升級至 v{{version}}",
+    "currentTitleBuild": "目前：v{{version}}（{{build}}）",
+    "currentTitleVersion": "目前：v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "版本不明"
   },
   "gamevault": {
     "connectTitle": "連線至 GameVault",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "執行環境 {{version}}（有更新）",
       "backendVersion": "後端 {{version}}",
       "runtimeDownloading": "正在下載… {{percent}}%",
-      "runtimeInstalling": "正在安裝…"
+      "runtimeInstalling": "正在安裝…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "開啟 Xbox PC 遊戲之前",

@@ -42,7 +42,6 @@
     "defaultUpdated": "Standaard opslag bijgewerkt",
     "isDefault": "Standaard",
     "setDefault": "Als standaard instellen",
-    "customPath": "Aangepast pad",
     "up": "↑ Omhoog",
     "refresh": "Vernieuwen",
     "useThisPath": "Gebruik dit pad"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Opslaglocatie bijgewerkt",
     "toastUpdatedBody": "Nieuwe games worden geïnstalleerd in {{location}}",
     "toastFailedTitle": "Bijwerken mislukt",
-    "toastFailedBody": "{{error}}",
     "unknown": "Onbekend",
     "browseButton": "Bladeren...",
     "clearCustom": "Aangepaste locatie wissen",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "Locatie is niet schrijfbaar",
     "validationErrors.notFound": "Map bestaat niet",
     "validationErrors.homeRoot": "Kan de root van de gebruikersmap niet gebruiken",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB vrij)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB vrij)",
+    "listFailed": "Map niet te openen",
+    "parentFolder": "Bovenliggende map"
   },
   "downloadsTab": {
     "currentDownload": "HUIDIGE DOWNLOAD",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "Installeren via {{client}}",
     "extractingMessage": "Bestanden uitpakken...",
     "verifyingMessage": "Bestanden controleren... {{pct}}%",
-    "installingViaClientMessage": "Volg het {{client}}-venster om de installatie te voltooien..."
+    "installingViaClientMessage": "Volg het {{client}}-venster om de installatie te voltooien...",
+    "installedLoadFailed": "Geïnstalleerde games niet geladen",
+    "loadFailed": "Downloads niet geladen"
   },
   "cloudSave": {
     "title": "Cloudopslagconflict",
@@ -139,14 +141,9 @@
     "useCloud": "Gebruik cloud",
     "useLocal": "Gebruik lokaal",
     "unknownDate": "Onbekend",
-    "toastUsingCloudTitle": "Cloudopslag gebruiken",
-    "toastUsingCloudBody": "Cloudopslag voor {{game}} downloaden",
-    "toastUsingLocalTitle": "Lokale opslag gebruiken",
-    "toastUsingLocalBody": "Lokale opslag voor {{game}} uploaden",
-    "toastErrorTitle": "Fout",
-    "toastErrorBody": "Conflict oplossen mislukt",
     "filesSize": "{{count}} bestanden · {{size}}",
-    "uploadBlockedEmpty": "Cloud-upload overgeslagen voor {{game}}. Geen lokale saves gevonden"
+    "uploadBlockedEmpty": "Cloud-upload overgeslagen voor {{game}}. Geen lokale saves gevonden",
+    "decideLater": "Later beslissen"
   },
   "storeConnections": {
     "title": "WINKELVERBINDINGEN",
@@ -160,7 +157,14 @@
     "authenticate": "Aanmelden",
     "error": "Fout - Controleer logs",
     "storefrontOpening": "{{store}}-winkel wordt geopend...",
-    "storefrontFailed": "Kan de {{store}}-winkel niet openen"
+    "storefrontFailed": "Kan de {{store}}-winkel niet openen",
+    "expired": "Aanmelding verlopen",
+    "loadFailed": "Winkels niet geladen",
+    "openStore": "{{store}}-winkel openen",
+    "signInProblem": "Aanmelding niet te controleren",
+    "signOut": "Afmelden",
+    "signOutBody": "Je moet opnieuw aanmelden om de games te gebruiken.",
+    "signOutTitle": "Afmelden bij {{store}}?"
   },
   "librarySync": {
     "title": "BIBLIOTHEEK SYNC",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "RAWG-metadata: {{synced}} / {{total}}",
     "compatChecked": "Compatibiliteitsdata: {{synced}} / {{total}}",
     "cancelling": "Annuleren…",
-    "error": "Fout"
+    "cooldown": "Opnieuw synchroniseren over {{secs}} s",
+    "storesFailed": "Niet gesynchroniseerd: {{stores}}"
   },
   "cleanup": {
     "title": "Opruimen",
-    "deleteAll": "Verwijder alle UNIFIDECK-bibliotheken en cache",
     "modalTitle": "Alle Unifideck-data verwijderen?",
     "modalDescription": "Dit verwijdert alle Unifideck-snelkoppelingen, Steam-artwork, opgeslagen winkellogins en gecachte gegevens. Geïnstalleerde games blijven op de schijf staan en kunnen opnieuw worden gesynchroniseerd. Schakel hieronder destructieve modus in om ook de geïnstalleerde gamebestanden te verwijderen.",
     "deleteFilesLabel": "Ook geïnstalleerde gamebestanden verwijderen (Destructief)",
     "deleteFilesDescription": "Verwijdert de installatiemap op de schijf voor elke Unifideck-game onder een veilige hoofdmap.",
     "confirmDelete": "Ja, alles verwijderen",
     "cancel": "Annuleren",
-    "deleting": "Verwijderen..."
+    "deleting": "Verwijderen...",
+    "removeAll": "Alle Unifideck-gegevens verwijderen"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (nl-NL).",
@@ -272,7 +277,9 @@
       "networkBody": "Geen internet",
       "noXboxProfile": "Geen profiel",
       "regionUnavailable": "Niet in je regio",
-      "signingIn": "Aanmelden…"
+      "signingIn": "Aanmelden…",
+      "signOutFailed": "Afmelden mislukt",
+      "signedOut": "Afgemeld"
     },
     "backendUnavailableMessage": "Reageert niet",
     "cancelFailed": "Niet geannuleerd",
@@ -565,7 +572,11 @@
       "xodusFailed": "Controle mislukt",
       "xodusNotReady": "Xodus niet klaar"
     },
-    "xboxPcSignedInBody": "Aangemeld"
+    "xboxPcSignedInBody": "Aangemeld",
+    "actionFailed": "Actie mislukt",
+    "clearFailed": "Niet gewist",
+    "migrateFailed": "Migratie mislukt",
+    "syncIncomplete": "Sync onvolledig"
   },
   "uninstallModal": {
     "title": "Deïnstallatie bevestigen",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Unifideck-fout",
-    "errorLoadingView": "Laden van de verenigde bibliotheekweergave mislukt",
-    "checkConsole": "Controleer de browserconsole voor details",
-    "errorLoadingGames": "Fout bij laden van games",
-    "tryReloading": "Probeer de plugin opnieuw te laden of controleer de console voor details",
-    "storeLabel": "Winkel:",
-    "allStores": "Alle winkels",
-    "searchPlaceholder": "Games zoeken...",
-    "library": "Bibliotheek"
-  },
   "gameInfoPanel": {
     "loading": "Game-informatie laden...",
     "noMetadata": "Geen metadata beschikbaar voor deze game.",
@@ -784,12 +784,12 @@
       "unknown": "ONBEKEND"
     },
     "failedToLoadMetadata": "Laden van metadata mislukt",
-    "lastSession": "Laatste sessie: {{names}} ontgrendeld"
+    "lastSession": "Laatste sessie: {{names}} ontgrendeld",
+    "collectionsHeader": "In deze collecties"
   },
   "gameDetailsSettings": {
     "title": "GAMEDETAILSWEERGAVE",
-    "simple": "Simpel",
-    "detailed": "Gedetailleerd"
+    "simpleLabel": "Eenvoudige gamedetails"
   },
   "installLanguageModal": {
     "title": "Taal selecteren",
@@ -814,10 +814,7 @@
     "freshStart": "Schone start",
     "freshStartDescription": "Winkellogins wissen om verbinding te maken met andere Epic/GOG/Amazon/Ubisoft-accounts",
     "skip": "Overslaan",
-    "toastMigrateTitle": "Migratie voltooid",
-    "toastMigrateBody": "{{shortcuts}} snelkoppelingen en {{artwork}} artworkbestanden gemigreerd",
-    "toastClearTitle": "Authenticatietokens gewist",
-    "toastClearBody": "Winkellogins zijn gewist. Je kunt nu inloggen met andere accounts."
+    "freshStartConfirmTitle": "Bij alle winkels afmelden?"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect-aanmelding",
@@ -859,7 +856,8 @@
     "working": "Verwerken…",
     "loading": "Laden…",
     "free": "gratis",
-    "close": "Sluiten"
+    "close": "Sluiten",
+    "retry": "Opnieuw proberen"
   },
   "info": {
     "expandDetails": "Details weergeven",
@@ -928,7 +926,7 @@
       "download": "Cloudopslag downloaden",
       "filesCount": "{{count}} bestanden",
       "label": "Cloudopslag",
-      "menuTitle": "Cloudopslag. {{game}}",
+      "menuTitle": "Cloudopslag: {{game}}",
       "noCloudData": "Onbekend",
       "noCloudSupport": "Geen ondersteuning voor cloudopslag",
       "setLocation": "Opslaglocatie instellen",
@@ -946,7 +944,8 @@
       "statusInSync": "Cloudopslag up-to-date",
       "statusWaitingUpload": "Wacht op upload",
       "statusWaitingLaunch": "Wacht op start",
-      "checkConnection": "Controleer de verbinding"
+      "checkConnection": "Controleer de verbinding",
+      "unknownDetails": "Details onbekend"
     },
     "exe": {
       "browse": "Bladeren…",
@@ -956,9 +955,11 @@
       "reset": "Herstellen naar standaard uitvoerbaar bestand",
       "resetButton": "Herstellen naar standaard",
       "subtitle": "Kies welk bestand deze game start (bijv. sla een launcher over en start de game direct). De werkmap en cloudopslag worden niet beïnvloed.",
-      "title": "Uitvoerbaar bestand wijzigen. {{game}}",
+      "title": "Uitvoerbaar bestand wijzigen: {{game}}",
       "unavailable": "Kon de map van deze game niet lezen."
-    }
+    },
+    "playFrom": "Spelen vanaf",
+    "thisDevice": "Dit apparaat"
   },
   "playMeta": {
     "spaceRequired": "Benodigde ruimte",
@@ -978,24 +979,21 @@
     "empty": "Geen downloads. Installeer games uit je bibliotheek om ze hier te zien.",
     "current": "Nu aan het downloaden",
     "queued": "In wachtrij",
-    "finished": "Onlangs voltooid",
     "cancel": "Annuleren",
     "removeFromQueue": "Verwijderen",
     "play": "Spelen",
     "update": "Bijwerken",
-    "outcome": {
-      "queued": "In wachtrij",
-      "downloading": "Downloaden",
-      "completed": "Voltooid",
-      "cancelled": "Geannuleerd",
-      "error": "Mislukt"
-    },
     "installedCount": "Geïnstalleerd ({{count}})",
     "failed": "Mislukt",
     "clearFailed": "Mislukte wissen",
     "uninstall": "Deïnstalleren",
     "locationInternal": "Intern",
-    "locationExternal": "Extern"
+    "locationExternal": "Extern",
+    "dismiss": "Verbergen",
+    "installed": "Geïnstalleerd",
+    "pause": "Pauzeren",
+    "resume": "Hervatten",
+    "retry": "Opnieuw proberen"
   },
   "navigation": {
     "loading": "Laden...",
@@ -1163,18 +1161,20 @@
     "customOption": "Kies andere locatie...",
     "customLabel": "Aangepaste locatie",
     "change": "Wijzigen...",
-    "gameSize": "Installatiegrootte"
+    "folderRejected": "Map niet bruikbaar",
+    "freeSpace": "{{size}} GB vrij",
+    "gameSizeValue": "Installatiegrootte: {{size}}"
   },
   "restart": {
     "title": "Synchronisatie voltooid!",
     "body": "Start Steam opnieuw op om je nieuwe games en artwork toe te passen",
     "confirm": "Nu herstarten",
-    "later": "Later"
+    "later": "Later",
+    "migrateTitle": "Gegevens overgezet"
   },
   "updater": {
     "checkButton": "Controleren op updates",
     "checkingButton": "Controleren...",
-    "currentTitle": "Huidige",
     "downgradeButton": "Downgraden naar v{{version}}",
     "installedLabel": "geïnstalleerd",
     "installingButton": "Installeren...",
@@ -1182,7 +1182,7 @@
     "manageButton": "Bijwerken",
     "manageButtonAvailable": "Bijwerken (v{{version}} beschikbaar)",
     "manageTitle": "Plug-in bijwerken",
-    "modalTitle": "UNIFIDECK v{{version}}. Release-opmerkingen",
+    "modalTitle": "Unifideck v{{version}}: Release-opmerkingen",
     "noBackend": "Decky-backend is niet beschikbaar.",
     "noReleaseNotes": "Geen release-notes beschikbaar.",
     "noticeBody": "v{{version}} kan worden geïnstalleerd via de Unifideck-instellingen.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "Oude versie verwijderen…",
     "stageStart": "Starten…",
     "stageWorking": "Installeren…",
-    "titleLoading": "Versie controleren",
+    "titleLoading": "Versie controleren…",
     "typeDowngrade": "Downgraden naar",
     "typeReinstall": "Opnieuw installeren van",
     "typeUpdate": "Bijwerken naar",
-    "updateButton": "Bijwerken naar v{{version}}"
+    "updateButton": "Bijwerken naar v{{version}}",
+    "currentTitleBuild": "Huidig: v{{version}} ({{build}})",
+    "currentTitleVersion": "Huidig: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Versie onbekend"
   },
   "achievementsModal": {
     "title": "Prestaties",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "Prestaties zijn niet beschikbaar voor dit spel."
   },
   "collectionSettings": {
-    "title": "GAME-ITEMS",
-    "enabled": "Collecties ingeschakeld",
-    "disabled": "Collecties uitgeschakeld",
     "groupDuplicates": "Duplicaten groeperen",
-    "tabMasterHint": "TabMaster verbergt de bibliotheektabbladen van Unifideck. Schakel collecties in om in TabMaster tabbladen per winkel te maken."
+    "tabMasterHint": "TabMaster verbergt de bibliotheektabbladen van Unifideck. Schakel collecties in om in TabMaster tabbladen per winkel te maken.",
+    "sectionTitle": "COLLECTIES",
+    "steamCollections": "Steam-collecties"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM-WINKEL",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Runtime {{version}} (update klaar)",
       "backendVersion": "Backend {{version}}",
       "runtimeDownloading": "Downloaden… {{percent}}%",
-      "runtimeInstalling": "Installeren…"
+      "runtimeInstalling": "Installeren…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Voordat je Xbox PC-games inschakelt",

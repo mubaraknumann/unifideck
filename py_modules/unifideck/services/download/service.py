@@ -125,6 +125,10 @@ class DownloadService(_WorkerMixin):
         await self._load_queue()
         await self._load_history()
         await self._load_control_state()
+        # Space a crash left reserved for an install that is no longer running.
+        reserver = self._disk_sampler().reserver
+        if reserver is not None:
+            await asyncio.to_thread(reserver.sweep_stale)
 
         # Emit queued event for all items restored from disk
         if self._bus:
@@ -152,6 +156,9 @@ class DownloadService(_WorkerMixin):
 
         await self._save_queue()
         await self._save_history()
+        reserver = self._disk_sampler().reserver
+        if reserver is not None:
+            await asyncio.to_thread(reserver.release_all)
 
     async def add(
         self,

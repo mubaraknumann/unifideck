@@ -42,7 +42,6 @@
     "defaultUpdated": "Archiviazione predefinita aggiornata",
     "isDefault": "Predefinito",
     "setDefault": "Imposta come predefinito",
-    "customPath": "Percorso personalizzato",
     "up": "↑ Su",
     "refresh": "Aggiorna",
     "useThisPath": "Usa questo percorso"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Percorso di archiviazione aggiornato",
     "toastUpdatedBody": "I nuovi giochi verranno installati in {{location}}",
     "toastFailedTitle": "Aggiornamento fallito",
-    "toastFailedBody": "{{error}}",
     "unknown": "Sconosciuto",
     "browseButton": "Sfoglia...",
     "clearCustom": "Cancella percorso personalizzato",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "Il percorso non è scrivibile",
     "validationErrors.notFound": "La directory non esiste",
     "validationErrors.homeRoot": "Impossibile utilizzare la directory home principale",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB disponibili)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB disponibili)",
+    "listFailed": "Impossibile aprire la cartella",
+    "parentFolder": "Cartella superiore"
   },
   "downloadsTab": {
     "currentDownload": "DOWNLOAD CORRENTE",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "Installazione tramite {{client}}",
     "extractingMessage": "Estrazione dei file...",
     "verifyingMessage": "Verifica dei file... {{pct}}%",
-    "installingViaClientMessage": "Segui la finestra di {{client}} per completare l'installazione..."
+    "installingViaClientMessage": "Segui la finestra di {{client}} per completare l'installazione...",
+    "installedLoadFailed": "Giochi installati non caricati",
+    "loadFailed": "Download non caricati"
   },
   "cloudSave": {
     "title": "Conflitto di salvataggio cloud",
@@ -139,14 +141,9 @@
     "useCloud": "Usa cloud",
     "useLocal": "Usa locale",
     "unknownDate": "Sconosciuto",
-    "toastUsingCloudTitle": "Utilizzo dei salvataggi cloud",
-    "toastUsingCloudBody": "Download dei salvataggi cloud per {{game}}",
-    "toastUsingLocalTitle": "Utilizzo dei salvataggi locali",
-    "toastUsingLocalBody": "Caricamento dei salvataggi locali per {{game}}",
-    "toastErrorTitle": "Errore",
-    "toastErrorBody": "Risoluzione del conflitto fallita",
     "filesSize": "{{count}} file · {{size}}",
-    "uploadBlockedEmpty": "Caricamento sul cloud ignorato per {{game}}. Nessun salvataggio locale trovato"
+    "uploadBlockedEmpty": "Caricamento sul cloud ignorato per {{game}}. Nessun salvataggio locale trovato",
+    "decideLater": "Decidi più tardi"
   },
   "storeConnections": {
     "title": "CONNESSIONI NEGOZIO",
@@ -160,7 +157,14 @@
     "authenticate": "Accedi",
     "error": "Errore - Controlla i log",
     "storefrontOpening": "Apertura dello store {{store}}...",
-    "storefrontFailed": "Impossibile aprire lo store {{store}}"
+    "storefrontFailed": "Impossibile aprire lo store {{store}}",
+    "expired": "Accesso scaduto",
+    "loadFailed": "Negozi non caricati",
+    "openStore": "Apri il negozio {{store}}",
+    "signInProblem": "Accesso non verificato",
+    "signOut": "Esci",
+    "signOutBody": "Dovrai accedere di nuovo per usare i suoi giochi.",
+    "signOutTitle": "Uscire da {{store}}?"
   },
   "librarySync": {
     "title": "SINCRONIZZAZIONE LIBRERIA",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "Metadati di RAWG: {{synced}} / {{total}}",
     "compatChecked": "Dati di compatibilità: {{synced}} / {{total}}",
     "cancelling": "Annullamento…",
-    "error": "Errore"
+    "cooldown": "Sincronizza di nuovo tra {{secs}} s",
+    "storesFailed": "Non sincronizzati: {{stores}}"
   },
   "cleanup": {
     "title": "Pulizia",
-    "deleteAll": "Elimina tutte le librerie e la cache di UNIFIDECK",
     "modalTitle": "Eliminare tutti i dati di Unifideck?",
     "modalDescription": "Questo rimuoverà ogni collegamento Unifideck, copertine Steam, accessi salvati e dati di cache. I giochi installati rimarranno sul disco e potrai risincronizzarli. Abilita la modalità distruttiva qui sotto per eliminare anche i file dei giochi installati.",
     "deleteFilesLabel": "Elimina anche i file dei giochi installati (Distruttivo)",
     "deleteFilesDescription": "Rimuove la directory di installazione sul disco per ogni gioco Unifideck all'interno di un percorso sicuro.",
     "confirmDelete": "Sì, elimina tutto",
     "cancel": "Annulla",
-    "deleting": "Eliminazione..."
+    "deleting": "Eliminazione...",
+    "removeAll": "Rimuovi tutti i dati di Unifideck"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (it-IT).",
@@ -272,7 +277,9 @@
       "networkBody": "Sei offline",
       "noXboxProfile": "Nessun profilo",
       "regionUnavailable": "Regione bloccata",
-      "signingIn": "Accesso…"
+      "signingIn": "Accesso…",
+      "signOutFailed": "Uscita fallita",
+      "signedOut": "Disconnesso"
     },
     "backendUnavailableMessage": "Non risponde",
     "cancelFailed": "Non annullato",
@@ -565,7 +572,11 @@
       "xodusFailed": "Verifica fallita",
       "xodusNotReady": "Xodus non pronto"
     },
-    "xboxPcSignedInBody": "Accesso eseguito"
+    "xboxPcSignedInBody": "Accesso eseguito",
+    "actionFailed": "Azione fallita",
+    "clearFailed": "Non cancellato",
+    "migrateFailed": "Migraz. fallita",
+    "syncIncomplete": "Sync incompleta"
   },
   "uninstallModal": {
     "title": "Conferma disinstallazione",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Errore Unifideck",
-    "errorLoadingView": "Impossibile caricare la vista della libreria unificata",
-    "checkConsole": "Controlla la console del browser per i dettagli",
-    "errorLoadingGames": "Errore nel caricamento dei giochi",
-    "tryReloading": "Prova a ricaricare il plugin o controlla la console per i dettagli",
-    "storeLabel": "Negozio:",
-    "allStores": "Tutti i negozi",
-    "searchPlaceholder": "Cerca giochi...",
-    "library": "Libreria"
-  },
   "gameInfoPanel": {
     "loading": "Caricamento informazioni gioco...",
     "noMetadata": "Nessun metadato disponibile per questo gioco.",
@@ -784,12 +784,12 @@
       "unknown": "SCONOSCIUTO"
     },
     "failedToLoadMetadata": "Impossibile caricare i metadati",
-    "lastSession": "Ultima sessione: sbloccato {{names}}"
+    "lastSession": "Ultima sessione: sbloccato {{names}}",
+    "collectionsHeader": "Presente in queste collezioni"
   },
   "gameDetailsSettings": {
     "title": "VISTA DETTAGLI GIOCO",
-    "simple": "Semplice",
-    "detailed": "Dettagliata"
+    "simpleLabel": "Dettagli gioco semplici"
   },
   "installLanguageModal": {
     "title": "Seleziona lingua",
@@ -814,10 +814,7 @@
     "freshStart": "Inizio da zero",
     "freshStartDescription": "Cancella gli accessi ai negozi per connettere diversi account Epic/GOG/Amazon/Ubisoft",
     "skip": "Salta",
-    "toastMigrateTitle": "Migrazione completata",
-    "toastMigrateBody": "Migrati {{shortcuts}} collegamenti e {{artwork}} file di copertine",
-    "toastClearTitle": "Token di autenticazione cancellati",
-    "toastClearBody": "Gli accessi ai negozi sono stati cancellati. Ora puoi accedere con account diversi."
+    "freshStartConfirmTitle": "Disconnettersi da tutti i negozi?"
   },
   "ubisoftAuth": {
     "title": "Accesso a Ubisoft Connect",
@@ -859,7 +856,8 @@
     "working": "Elaborazione…",
     "loading": "Caricamento…",
     "free": "gratis",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "retry": "Riprova"
   },
   "info": {
     "expandDetails": "Mostra dettagli",
@@ -928,7 +926,7 @@
       "download": "Scarica salvataggio cloud",
       "filesCount": "{{count}} file",
       "label": "Salvataggi cloud",
-      "menuTitle": "Salvataggi cloud. {{game}}",
+      "menuTitle": "Salvataggi cloud: {{game}}",
       "noCloudData": "Sconosciuto",
       "noCloudSupport": "Nessun supporto al salvataggio cloud",
       "setLocation": "Imposta cartella di salvataggio",
@@ -946,7 +944,8 @@
       "statusInSync": "Salvataggi cloud aggiornati",
       "statusWaitingUpload": "In attesa di caricamento",
       "statusWaitingLaunch": "In attesa dell'avvio",
-      "checkConnection": "Controlla la connessione"
+      "checkConnection": "Controlla la connessione",
+      "unknownDetails": "Dettagli sconosciuti"
     },
     "exe": {
       "browse": "Sfoglia…",
@@ -956,9 +955,11 @@
       "reset": "Ripristina l'eseguibile predefinito",
       "resetButton": "Ripristina predefinito",
       "subtitle": "Scegli quale file avvia questo gioco (es. saltare un launcher e avviare direttamente il gioco). La cartella di lavoro e i salvataggi cloud non subiranno variazioni.",
-      "title": "Modifica eseguibile. {{game}}",
+      "title": "Modifica eseguibile: {{game}}",
       "unavailable": "Impossibile leggere la cartella di questo gioco."
-    }
+    },
+    "playFrom": "Gioca da",
+    "thisDevice": "Questo dispositivo"
   },
   "playMeta": {
     "spaceRequired": "Spazio richiesto",
@@ -978,24 +979,21 @@
     "empty": "Nessun download. Installa i giochi dalla tua libreria per vederli qui.",
     "current": "Download in corso",
     "queued": "In coda",
-    "finished": "Completati di recente",
     "cancel": "Annulla",
     "removeFromQueue": "Rimuovi",
     "play": "Gioca",
     "update": "Aggiorna",
-    "outcome": {
-      "queued": "In coda",
-      "downloading": "Download in corso",
-      "completed": "Completato",
-      "cancelled": "Annullato",
-      "error": "Fallito"
-    },
     "installedCount": "Installati ({{count}})",
     "failed": "Falliti",
     "clearFailed": "Cancella falliti",
     "uninstall": "Disinstalla",
     "locationInternal": "Interno",
-    "locationExternal": "Esterno"
+    "locationExternal": "Esterno",
+    "dismiss": "Ignora",
+    "installed": "Installati",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "retry": "Riprova"
   },
   "navigation": {
     "loading": "Caricamento...",
@@ -1163,18 +1161,20 @@
     "customOption": "Scegli un altro percorso...",
     "customLabel": "Percorso personalizzato",
     "change": "Cambia...",
-    "gameSize": "Dimensioni installazione"
+    "folderRejected": "Cartella non utilizzabile",
+    "freeSpace": "{{size}} GB liberi",
+    "gameSizeValue": "Dimensione installazione: {{size}}"
   },
   "restart": {
     "title": "Sincronizzazione completata!",
     "body": "Riavvia Steam per applicare i tuoi nuovi giochi e copertine",
     "confirm": "Riavvia ora",
-    "later": "Più tardi"
+    "later": "Più tardi",
+    "migrateTitle": "Dati migrati"
   },
   "updater": {
     "checkButton": "Verifica aggiornamenti",
     "checkingButton": "Verifica...",
-    "currentTitle": "Attuale",
     "downgradeButton": "Downgrade a v{{version}}",
     "installedLabel": "installato",
     "installingButton": "Installazione...",
@@ -1182,7 +1182,7 @@
     "manageButton": "Aggiorna",
     "manageButtonAvailable": "Aggiorna (v{{version}} disponibile)",
     "manageTitle": "Aggiornamento del plugin",
-    "modalTitle": "UNIFIDECK v{{version}}. Note di rilascio",
+    "modalTitle": "Unifideck v{{version}}: Note di rilascio",
     "noBackend": "Il backend di Decky non è disponibile.",
     "noReleaseNotes": "Nessuna nota di rilascio disponibile.",
     "noticeBody": "La v{{version}} è pronta per l'installazione dalle impostazioni di Unifideck.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "Rimozione vecchia versione…",
     "stageStart": "Avvio…",
     "stageWorking": "Installazione…",
-    "titleLoading": "Verifica versione",
+    "titleLoading": "Verifica versione…",
     "typeDowngrade": "Downgrade a",
     "typeReinstall": "Reinstallazione",
     "typeUpdate": "Aggiornamento a",
-    "updateButton": "Aggiorna alla v{{version}}"
+    "updateButton": "Aggiorna alla v{{version}}",
+    "currentTitleBuild": "Attuale: v{{version}} ({{build}})",
+    "currentTitleVersion": "Attuale: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Versione sconosciuta"
   },
   "achievementsModal": {
     "title": "Obiettivi",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "Gli obiettivi non sono disponibili per questo gioco."
   },
   "collectionSettings": {
-    "title": "VOCI DEI GIOCHI",
-    "enabled": "Collezioni abilitate",
-    "disabled": "Collezioni disabilitate",
     "groupDuplicates": "Raggruppa duplicati",
-    "tabMasterHint": "TabMaster nasconde le schede della libreria di Unifideck. Attiva le raccolte per creare schede per negozio in TabMaster."
+    "tabMasterHint": "TabMaster nasconde le schede della libreria di Unifideck. Attiva le raccolte per creare schede per negozio in TabMaster.",
+    "sectionTitle": "COLLEZIONI",
+    "steamCollections": "Collezioni di Steam"
   },
   "storeOwnership": {
     "settingsTitle": "NEGOZIO DI STEAM",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Runtime {{version}} (aggiornamento pronto)",
       "backendVersion": "Backend {{version}}",
       "runtimeDownloading": "Download… {{percent}}%",
-      "runtimeInstalling": "Installazione…"
+      "runtimeInstalling": "Installazione…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Prima di attivare i giochi Xbox PC",

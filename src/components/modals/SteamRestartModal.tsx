@@ -15,7 +15,8 @@ import { useTranslation } from "react-i18next";
 interface Props {
   closeModal?: () => void;
   store?: string;
-  reason?: "sync" | "cleanup";
+  /** Why a restart is needed; picks the title. Defaults to a library sync. */
+  reason?: "sync" | "cleanup" | "migrate";
 }
 
 /**
@@ -32,6 +33,8 @@ export const SteamRestartModal: FC<Props> = ({ closeModal, store, reason }) => {
   const title =
     reason === "cleanup"
       ? t("confirmModals.steamRestartCleanupTitle")
+      : reason === "migrate"
+      ? t("restart.migrateTitle")
       : t("restart.title");
   const description =
     reason === "cleanup"

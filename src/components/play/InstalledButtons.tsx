@@ -48,7 +48,7 @@ export const InstalledButtons: FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const { data: game, loading } = useGameInfo(appId);
-  const actions = useGameActions(bridge);
+  const actions = useGameActions(bridge, appId);
   const play = usePlayActions(appId, bridge);
   const isRunning = useAppRunning(appId);
   // Read-only view of the backend sweep's result, already in memory, so it

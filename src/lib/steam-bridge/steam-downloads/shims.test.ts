@@ -6,6 +6,11 @@
  * plain object of native functions.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+// The shim toasts a failed action; the toast path is Decky's, not under test.
+const toastMock = vi.fn();
+vi.mock("../../../services/show-toast", () => ({
+  showToast: (...a: unknown[]) => toastMock(...a),
+}));
 import { installActionShim } from "./actions-shim";
 import type { RouteContext } from "./actions";
 import { layout } from "./feed";

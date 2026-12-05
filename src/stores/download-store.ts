@@ -199,6 +199,10 @@ function adaptQueue(raw: unknown): DownloadQueueInfo {
 export interface DownloadSnapshot {
   queue: DownloadQueueInfo | null;
   loading: boolean;
+  /** Set when the last queue read failed; cleared by the next success. A
+   *  failed first read used to leave `loading` true forever, so the
+   *  Downloads tab rendered nothing at all. */
+  error?: boolean;
 }
 
 // ── Store implementation ────────────────────────────────
@@ -367,6 +371,8 @@ class DownloadStoreImpl {
       this._setSnapshot({ queue: adaptQueue(data), loading: false });
     } catch (e) {
       console.warn("[DownloadStore] fetch failed:", e);
+      // Keep any queue already shown; only say "failed" when there is none.
+      this._setSnapshot((prev) => ({ ...prev, loading: false, error: true }));
     }
   }
 

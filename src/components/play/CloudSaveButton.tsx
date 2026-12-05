@@ -8,7 +8,10 @@
  *
  * Icon / colour by state:
  *   syncing        → spinning sync icon (disabled)
- *   cloud-available→ download-cloud icon, green tint
+ *   out-of-sync    → upload / download / warning icon by verdict, pulsing
+ *                    amber ring (needs attention; green means in sync)
+ *   in-sync        → cloud with a check, green tint
+ *   check-connection → cloud with a muted ring (status unknown)
  *   no-support     → dim cloud, disabled (game has no cloud saves at all)
  *   unresolved     → cloud, amber tint (save location not found)
  *   default        → plain cloud
@@ -20,8 +23,11 @@ import {
   FaCheck,
   FaCloud,
   FaCloudDownloadAlt,
+  FaCloudUploadAlt,
+  FaExclamationTriangle,
   FaSyncAlt,
 } from "react-icons/fa";
+import { UI, withAlpha } from "../../lib/ui-colors";
 import { iconBtnStyle, iconBtnClass } from "./PlayMeta";
 import {
   cloudSaveViewLine,
@@ -81,17 +87,29 @@ export const CloudSaveButton: FC<Props> = ({ store, gameId, gameTitle }) => {
   switch (view.state) {
     case "syncing":
       icon = <FaSyncAlt className="unifideck-cloud-spin" />;
-      tintRing = "rgba(26, 159, 255, 0.55)";
+      tintRing = withAlpha(UI.blue, 0.55);
       break;
     case "unresolved":
-      tintRing = "rgba(244, 180, 0, 0.55)";
+      tintRing = withAlpha(UI.amber, 0.55);
       break;
     case "out-of-sync":
-      icon = <FaCloudDownloadAlt />;
+      // The icon names the action that fixes it: upload when this device
+      // has the newer saves, download when the cloud does.
+      icon =
+        view.verdict === "local_newer" ? (
+          <FaCloudUploadAlt />
+        ) : view.verdict === "conflict" ? (
+          <FaExclamationTriangle />
+        ) : (
+          <FaCloudDownloadAlt />
+        );
+      break;
+    case "check-connection":
+      tintRing = withAlpha(UI.muted, 0.55);
       break;
     case "in-sync":
       icon = <CloudInSyncIcon />;
-      tintRing = "rgba(34, 197, 94, 0.55)";
+      tintRing = withAlpha(UI.green, 0.55);
       break;
     default:
       break;

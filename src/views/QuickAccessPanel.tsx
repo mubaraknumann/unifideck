@@ -46,6 +46,10 @@
  * half-width tabs 6px apart, a 12px gap above full-width
  * content. The L1/R1 glyphs stay: Steam shows them only while
  * the tab row has focus, and the tabs share what is left.
+ *
+ * Steam's Tab is a pill (border-radius 64px, read off the live client
+ * 2026-12-05). Every other control in the panel is a DialogButton with
+ * Steam's square 2px corner, so the tabs take that corner too.
  */
 import { FC, useLayoutEffect, useRef, useState } from "react";
 import { Tabs } from "@decky/ui";
@@ -112,6 +116,7 @@ function tabsCss(): string {
     }
     ${s} .${c.Tab} {
       flex: 1; min-width: 0; padding: 10px 6px !important;
+      border-radius: 2px !important;
       justify-content: center; font-size: 0.9em;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
@@ -192,16 +197,19 @@ export const QuickAccessPanel: FC = () => {
             bTitleAlreadyLocalized: true,
             content: (
               <>
+                {/* Most used first. Cleanup (irreversible) goes last, below
+                    Capture Logs: users sent to Capture Logs for support no
+                    longer pass the delete button on the way. */}
                 <StoreConnections />
-                <XboxPcSection />
                 <LibrarySync />
+                <XboxPcSection />
                 <LanguageSelector />
                 <GameDetailsViewModeToggle />
                 <CollectionsToggle />
                 <StoreOwnershipToggle />
                 <PluginUpdater />
-                <CleanupSection />
                 <CaptureLogsSection />
+                <CleanupSection />
               </>
             ),
           },

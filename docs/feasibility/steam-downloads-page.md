@@ -86,11 +86,23 @@ Steam's hero has two bars. "Downloading data" reads the Download stage's bytes. 
 
 The first version summed `wchar` over every process the plugin spawned. It mixed prefix setups and other installs into one number, and it missed GameVault, which writes inside the plugin process. It was replaced.
 
+## Reserved disk space
+
+Steam preallocates a game's files before downloading, so nothing can take the space mid-install. The store CLIs we bundle write files as they go, so the space is held for them (`space_reserve.py`):
+
+- one reservation file per running install, next to the game (`.unifideck-reserved-<store>_<id>` in the base folder), made with `fallocate(2)` mode 0: the blocks are taken without writing. Where the filesystem cannot allocate, nothing is reserved (no slow zero-filling);
+- **made only once the CLI has started writing.** legendary, gogdl and maxima compare free space with the game's size before they start; a reservation made earlier would count as used space to them and they would refuse a game that fits. They do not check again afterwards. Together that gives Steam's behaviour: an early "not enough space", then space guaranteed for the rest of the install;
+- sized to what is still missing minus 1 GiB of headroom, shrunk on every disk sample (the headroom is what the CLI writes into between samples); dropped once under 256 MiB;
+- released on completion, failure, cancel and pause (unlike Steam, which keeps a paused game's space);
+- recorded in `download_reservations.json`; a start after a crash deletes what was left.
+
+Measured on device (Arranger, 8.42 GB on disk): 7.26 GB held right after the first bytes landed, shrinking every few seconds to 0 near the end; free space afterwards identical to before.
+
 ## Tests
 
 - `src/lib/steam-bridge/steam-downloads/*.test.ts`: the feed (hero rules, order, sections, stages, states, rates, graph), routing (every Steam call, index translation, remote clients), both shims against fakes with the measured shapes (merge, remote passthrough, dispose, reload without dispose).
 - `fixtures.test.ts`: the store is found once on the captured Vite build.
-- `tests/unit/test_download_queue_control.py`, `test_download_disk_progress.py`, `test_download_ready_toast.py`, `test_install_target_keys.py`.
+- `tests/unit/test_download_queue_control.py`, `test_download_disk_progress.py`, `test_download_ready_toast.py`, `test_install_target_keys.py`, `test_download_space_reserve.py`.
 - On device: `scripts/e2e/steam-downloads.mjs` installs four real games and drives every Steam control through `SteamClient.Downloads`, asserting our queue and Steam's store after each step. `scripts/e2e/ui-surfaces.mjs` checks the surface reports `ok`.
 
 ## Open

@@ -28,6 +28,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { StoragePathPicker } from "./StoragePathPicker";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   /** Rejecting keeps the modal open with the message shown inline, so a
@@ -88,8 +89,10 @@ export const GameVaultCredentialsModal: FC<Props> = ({
     try {
       await onSubmit(serverUrl, username, password, verifySsl, downloadDir);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg || t("gamevault.errorConnection"));
+      // The backend's text is a raw exception; it goes to the log, and the
+      // form shows one translated sentence.
+      console.error("[GameVault] connect failed:", err);
+      setError(t("gamevault.errorConnection"));
     } finally {
       setLoading(false);
     }
@@ -184,11 +187,8 @@ export const GameVaultCredentialsModal: FC<Props> = ({
         {/* ── Error banner ─────────────────────────────────────── */}
         {error && (
           <div
-            style={{
-              color: "#ef4444",
-              fontSize: "12px",
-              padding: "4px 0",
-            }}
+            role="alert"
+            style={{ color: UI.dangerText, fontSize: 13, padding: "4px 0" }}
           >
             {error}
           </div>

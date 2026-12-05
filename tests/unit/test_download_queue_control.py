@@ -161,7 +161,7 @@ async def test_paused_install_resumes_by_reinstalling(tmp_path, monkeypatch):
     assert await _tick(svc) == ["a"]
     await _started(svc, "a")
     assert svc.store.install_game.await_count == 2, "resume must re-run the store CLI"
-    svc.gates["a"].set()
+    svc.gates.setdefault("a", asyncio.Event()).set()
     await asyncio.wait_for(asyncio.gather(*list(svc._running_tasks.values())), 5)
     assert [i.status for i in svc._finished] == ["complete"]
 

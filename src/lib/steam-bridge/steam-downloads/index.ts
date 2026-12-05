@@ -23,6 +23,8 @@ import { toUnsignedAppId } from "../appid";
 import { reportSurface } from "../steam-modules/health";
 import type { RouteContext } from "./actions";
 import { installActionShim } from "./actions-shim";
+import { createHeroStoreChip } from "./hero-store-chip";
+import { confirmCancelDownload } from "../../../components/modals/cancel-download-confirm";
 import {
   layout,
   mergeHistory,
@@ -70,7 +72,7 @@ async function rpc(route: string, ...args: unknown[]): Promise<unknown> {
   return data;
 }
 
-const downloadRpc: RouteContext["rpc"] = {
+export const downloadRpc: RouteContext["rpc"] = {
   pause: (item) => rpc(rpcRoutes.pauseDownload, ...splitId(item)),
   resume: (item, startNow) =>
     rpc(rpcRoutes.resumeDownload, ...splitId(item), startNow),
@@ -139,8 +141,12 @@ export function startSteamDownloads(): (() => void) | null {
     }, REFRESH_DELAY_MS);
   };
 
+  const chip = createHeroStoreChip();
   const sampleHero = () => {
     const hero = layoutNow().hero;
+    // Once a second is often enough for a decoration, and it follows route
+    // changes as well as hero changes without a listener of its own.
+    chip.update(hero ? { appid: hero.appid, store: hero.item.store } : null);
     if (!hero) {
       rates.reset();
       return;
@@ -156,6 +162,7 @@ export function startSteamDownloads(): (() => void) | null {
     layout: current ?? layoutNow(),
     queue: downloadStore.getSnapshot().queue,
     rpc: downloadRpc,
+    confirmCancel: confirmCancelDownload,
   }));
 
   active = true;
@@ -176,6 +183,7 @@ export function startSteamDownloads(): (() => void) | null {
     active = false;
     delete diag.__unifideckSteamDownloads;
     clearInterval(sampler);
+    chip.dispose();
     if (timer) clearTimeout(timer);
     unsubscribe();
     unwrapActions();

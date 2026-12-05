@@ -91,7 +91,7 @@ export const CleanupSection: FC = () => {
     // the backend emits SHORTCUT_INSTALL_STATE_CHANGED per cleared game
     // (Downloads tab + per-app install flags), while this window event is
     // the existing "re-read the whole library" hook — LibraryContext,
-    // library-filters, overview-enrichment and UnifiedLibraryView all
+    // library-filters and overview-enrichment all
     // listen, so store tabs and counts drop to zero without a reload.
     // Safe after the collection delete: an empty library makes
     // `syncTab` delete leftover `[Unifideck]` collections, never create them.
@@ -124,7 +124,7 @@ export const CleanupSection: FC = () => {
     <PanelSection title={t("cleanup.title")}>
       <PanelSectionRow>
         <ButtonItem layout="below" onClick={handleClick} disabled={loading}>
-          {loading ? t("cleanup.deleting") : t("cleanup.deleteAll")}
+          {loading ? t("cleanup.deleting") : t("cleanup.removeAll")}
         </ButtonItem>
       </PanelSectionRow>
     </PanelSection>

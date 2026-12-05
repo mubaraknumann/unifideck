@@ -7,6 +7,7 @@ import {
 } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   version: string;
@@ -61,7 +62,7 @@ const parseInline = (text: string) => {
               borderRadius: "4px",
               fontFamily: "monospace",
               fontSize: "0.9em",
-              color: "#f59e0b",
+              color: UI.amber,
             }}
           >
             {subPart}
@@ -75,10 +76,9 @@ const parseInline = (text: string) => {
       result.push(
         <strong
           key={boldIdx}
-          style={{
-            color: "#38bdf8",
-            fontWeight: "bold",
-          }}
+          // Bold, not coloured: blue text read as a link, and nothing
+          // here is one.
+          style={{ color: UI.white, fontWeight: "bold" }}
         >
           {parsedCodeParts}
         </strong>,
@@ -115,7 +115,7 @@ const parseMarkdown = (text: string, t: TFunction) => {
             margin: "12px 0 6px 0",
             fontSize: "14px",
             fontWeight: "bold",
-            color: "#ffffff",
+            color: UI.white,
           }}
         >
           {parseInline(trimmed.slice(4))}
@@ -130,7 +130,7 @@ const parseMarkdown = (text: string, t: TFunction) => {
             margin: "16px 0 8px 0",
             fontSize: "16px",
             fontWeight: "bold",
-            color: "#ffffff",
+            color: UI.white,
             borderBottom: "1px solid rgba(255,255,255,0.1)",
             paddingBottom: "4px",
           }}
@@ -147,7 +147,7 @@ const parseMarkdown = (text: string, t: TFunction) => {
             margin: "18px 0 10px 0",
             fontSize: "18px",
             fontWeight: "bold",
-            color: "#ffffff",
+            color: UI.white,
             borderBottom: "1px solid rgba(255,255,255,0.15)",
             paddingBottom: "6px",
           }}
@@ -159,18 +159,21 @@ const parseMarkdown = (text: string, t: TFunction) => {
 
     // Lists
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+      // Each item gets its own list, so the <li> is valid markup (a bare
+      // <li> has no list semantics) without regrouping the parsed lines.
       return (
-        <li
+        <ul
           key={idx}
           style={{
-            marginInlineStart: "20px",
-            marginBottom: "6px",
+            margin: 0,
+            paddingInlineStart: "20px",
             listStyleType: "disc",
-            lineHeight: "1.4",
           }}
         >
-          {parseInline(trimmed.slice(2))}
-        </li>
+          <li style={{ marginBottom: "6px", lineHeight: "1.4" }}>
+            {parseInline(trimmed.slice(2))}
+          </li>
+        </ul>
       );
     }
 
@@ -229,7 +232,7 @@ export const ReleaseNotesModal: FC<Props> = ({ version, body, closeModal }) => {
     <ConfirmModal
       strTitle={t("updater.modalTitle", {
         version,
-        defaultValue: `UNIFIDECK v${version} — Release Notes`,
+        defaultValue: `Unifideck v${version}: release notes`,
       })}
       strOKButtonText={t("common.ok", { defaultValue: "OK" })}
       onOK={closeModal}
@@ -255,9 +258,8 @@ export const ReleaseNotesModal: FC<Props> = ({ version, body, closeModal }) => {
           borderRadius: "6px",
           marginTop: "12px",
           fontSize: "13px",
-          color: "#e5e7eb",
-          fontFamily:
-            'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          // Steam's own font (inherited), not a system-font override.
+          color: UI.text,
         }}
       >
         {parseMarkdown(body, t)}

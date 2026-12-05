@@ -144,8 +144,8 @@ export const GameInfoNavButtons: FC<Props> = ({ meta, dlcAction }) => {
     // and a container that claims to be ONE logical row leaves vertical
     // movement between those lines undefined — focus entering the panel
     // jumped straight to the last button and then trapped, with neither up
-    // nor down escaping. "grid" resolves geometrically in 2-D (same as
-    // GameGrid), so each button is reachable from the one above it.
+    // nor down escaping. "grid" resolves geometrically in 2-D, so each
+    // button is reachable from the one above it.
     //
     // No onFocus/scrollIntoView here either: React focus events bubble, so a
     // handler on the CONTAINER re-centred the whole row whenever any child

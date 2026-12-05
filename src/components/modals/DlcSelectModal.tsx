@@ -19,6 +19,7 @@ import { FC, useMemo, useState } from "react";
 import { ConfirmModal, Focusable, ToggleField } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import type { XboxPcDlc } from "../../types/api";
+import { formatDecimalSize } from "../../utils/format";
 
 export type DlcModalMode = "install" | "manage";
 
@@ -35,15 +36,8 @@ interface Props {
   closeModal?: () => void;
 }
 
-/** Decimal GB, as the storage picker that follows shows sizes. */
-function formatSize(bytes: number): string {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
-  if (bytes <= 0) return "0 MB";
-  return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
-}
-
 function sizeLabel(dlc: XboxPcDlc, unknown: string): string {
-  return dlc.size_bytes == null ? unknown : formatSize(dlc.size_bytes);
+  return dlc.size_bytes == null ? unknown : formatDecimalSize(dlc.size_bytes);
 }
 
 export const DlcSelectModal: FC<Props> = ({
@@ -129,20 +123,22 @@ export const DlcSelectModal: FC<Props> = ({
           <>
             <div>
               {t("dlcModal.totalDownload", {
-                size: formatSize(baseBytes + addonBytes),
+                size: formatDecimalSize(baseBytes + addonBytes),
               })}
             </div>
             <div>
               {baseBytes > 0
                 ? t("dlcModal.breakdown", {
-                    game: formatSize(baseBytes),
-                    addons: formatSize(addonBytes),
+                    game: formatDecimalSize(baseBytes),
+                    addons: formatDecimalSize(addonBytes),
                   })
-                : t("dlcModal.addonsOnly", { addons: formatSize(addonBytes) })}
+                : t("dlcModal.addonsOnly", {
+                    addons: formatDecimalSize(addonBytes),
+                  })}
             </div>
           </>
         ) : (
-          t("dlcModal.total", { size: formatSize(total) })
+          t("dlcModal.total", { size: formatDecimalSize(total) })
         )}
         {smallCount > 0 && (
           <div>{t("dlcModal.smallIncluded", { count: smallCount })}</div>

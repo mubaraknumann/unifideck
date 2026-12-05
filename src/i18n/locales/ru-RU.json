@@ -42,7 +42,6 @@
     "defaultUpdated": "Хранилище по умолчанию обновлено",
     "isDefault": "По умолчанию",
     "setDefault": "Сделать по умолчанию",
-    "customPath": "Свой путь",
     "up": "↑ Наверх",
     "refresh": "Обновить",
     "useThisPath": "Использовать этот путь"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Папка установки обновлена",
     "toastUpdatedBody": "Новые игры будут устанавливаться в {{location}}",
     "toastFailedTitle": "Не удалось обновить",
-    "toastFailedBody": "{{error}}",
     "unknown": "Неизвестно",
     "browseButton": "Обзор...",
     "clearCustom": "Сбросить путь",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "В эту папку нет прав на запись",
     "validationErrors.notFound": "Папка не существует",
     "validationErrors.homeRoot": "Нельзя использовать корневую домашнюю папку",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} ГБ свободно)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} ГБ свободно)",
+    "listFailed": "Не удалось открыть папку",
+    "parentFolder": "Родительская папка"
   },
   "downloadsTab": {
     "currentDownload": "ТЕКУЩАЯ ЗАГРУЗКА",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "Установка через {{client}}",
     "extractingMessage": "Извлечение файлов...",
     "verifyingMessage": "Проверка файлов... {{pct}}%",
-    "installingViaClientMessage": "Следуйте инструкциям в окне {{client}}, чтобы завершить установку..."
+    "installingViaClientMessage": "Следуйте инструкциям в окне {{client}}, чтобы завершить установку...",
+    "installedLoadFailed": "Не удалось загрузить установленные игры",
+    "loadFailed": "Не удалось загрузить загрузки"
   },
   "cloudSave": {
     "title": "Конфликт облачных сохранений",
@@ -139,14 +141,9 @@
     "useCloud": "Использовать облачное",
     "useLocal": "Использовать локальное",
     "unknownDate": "Неизвестно",
-    "toastUsingCloudTitle": "Использование облачных сохранений",
-    "toastUsingCloudBody": "Скачивание облачных сохранений для {{game}}",
-    "toastUsingLocalTitle": "Использование локальных сохранений",
-    "toastUsingLocalBody": "Загрузка локальных сохранений в облако для {{game}}",
-    "toastErrorTitle": "Ошибка",
-    "toastErrorBody": "Не удалось разрешить конфликт сохранений",
     "filesSize": "{{count}} файлов · {{size}}",
-    "uploadBlockedEmpty": "Загрузка в облако для {{game}} пропущена. Локальные сохранения не найдены"
+    "uploadBlockedEmpty": "Загрузка в облако для {{game}} пропущена. Локальные сохранения не найдены",
+    "decideLater": "Решить позже"
   },
   "storeConnections": {
     "title": "ПОДКЛЮЧЕНИЕ МАГАЗИНОВ",
@@ -160,7 +157,14 @@
     "authenticate": "Войти",
     "error": "Ошибка. Проверьте журналы",
     "storefrontOpening": "Открытие магазина {{store}}...",
-    "storefrontFailed": "Не удалось открыть магазин {{store}}"
+    "storefrontFailed": "Не удалось открыть магазин {{store}}",
+    "expired": "Вход истёк",
+    "loadFailed": "Не удалось загрузить магазины",
+    "openStore": "Открыть магазин {{store}}",
+    "signInProblem": "Не удалось проверить вход",
+    "signOut": "Выйти",
+    "signOutBody": "Чтобы играть в его игры, нужно войти снова.",
+    "signOutTitle": "Выйти из {{store}}?"
   },
   "librarySync": {
     "title": "СИНХРОНИЗАЦИЯ БИБЛИОТЕКИ",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "Метаданные RAWG: {{synced}} / {{total}}",
     "compatChecked": "Данные совместимости: {{synced}} / {{total}}",
     "cancelling": "Отмена…",
-    "error": "Ошибка"
+    "cooldown": "Повторная синхронизация через {{secs}} с",
+    "storesFailed": "Не синхронизировано: {{stores}}"
   },
   "cleanup": {
     "title": "Очистка",
-    "deleteAll": "Удалить все библиотеки и кэш UNIFIDECK",
     "modalTitle": "Удалить все данные Unifideck?",
     "modalDescription": "Это удалит все ярлыки Unifideck, обложки Steam, сохраненные авторизации магазинов и данные кэша. Установленные игры останутся на диске и могут быть повторно синхронизированы. Включите разрушительный режим ниже, чтобы также удалить файлы установленных игр.",
     "deleteFilesLabel": "Также удалить файлы установленных игр (Разрушительно)",
     "deleteFilesDescription": "Удаляет папку установки на диске для каждой игры Unifideck в безопасном корневом каталоге.",
     "confirmDelete": "Да, удалить все",
     "cancel": "Отмена",
-    "deleting": "Удаление..."
+    "deleting": "Удаление...",
+    "removeAll": "Удалить все данные Unifideck"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ru-RU).",
@@ -272,7 +277,9 @@
       "networkBody": "Нет интернета",
       "noXboxProfile": "Нет профиля Xbox",
       "regionUnavailable": "Регион закрыт",
-      "signingIn": "Вход…"
+      "signingIn": "Вход…",
+      "signOutFailed": "Выход не удался",
+      "signedOut": "Выход выполнен"
     },
     "backendUnavailableMessage": "Нет ответа",
     "cancelFailed": "Не отменилось",
@@ -565,7 +572,11 @@
       "xodusFailed": "Сбой проверки",
       "xodusNotReady": "Xodus не готов"
     },
-    "xboxPcSignedInBody": "Вход выполнен"
+    "xboxPcSignedInBody": "Вход выполнен",
+    "actionFailed": "Ошибка действия",
+    "clearFailed": "Не очищено",
+    "migrateFailed": "Сбой переноса",
+    "syncIncomplete": "Синхр. неполная"
   },
   "uninstallModal": {
     "title": "Подтверждение удаления",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Ошибка Unifideck",
-    "errorLoadingView": "Не удалось загрузить единую библиотеку игр",
-    "checkConsole": "Подробности смотрите в консоли браузера",
-    "errorLoadingGames": "Ошибка при загрузке списка игр",
-    "tryReloading": "Попробуйте обновить плагин или посмотрите консоль",
-    "storeLabel": "Магазин:",
-    "allStores": "Все магазины",
-    "searchPlaceholder": "Поиск игр...",
-    "library": "Библиотека"
-  },
   "gameInfoPanel": {
     "loading": "Загрузка информации об игре...",
     "noMetadata": "Нет доступных метаданных для этой игры.",
@@ -784,12 +784,12 @@
       "unknown": "НЕИЗВЕСТНО"
     },
     "failedToLoadMetadata": "Не удалось загрузить метаданные",
-    "lastSession": "Прошлая сессия: получено {{names}}"
+    "lastSession": "Прошлая сессия: получено {{names}}",
+    "collectionsHeader": "Входит в коллекции"
   },
   "gameDetailsSettings": {
     "title": "ВИД СТРАНИЦЫ ИГРЫ",
-    "simple": "Простой",
-    "detailed": "Подробный"
+    "simpleLabel": "Простые сведения об игре"
   },
   "installLanguageModal": {
     "title": "Выбрать язык",
@@ -814,10 +814,7 @@
     "freshStart": "Начать заново",
     "freshStartDescription": "Очистить авторизацию магазинов для подключения других аккаунтов Epic/GOG/Amazon/Ubisoft",
     "skip": "Пропустить",
-    "toastMigrateTitle": "Перенос завершен",
-    "toastMigrateBody": "Перенесено ярлыков: {{shortcuts}}, обложек: {{artwork}}",
-    "toastClearTitle": "Токены авторизации удалены",
-    "toastClearBody": "Авторизация в магазинах была сброшена. Теперь вы можете войти под другими аккаунтами."
+    "freshStartConfirmTitle": "Выйти из всех магазинов?"
   },
   "ubisoftAuth": {
     "title": "Вход в Ubisoft Connect",
@@ -859,7 +856,8 @@
     "working": "Обработка…",
     "loading": "Загрузка…",
     "free": "бесплатно",
-    "close": "Закрыть"
+    "close": "Закрыть",
+    "retry": "Повторить"
   },
   "info": {
     "expandDetails": "Развернуть",
@@ -928,7 +926,7 @@
       "download": "Скачать облачное сохранение",
       "filesCount": "{{count}} файлов",
       "label": "Облачные сохранения",
-      "menuTitle": "Облачные сохранения. {{game}}",
+      "menuTitle": "Облачные сохранения: {{game}}",
       "noCloudData": "Неизвестно",
       "noCloudSupport": "Нет поддержки облачных сохранений",
       "setLocation": "Указать папку сохранений",
@@ -946,7 +944,8 @@
       "statusInSync": "Облачные сохранения актуальны",
       "statusWaitingUpload": "Ожидает загрузки",
       "statusWaitingLaunch": "Ожидает запуска",
-      "checkConnection": "Проверьте подключение"
+      "checkConnection": "Проверьте подключение",
+      "unknownDetails": "Сведения неизвестны"
     },
     "exe": {
       "browse": "Обзор…",
@@ -956,9 +955,11 @@
       "reset": "Сбросить на исполняемый файл по умолчанию",
       "resetButton": "Сбросить по умолчанию",
       "subtitle": "Выберите, какой файл запускает эту игру (например, чтобы пропустить лаунчер и запустить игру напрямую). Рабочая папка и облачные сохранения не изменятся.",
-      "title": "Изменить исполняемый файл. {{game}}",
+      "title": "Изменить исполняемый файл: {{game}}",
       "unavailable": "Не удалось прочитать папку этой игры."
-    }
+    },
+    "playFrom": "Играть с",
+    "thisDevice": "Это устройство"
   },
   "playMeta": {
     "spaceRequired": "Требуется места",
@@ -978,24 +979,21 @@
     "empty": "Загрузок нет. Установите игры из своей библиотеки, чтобы увидеть их здесь.",
     "current": "Загружается сейчас",
     "queued": "В очереди",
-    "finished": "Недавно завершенные",
     "cancel": "Отмена",
     "removeFromQueue": "Удалить",
     "play": "Играть",
     "update": "Обновить",
-    "outcome": {
-      "queued": "В очереди",
-      "downloading": "Загрузка",
-      "completed": "Завершено",
-      "cancelled": "Отменено",
-      "error": "Ошибка"
-    },
     "installedCount": "Установлено ({{count}})",
     "failed": "Ошибки",
     "clearFailed": "Очистить ошибки",
     "uninstall": "Удалить",
     "locationInternal": "Внутренняя",
-    "locationExternal": "Внешняя"
+    "locationExternal": "Внешняя",
+    "dismiss": "Скрыть",
+    "installed": "Установлено",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "retry": "Повторить"
   },
   "navigation": {
     "loading": "Загрузка...",
@@ -1163,18 +1161,20 @@
     "customOption": "Выбрать другую папку...",
     "customLabel": "Пользовательская папка",
     "change": "Изменить...",
-    "gameSize": "Размер установки"
+    "folderRejected": "Эту папку нельзя использовать",
+    "freeSpace": "Свободно {{size}} ГБ",
+    "gameSizeValue": "Размер установки: {{size}}"
   },
   "restart": {
     "title": "Синхронизация завершена!",
     "body": "Пожалуйста, перезапустите Steam для применения ваших новых игр и обложек",
     "confirm": "Перезапустить сейчас",
-    "later": "Позже"
+    "later": "Позже",
+    "migrateTitle": "Данные перенесены"
   },
   "updater": {
     "checkButton": "Проверить обновления",
     "checkingButton": "Проверка...",
-    "currentTitle": "Текущая",
     "downgradeButton": "Откат к версии v{{version}}",
     "installedLabel": "установлено",
     "installingButton": "Установка...",
@@ -1182,7 +1182,7 @@
     "manageButton": "Обновить",
     "manageButtonAvailable": "Обновить (доступна v{{version}})",
     "manageTitle": "Обновление плагина",
-    "modalTitle": "UNIFIDECK v{{version}}. Описание выпуска",
+    "modalTitle": "Unifideck v{{version}}: Описание выпуска",
     "noBackend": "Бэкенд Decky недоступен.",
     "noReleaseNotes": "Описание изменений отсутствует.",
     "noticeBody": "Версию v{{version}} можно установить в настройках Unifideck.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "Удаление старой версии…",
     "stageStart": "Запуск…",
     "stageWorking": "Установка…",
-    "titleLoading": "Проверка версии",
+    "titleLoading": "Проверка версии…",
     "typeDowngrade": "Откат к версии",
     "typeReinstall": "Переустановка версии",
     "typeUpdate": "Обновление до версии",
-    "updateButton": "Обновить до v{{version}}"
+    "updateButton": "Обновить до v{{version}}",
+    "currentTitleBuild": "Текущая: v{{version}} ({{build}})",
+    "currentTitleVersion": "Текущая: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Версия неизвестна"
   },
   "achievementsModal": {
     "title": "Достижения",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "Достижения недоступны для этой игры."
   },
   "collectionSettings": {
-    "title": "ЭЛЕМЕНТЫ ИГР",
-    "enabled": "Коллекции включены",
-    "disabled": "Коллекции выключены",
     "groupDuplicates": "Группировать дубликаты",
-    "tabMasterHint": "TabMaster скрывает вкладки библиотеки Unifideck. Включите коллекции, чтобы создать в TabMaster вкладки для каждого магазина."
+    "tabMasterHint": "TabMaster скрывает вкладки библиотеки Unifideck. Включите коллекции, чтобы создать в TabMaster вкладки для каждого магазина.",
+    "sectionTitle": "КОЛЛЕКЦИИ",
+    "steamCollections": "Коллекции Steam"
   },
   "storeOwnership": {
     "settingsTitle": "МАГАЗИН STEAM",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Среда {{version}} (есть обновление)",
       "backendVersion": "Бэкенд {{version}}",
       "runtimeDownloading": "Загрузка… {{percent}}%",
-      "runtimeInstalling": "Установка…"
+      "runtimeInstalling": "Установка…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Прежде чем включить игры Xbox PC",

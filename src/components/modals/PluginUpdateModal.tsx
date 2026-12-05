@@ -254,7 +254,7 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
       }
 
       if (v.prerelease) {
-        label += " [DEV]";
+        label += ` ${t("updater.devTag")}`;
       }
 
       return {
@@ -444,12 +444,11 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
   }, [downloadActive, selectedRelease, currentVersion, currentBuildId, t]);
 
   const currentLine = currentBuildId
-    ? `${t("updater.currentTitle", {
-        defaultValue: "Current",
-      })} - v${currentVersion} (${currentBuildId})`
-    : `${t("updater.currentTitle", {
-        defaultValue: "Current",
-      })} - v${currentVersion}`;
+    ? t("updater.currentTitleBuild", {
+        version: currentVersion,
+        build: currentBuildId,
+      })
+    : t("updater.currentTitleVersion", { version: currentVersion });
 
   return (
     <ConfirmModal

@@ -111,6 +111,17 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
   const start = useCallback(
     async (game: Game): Promise<Result | null> => {
       setWorking(true);
+      // While a picker is open the user is choosing, not installing: the
+      // button behind it must not read "Installing" yet. The modal covers
+      // it, so a second press cannot start a second flow meanwhile.
+      const whileChoosing = async <T,>(pick: () => Promise<T>): Promise<T> => {
+        setWorking(false);
+        try {
+          return await pick();
+        } finally {
+          setWorking(true);
+        }
+      };
       try {
         if (needsClaim(game)) {
           const claim = await claimBeforeInstall(game);
@@ -174,11 +185,13 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
           const extra =
             list == null
               ? 0
-              : await pickDlcForInstall(
-                  game.store_game_id,
-                  game.title,
-                  list,
-                  baseBytes,
+              : await whileChoosing(() =>
+                  pickDlcForInstall(
+                    game.store_game_id,
+                    game.title,
+                    list,
+                    baseBytes,
+                  ),
                 );
           if (extra == null) return null;
           dlcBytes = extra;
@@ -186,12 +199,14 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
 
         console.log("[useInstallFlow] opening storage picker for", game.title);
         const total = baseBytes + dlcBytes;
-        const picked = await pickStorageForInstall(
-          game.title,
-          total > 0 ? total : undefined,
-          currentLocations,
-          currentDefault,
-          setCustomPath,
+        const picked = await whileChoosing(() =>
+          pickStorageForInstall(
+            game.title,
+            total > 0 ? total : undefined,
+            currentLocations,
+            currentDefault,
+            setCustomPath,
+          ),
         );
         if (!picked) {
           console.log("[useInstallFlow] storage picker cancelled");
@@ -229,10 +244,8 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
             list[0] ?? (langs?.follow_ui ? i18n.language : undefined);
           return await install({ language, storage });
         }
-        const language = await pickLanguageViaModal(
-          game.title,
-          list,
-          langs?.labels,
+        const language = await whileChoosing(() =>
+          pickLanguageViaModal(game.title, list, langs?.labels),
         );
         if (!language) return null;
         return await install({ language, storage });

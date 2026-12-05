@@ -279,7 +279,7 @@ export function isHiddenSteamVersion(appId: number): boolean {
  *  Populated alongside ``unifideckGameCache`` — unconditionally,
  *  regardless of the "Group duplicates" setting, since membership here
  *  answers "is this a duplicate", not "should it be hidden right now".
- *  Steam's native tile renderer (unlike our own `GameGrid`) can't show a
+ *  Steam's native tile renderer can't show a
  *  multi-store badge cluster, so grouping is a plain hide rather than a
  *  merge — the detail-page store switcher (`GameStoreSwitcher`) is how
  *  the other stores (Steam included) stay reachable regardless of the

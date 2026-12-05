@@ -17,6 +17,7 @@ import { useAchievements } from "../../hooks/useAchievements";
 import { isRareAchievement, rarityPercent } from "../../lib/achievement-rarity";
 import { steamText } from "../../lib/steam-bridge/native-app-details";
 import type { Achievement } from "../../types/api";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
 
 interface Props {
   store: string;
@@ -69,7 +70,9 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
       onFocus={(e: React.FocusEvent<HTMLDivElement>) =>
         e.currentTarget.scrollIntoView({ block: "nearest" })
       }
-      style={{ ...TILE_BASE, opacity: ach.unlocked ? 1 : 0.55 }}
+      // Locked tiles dim only the icon (below); dimming the whole tile took
+      // the 11px description to about 2.7:1, unreadable on a handheld.
+      style={TILE_BASE}
     >
       <div style={{ position: "relative", flexShrink: 0 }}>
         {img ? (
@@ -81,6 +84,7 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
               height: 48,
               borderRadius: 4,
               filter: ach.unlocked ? "none" : "grayscale(1)",
+              opacity: ach.unlocked ? 1 : 0.6,
               // Steam's rare-achievement glow (its IconGlow shadow).
               ...(isRareAchievement(ach) ? { boxShadow: RARE_GLOW } : {}),
             }}
@@ -91,13 +95,13 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
               width: 48,
               height: 48,
               borderRadius: 4,
-              background: "#2a2e33",
+              background: UI.fillSoft,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <FaTrophy style={{ color: ach.unlocked ? "#ffc82c" : "#5a6066" }} />
+            <FaTrophy style={{ color: ach.unlocked ? UI.gold : UI.muted }} />
           </div>
         )}
         {!ach.unlocked && (
@@ -106,7 +110,7 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
               position: "absolute",
               right: -2,
               bottom: -2,
-              color: "#8f98a0",
+              color: UI.muted,
               fontSize: 12,
             }}
           />
@@ -117,7 +121,7 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
           style={{
             fontSize: 13,
             fontWeight: 600,
-            color: ach.unlocked ? "#ffffff" : "#acb2b8",
+            color: ach.unlocked ? UI.white : UI.text,
           }}
         >
           {name}
@@ -125,8 +129,8 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
         {!maskedHidden && ach.description && (
           <div
             style={{
-              fontSize: 11,
-              color: "#8f98a0",
+              fontSize: 13,
+              color: UI.subtle,
               overflow: "hidden",
               textOverflow: "ellipsis",
               display: "-webkit-box",
@@ -138,7 +142,7 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
           </div>
         )}
         {ach.unlocked && ach.unlocked_at && (
-          <div style={{ fontSize: 11, color: "#59bf40", marginTop: 2 }}>
+          <div style={{ fontSize: TEXT_MIN, color: UI.green, marginTop: 2 }}>
             {t("achievementsModal.unlockedOn", {
               date: new Date(ach.unlocked_at * 1000).toLocaleDateString(),
             })}
@@ -147,8 +151,8 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
         {pct != null && (
           <div
             style={{
-              fontSize: 11,
-              color: isRareAchievement(ach) ? "#ffb84e" : "#8f98a0",
+              fontSize: TEXT_MIN,
+              color: isRareAchievement(ach) ? UI.rare : UI.muted,
             }}
           >
             {steamText("#AppDetails_PctUnlocked", `${pct}%`, pct)}
@@ -157,7 +161,7 @@ const AchievementTile: FC<{ ach: Achievement }> = ({ ach }) => {
       </div>
       {ach.gamerscore != null && (
         // Xbox's unit, written as Xbox writes it in every language.
-        <div style={{ fontSize: 11, color: "#acb2b8", flexShrink: 0 }}>
+        <div style={{ fontSize: TEXT_MIN, color: UI.subtle, flexShrink: 0 }}>
           {ach.gamerscore} G
         </div>
       )}
@@ -200,7 +204,7 @@ export const GameAchievementsModal: FC<Props> = ({
                 marginBottom: 6,
               }}
             >
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#c7d5e0" }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: UI.text }}>
                 {t("achievementsModal.progress", {
                   unlocked: data.unlocked,
                   total: data.total,
@@ -236,7 +240,8 @@ export const GameAchievementsModal: FC<Props> = ({
                 style={{
                   width: `${percent}%`,
                   height: "100%",
-                  background: "#59bf40",
+                  // Steam blue, as the game page's own achievements bar.
+                  background: UI.blue,
                 }}
               />
             </div>
@@ -244,21 +249,42 @@ export const GameAchievementsModal: FC<Props> = ({
         )}
 
         {loading && !data && (
-          <div style={{ color: "#8f98a0", fontSize: 13, padding: "12px 0" }}>
+          <div style={{ color: UI.muted, fontSize: 13, padding: "12px 0" }}>
             {t("achievementsModal.loading")}
           </div>
         )}
 
         {error && (
-          <div style={{ color: "#ffc82c", fontSize: 13, padding: "12px 0" }}>
-            {t(errorKey(error.message))}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              padding: "12px 0",
+            }}
+          >
+            <span style={{ color: UI.amber, fontSize: 13 }}>
+              {t(errorKey(error.message))}
+            </span>
+            {/* The Refresh in the header only exists once there is data,
+                so the error state carries its own. */}
+            {!(data && data.total > 0) && (
+              <DialogButton
+                style={{ width: "auto", flex: "0 0 auto", minWidth: 0 }}
+                disabled={loading}
+                onClick={() => void refresh()}
+              >
+                {t("common.retry")}
+              </DialogButton>
+            )}
           </div>
         )}
 
         {data && data.total === 0 && !loading && (
           <div
             style={{
-              color: "#8f98a0",
+              color: UI.muted,
               fontSize: 13,
               fontStyle: "italic",
               padding: "12px 0",

@@ -25,6 +25,8 @@ import { EventBusClient } from "../api/event-bus-client";
 import { setSyncCooldownMs } from "../hooks/useSyncCooldown";
 import type { SyncProgress } from "../types/syncProgress";
 import { SteamRestartModal } from "../components/modals/SteamRestartModal";
+import { showToast } from "../services/show-toast";
+import { headerText, toastText } from "../services/toast-text";
 
 const PROGRESS_POLL_MS = 500;
 
@@ -52,6 +54,10 @@ export interface SyncSnapshot {
   progress: SyncProgress | null;
   isSyncing: boolean;
   isCancelling: boolean;
+  /** Stores whose sync failed in the current (or last) run. Kept after the
+   *  run ends, so the QAM can say which stores did not sync instead of a
+   *  failed run looking like a successful one. Cleared by the next run. */
+  failedStores: string[];
 }
 
 // ── Store implementation ────────────────────────────────
@@ -63,6 +69,7 @@ class SyncStoreImpl {
     progress: null,
     isSyncing: false,
     isCancelling: false,
+    failedStores: [],
   };
   private _listeners = new Set<Listener>();
   private _unsubs: (() => void)[] = [];
@@ -110,7 +117,11 @@ class SyncStoreImpl {
         // one — that reconcile's counters described a library state this
         // run is about to replace.
         this._pendingRestart = false;
-        this._update({ isSyncing: true, isCancelling: false });
+        this._update({
+          isSyncing: true,
+          isCancelling: false,
+          failedStores: [],
+        });
         EventBusClient.bumpToFast();
         this._startPolling();
       }),
@@ -125,6 +136,16 @@ class SyncStoreImpl {
     this._unsubs.push(
       EventBusClient.subscribe("sync_complete", () => {
         this._update({ isCancelling: false });
+        // One toast per run, when the run had failures; the per-store line
+        // stays in the Library Sync section.
+        if (this._snapshot.failedStores.length > 0) {
+          showToast({
+            title: headerText("toasts.header.librarySync"),
+            body: toastText("toasts.syncIncomplete"),
+            duration: 8000,
+            severity: "error",
+          });
+        }
         // Do NOT set isSyncing=false here — wait for post-sync phases.
         window.dispatchEvent(new CustomEvent("unifideck-sync-completed"));
       }),
@@ -184,11 +205,18 @@ class SyncStoreImpl {
         // modal after metadata — before artwork and compat had run. Leave
         // the phase set alone; the drain and the 1800s backend watchdog
         // both still terminate the run.
+        const store = (payload as Record<string, unknown>)?.store;
         console.warn(
           "[SyncStore] store failed during sync:",
-          (payload as Record<string, unknown>)?.store,
+          store,
           (payload as Record<string, unknown>)?.error,
         );
+        if (typeof store === "string" && store) {
+          const failed = this._snapshot.failedStores;
+          if (!failed.includes(store)) {
+            this._update({ failedStores: [...failed, store] });
+          }
+        }
       }),
     );
 

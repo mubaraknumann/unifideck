@@ -31,6 +31,8 @@ import {
   resolveAutoLanguage,
 } from "./i18n/translations";
 import { AccountSwitchModal, SteamRestartModal } from "./components/modals";
+import { showToast } from "./services/show-toast";
+import { headerText, toastText } from "./services/toast-text";
 import { uploadSteamOwnedTitles } from "./lib/steam-bridge/owned-library";
 import { uploadActiveSteamUser } from "./lib/steam-bridge/active-user";
 import { loadDeviceType } from "./lib/device-type";
@@ -137,11 +139,40 @@ export async function checkAccountSwitch(): Promise<void> {
         hasRegistry={r.has_registry}
         hasAuthTokens={r.has_auth_tokens}
         onMigrate={async () => {
-          await call<[], MigrateResult>(rpcRoutes.migrateAccountData);
-          showModal(<SteamRestartModal />);
+          const header = headerText("toasts.header.unifideck");
+          try {
+            await call<[], MigrateResult>(rpcRoutes.migrateAccountData);
+          } catch (e) {
+            console.error("[Bootstrap] account migration failed:", e);
+            showToast({
+              title: header,
+              body: toastText("toasts.migrateFailed"),
+              duration: 8000,
+              severity: "error",
+            });
+            return;
+          }
+          showModal(<SteamRestartModal reason="migrate" />);
         }}
         onClearAuths={async () => {
-          await call<[], unknown>(rpcRoutes.clearStoreAuths);
+          const header = headerText("toasts.header.unifideck");
+          try {
+            await call<[], unknown>(rpcRoutes.clearStoreAuths);
+            showToast({
+              title: header,
+              body: toastText("toasts.auth.signedOut"),
+              duration: 5000,
+              severity: "success",
+            });
+          } catch (e) {
+            console.error("[Bootstrap] clearing store sign-ins failed:", e);
+            showToast({
+              title: header,
+              body: toastText("toasts.auth.signOutFailed"),
+              duration: 8000,
+              severity: "error",
+            });
+          }
         }}
         onSkip={() => {}}
         closeModal={() => {}}

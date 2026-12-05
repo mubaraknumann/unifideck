@@ -276,5 +276,21 @@
   "toasts.launcher.xboxPcAppRuntimeMissing": {
     "locales": ["it-IT"],
     "reason": "'No' + noun reads naturally as a short Italian label, and every fuller phrasing ('Senza App Runtime', 'Manca App Runtime') exceeds the 16-character toast budget."
+  },
+  "updater.devTag": {
+    "locales": "*",
+    "reason": "A release-channel tag shown beside a version number, like the version itself; the same short Latin tag in every language."
+  },
+  "xboxPc.section.title": {
+    "locales": "*",
+    "reason": "A product name (Xbox PC) as a capitalised section heading, like the other QAM headings; brand names are not translated."
+  },
+  "collectionSettings.sectionTitle": {
+    "locales": ["fr-FR"],
+    "reason": "French spells 'collections' the same as English."
+  },
+  "downloads.pause": {
+    "locales": ["fr-FR"],
+    "reason": "French spells 'pause' the same as English; it is the standard media-control label."
   }
 }

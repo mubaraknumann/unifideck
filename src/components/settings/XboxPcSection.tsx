@@ -126,8 +126,9 @@ export const XboxPcSection: FC = () => {
     }
   };
 
+  // Titled, so it does not read as part of Store Connections above it.
   return (
-    <PanelSection>
+    <PanelSection title={t("xboxPc.section.title")}>
       <PanelSectionRow>
         <ToggleField
           label={t("xboxPc.section.enableDownloads")}

@@ -10,7 +10,7 @@
  * bar when this tab is the one the page opens on.
  */
 import { FC } from "react";
-import { Focusable } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { useGameInfo } from "../../hooks/useGameInfo";
 import { useGameMetadata } from "../../hooks/useGameMetadata";
@@ -28,6 +28,7 @@ import { NativeGameInfoAbout } from "./NativeGameInfoAbout";
 import { HeaderLatchNudge } from "./HeaderLatchNudge";
 import { NativeCollections } from "./NativeCollections";
 import type { GameMetadata } from "../../types/api";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   appId: number;
@@ -64,15 +65,62 @@ const QuickLinks: FC<{ meta: GameMetadata; dlcAction?: () => void }> = ({
   );
 };
 
+/** What the tab shows before (or instead of) the metadata: a loading line,
+ *  a failure with Retry, or "no metadata". Never an empty tab. */
+const InfoStatus: FC<{
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}> = ({ loading, failed, onRetry }) => {
+  const { t } = useTranslation();
+  const { details } = getNativeClasses();
+  const text = failed
+    ? t("gameInfoPanel.failedToLoadMetadata")
+    : loading
+    ? t("gameInfoPanel.loading")
+    : t("gameInfoPanel.noMetadata");
+  return (
+    <Focusable
+      className={cx(details.GameInfoContainer)}
+      flow-children="row"
+      style={{ display: "flex", alignItems: "center", gap: 12 }}
+    >
+      <span role="status" style={{ color: UI.muted, fontSize: 14 }}>
+        {text}
+      </span>
+      {failed && (
+        <DialogButton
+          style={{ width: "auto", minWidth: 0, flex: "0 0 auto" }}
+          onClick={onRetry}
+        >
+          {t("common.retry")}
+        </DialogButton>
+      )}
+    </Focusable>
+  );
+};
+
 export const NativeGameInfoTab: FC<Props> = ({ appId, overview }) => {
   const { data: game } = useGameInfo(appId);
-  const { data: meta } = useGameMetadata(appId);
+  const {
+    data: meta,
+    loading: metaLoading,
+    error: metaError,
+    refresh: refreshMeta,
+  } = useGameMetadata(appId);
   const dlcAction = useDlcLink(game);
   const ready = !!game && !!meta;
 
   const { details } = getNativeClasses();
   return (
     <div>
+      {!ready && (
+        <InfoStatus
+          loading={!game || metaLoading}
+          failed={metaError != null}
+          onRetry={() => void refreshMeta()}
+        />
+      )}
       {ready && <HeaderLatchNudge />}
       {ready && (
         <Focusable

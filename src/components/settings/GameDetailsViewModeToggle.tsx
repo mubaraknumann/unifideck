@@ -16,11 +16,9 @@ export const GameDetailsViewModeToggle: FC = () => {
     <PanelSection title={t("gameDetailsSettings.title")}>
       <PanelSectionRow>
         <ToggleField
-          label={
-            compact
-              ? t("gameDetailsSettings.simple")
-              : t("gameDetailsSettings.detailed")
-          }
+          // A fixed label: the switch shows on/off. The label used to flip
+          // with the state, so "Detailed" sat beside a switch that was off.
+          label={t("gameDetailsSettings.simpleLabel")}
           checked={compact}
           onChange={(c) => setMode(c ? "compact" : "full")}
         />

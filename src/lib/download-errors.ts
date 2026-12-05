@@ -245,6 +245,23 @@ function classify(raw: string | undefined): Classified | null {
   return null;
 }
 
+/**
+ * The failure for the failed-download row, as a short headline plus an
+ * optional detail line. A recognised failure is one sentence and no detail.
+ * An unrecognised one gets the generic headline, with the CLI's own tail as
+ * the detail, so nothing is swallowed but raw tool output is never the
+ * headline.
+ */
+export function describeDownloadFailure(
+  raw: string | undefined,
+  t: TFunction,
+): { text: string; detail: string | null } {
+  const found = classify(raw);
+  if (found) return { text: t(found.key, found.params), detail: null };
+  const tail = (raw ?? "").replace(EXIT_PREFIX_RE, "").trim();
+  return { text: t("errors.download.generic"), detail: tail || null };
+}
+
 /** The failure as a sentence, for the failed-download row. */
 export function friendlyDownloadError(
   raw: string | undefined,

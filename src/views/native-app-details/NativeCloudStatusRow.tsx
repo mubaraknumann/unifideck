@@ -54,25 +54,38 @@ function useRestingColours(
   el: HTMLElement | null,
   labelSel: string,
   iconSel: string,
+  /** Changes whenever the line's state does (problem / in sync / ...), so
+   *  the colours are read again; a single read kept the old state's red or
+   *  green on a focused line after the state changed. */
+  stateKey: string,
 ) {
   useEffect(() => {
     if (!el) return;
     const view = el.ownerDocument.defaultView;
     const label = labelSel ? el.querySelector(labelSel) : null;
     const icon = iconSel ? el.querySelector(iconSel) : null;
-    if (label && view) {
-      el.style.setProperty(
-        "--ud-cloud-label",
-        view.getComputedStyle(label).color,
-      );
+    // The line may have focus when its state changes. Its focused colours
+    // are the pinned (old) ones, so read with the focus class lifted for
+    // the duration of this synchronous read; no frame is painted between.
+    const focused = el.classList.contains("gpfocus");
+    if (focused) el.classList.remove("gpfocus");
+    try {
+      if (label && view) {
+        el.style.setProperty(
+          "--ud-cloud-label",
+          view.getComputedStyle(label).color,
+        );
+      }
+      if (icon && view) {
+        el.style.setProperty(
+          "--ud-cloud-icon",
+          view.getComputedStyle(icon).color,
+        );
+      }
+    } finally {
+      if (focused) el.classList.add("gpfocus");
     }
-    if (icon && view) {
-      el.style.setProperty(
-        "--ud-cloud-icon",
-        view.getComputedStyle(icon).color,
-      );
-    }
-  }, [el, labelSel, iconSel]);
+  }, [el, labelSel, iconSel, stateKey]);
 }
 
 /** The icon and "CLOUD SAVES: <status>" text, in Steam's markup. */
@@ -109,7 +122,12 @@ const CloudStatusLine: FC<{
   const c = getNativeClasses().playBar;
   const labelSel = selectorOf(c.CloudStatusLabel);
   const iconSel = selectorOf(c.CloudStatusIcon);
-  useRestingColours(el, labelSel, iconSel);
+  useRestingColours(
+    el,
+    labelSel,
+    iconSel,
+    `${line.key}|${line.problem ? 1 : 0}|${line.busy ? 1 : 0}`,
+  );
   const text = line.token ? steamText(line.token, t(line.key)) : t(line.key);
   const body = (
     <CloudLineBody

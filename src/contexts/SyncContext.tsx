@@ -30,6 +30,8 @@ interface SyncContextValue {
   progress: SyncProgress | null;
   isSyncing: boolean;
   isCancelling: boolean;
+  /** Stores that failed in the current or last run (SyncSnapshot). */
+  failedStores: string[];
   startSync: () => Promise<void>;
   forceSync: (resyncArtwork?: boolean) => Promise<void>;
   cancelSync: () => Promise<void>;
@@ -43,10 +45,8 @@ const Ctx = createContext<SyncContextValue | null>(null);
  * around RPC mutations that also notify the store.
  */
 export const SyncProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { progress, isSyncing, isCancelling } = useSyncExternalStore(
-    syncStore.subscribe,
-    syncStore.getSnapshot,
-  );
+  const { progress, isSyncing, isCancelling, failedStores } =
+    useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
 
   const startMut = useRPCMutation<[], { run_id: number }>(
     rpcRoutes.syncLibraries,
@@ -94,6 +94,7 @@ export const SyncProvider: FC<{ children: ReactNode }> = ({ children }) => {
     progress,
     isSyncing,
     isCancelling,
+    failedStores,
     startSync,
     forceSync,
     cancelSync,

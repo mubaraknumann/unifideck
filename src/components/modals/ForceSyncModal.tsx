@@ -3,18 +3,19 @@
  *
  * `forceSync()` discards cached library state and re-fetches
  * every entry from every connected store. Optionally it also
- * re-downloads all artwork (slow, bandwidth-heavy). This modal
- * exposes both options so users don't accidentally trigger the
- * artwork re-sync.
+ * re-downloads all artwork (slow, bandwidth-heavy, and it replaces
+ * artwork the user set by hand). This modal exposes both options so
+ * users don't accidentally trigger the artwork re-sync.
  *
  * Pure presentational : the actual sync RPC is the caller's
  * responsibility — this modal only collects the user's choice
  * between two button actions.
  */
 import { FC } from "react";
-import { ConfirmModal, DialogButton } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { FaImage, FaSync } from "react-icons/fa";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   onResyncArtwork: () => void;
@@ -22,11 +23,18 @@ interface Props {
   closeModal?: () => void;
 }
 
+const buttonStyle = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+} as const;
+
 /**
- * Two-button picker : "Resync everything (including artwork)"
- * vs "Resync library, keep artwork". The native ConfirmModal
- * footer is hidden so only the two stacked DialogButtons are
- * actionable.
+ * Two-button picker on a footer-less `ModalRoot`: "Resync library, keep
+ * artwork" first, so it is what the gamepad lands on and what a quick A
+ * press does; "Resync everything (including artwork)" second, marked with
+ * a danger-coloured icon. B closes without syncing.
  */
 export const ForceSyncModal: FC<Props> = ({
   onResyncArtwork,
@@ -36,71 +44,46 @@ export const ForceSyncModal: FC<Props> = ({
   const { t } = useTranslation();
 
   return (
-    <>
-      <style>{`
-        .unifideck-force-sync-modal + div { display: none !important; }
-        .unifideck-force-sync-modal .DialogFooter { display: none !important; }
-      `}</style>
-      <ConfirmModal
-        strTitle={t("confirmModals.forceSyncTitle")}
-        strDescription=""
-        bHideCloseIcon={false}
-        onOK={closeModal}
-        onCancel={closeModal}
+    <ModalRoot onCancel={closeModal} closeModal={closeModal}>
+      <div style={{ fontSize: 22, fontWeight: 500, marginBottom: 12 }}>
+        {t("confirmModals.forceSyncTitle")}
+      </div>
+      <div
+        style={{
+          marginBottom: 20,
+          color: UI.text,
+          fontSize: 14,
+          lineHeight: 1.5,
+        }}
       >
-        <div
-          className="unifideck-force-sync-modal"
-          style={{ padding: "10px 0" }}
+        {t("confirmModals.forceSyncDescription")}
+      </div>
+      <Focusable
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        <DialogButton
+          onClick={() => {
+            closeModal?.();
+            onKeepArtwork();
+          }}
+          style={buttonStyle}
         >
-          <div
-            style={{
-              marginBottom: 20,
-              color: "#cbd5e1",
-              fontSize: 14,
-              lineHeight: 1.5,
-            }}
-          >
-            {t("confirmModals.forceSyncDescription")}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 10,
-            }}
-          >
-            <DialogButton
-              onClick={() => {
-                closeModal?.();
-                onResyncArtwork();
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                color: "#ef4444",
-              }}
-            >
-              <FaImage /> {t("confirmModals.resyncArtwork")}
-            </DialogButton>
-            <DialogButton
-              onClick={() => {
-                closeModal?.();
-                onKeepArtwork();
-              }}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-              }}
-            >
-              <FaSync /> {t("confirmModals.keepArtwork")}
-            </DialogButton>
-          </div>
-        </div>
-      </ConfirmModal>
-    </>
+          <FaSync /> {t("confirmModals.keepArtwork")}
+        </DialogButton>
+        <DialogButton
+          onClick={() => {
+            closeModal?.();
+            onResyncArtwork();
+          }}
+          style={buttonStyle}
+        >
+          <FaImage color={UI.dangerText} /> {t("confirmModals.resyncArtwork")}
+        </DialogButton>
+      </Focusable>
+    </ModalRoot>
   );
 };

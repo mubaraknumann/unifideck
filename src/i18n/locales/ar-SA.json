@@ -42,7 +42,6 @@
     "defaultUpdated": "تم تحديث وحدة التخزين الافتراضية",
     "isDefault": "الافتراضي",
     "setDefault": "تعيين كافتراضي",
-    "customPath": "مسار مخصص",
     "up": "↑ للأعلى",
     "refresh": "تحديث",
     "useThisPath": "استخدام هذا المسار"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "تم تحديث موقع التثبيت",
     "toastUpdatedBody": "سيتم تثبيت الألعاب الجديدة في {{location}}",
     "toastFailedTitle": "فشل التحديث",
-    "toastFailedBody": "{{error}}",
     "unknown": "غير معروف",
     "browseButton": "تصفح...",
     "clearCustom": "مسح الموقع المخصص",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "الموقع غير قابل للكتابة",
     "validationErrors.notFound": "المجلد غير موجود",
     "validationErrors.homeRoot": "لا يمكن استخدام مجلد المستخدم الرئيسي كجذر",
-    "freeSpaceLabel": "{{label}} (المساحة المتبقية {{freeSpace}} جيجابايت)"
+    "freeSpaceLabel": "{{label}} (المساحة المتبقية {{freeSpace}} جيجابايت)",
+    "listFailed": "تعذّر فتح هذا المجلد",
+    "parentFolder": "المجلد الأعلى"
   },
   "downloadsTab": {
     "currentDownload": "التنزيل الحالي",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "التثبيت عبر {{client}}",
     "extractingMessage": "جارٍ استخراج الملفات...",
     "verifyingMessage": "جارٍ التحقق من الملفات... {{pct}}%",
-    "installingViaClientMessage": "اتبع نافذة {{client}} لإكمال التثبيت..."
+    "installingViaClientMessage": "اتبع نافذة {{client}} لإكمال التثبيت...",
+    "installedLoadFailed": "تعذّر تحميل الألعاب المثبّتة",
+    "loadFailed": "تعذّر تحميل التنزيلات"
   },
   "cloudSave": {
     "title": "تعارض الحفظ السحابي",
@@ -139,14 +141,9 @@
     "useCloud": "استخدام الحفظ السحابي",
     "useLocal": "استخدام الحفظ المحلي",
     "unknownDate": "غير معروف",
-    "toastUsingCloudTitle": "استخدام الحفظ السحابي",
-    "toastUsingCloudBody": "جاري تنزيل الحفظ السحابي لـ {{game}}",
-    "toastUsingLocalTitle": "استخدام الحفظ المحلي",
-    "toastUsingLocalBody": "جاري رفع الحفظ المحلي لـ {{game}} إلى السحابة",
-    "toastErrorTitle": "خطأ",
-    "toastErrorBody": "تعذر حل تعارض الحفظ",
     "filesSize": "{{count}} ملفات · {{size}}",
-    "uploadBlockedEmpty": "تم تخطّي الرفع السحابي لـ {{game}}. لم يتم العثور على حفظ محلي"
+    "uploadBlockedEmpty": "تم تخطّي الرفع السحابي لـ {{game}}. لم يتم العثور على حفظ محلي",
+    "decideLater": "القرار لاحقًا"
   },
   "storeConnections": {
     "title": "ربط المتاجر",
@@ -160,7 +157,14 @@
     "authenticate": "تسجيل الدخول",
     "error": "خطأ. تحقق من السجلات",
     "storefrontOpening": "جارٍ فتح متجر {{store}}...",
-    "storefrontFailed": "تعذّر فتح متجر {{store}}"
+    "storefrontFailed": "تعذّر فتح متجر {{store}}",
+    "expired": "انتهت صلاحية الدخول",
+    "loadFailed": "تعذّر تحميل المتاجر",
+    "openStore": "فتح متجر {{store}}",
+    "signInProblem": "تعذّر التحقق من الدخول",
+    "signOut": "تسجيل الخروج",
+    "signOutBody": "ستحتاج إلى تسجيل الدخول مجددًا لاستخدام ألعابه.",
+    "signOutTitle": "تسجيل الخروج من {{store}}؟"
   },
   "librarySync": {
     "title": "مزامنة المكتبة",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "البيانات الوصفية لـ RAWG: {{synced}} / {{total}}",
     "compatChecked": "بيانات التوافق: {{synced}} / {{total}}",
     "cancelling": "جاري الإلغاء…",
-    "error": "خطأ"
+    "cooldown": "المزامنة مجددًا بعد {{secs}} ث",
+    "storesFailed": "لم تتم المزامنة: {{stores}}"
   },
   "cleanup": {
     "title": "تنظيف البيانات",
-    "deleteAll": "حذف جميع مكتبات وكاش UNIFIDECK",
     "modalTitle": "حذف جميع بيانات Unifideck؟",
     "modalDescription": "سيؤدي هذا إلى إزالة جميع اختصارات Unifideck، وأغلفة Steam، وبيانات تسجيل الدخول المحفوظة للمتاجر، وبيانات الكاش. ستبقى الألعاب المثبتة على القرص ويمكن مزامنتها لاحقاً. قم بتفعيل الوضع التدميري أدناه لحذف ملفات الألعاب المثبتة أيضاً.",
     "deleteFilesLabel": "حذف ملفات الألعاب المثبتة أيضاً (تدميري)",
     "deleteFilesDescription": "يحذف دليل التثبيت على القرص لكل لعبة Unifideck تحت المجلد الجذري الآمن.",
     "confirmDelete": "نعم، احذف الكل",
     "cancel": "إلغاء",
-    "deleting": "جاري الحذف..."
+    "deleting": "جاري الحذف...",
+    "removeAll": "إزالة كل بيانات Unifideck"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ar-SA).",
@@ -272,7 +277,9 @@
       "networkBody": "لا يوجد إنترنت",
       "noXboxProfile": "لا ملف Xbox",
       "regionUnavailable": "المنطقة محظورة",
-      "signingIn": "جارٍ الدخول…"
+      "signingIn": "جارٍ الدخول…",
+      "signOutFailed": "فشل الخروج",
+      "signedOut": "تم الخروج"
     },
     "backendUnavailableMessage": "لا يستجيب",
     "cancelFailed": "تعذّر الإلغاء",
@@ -565,7 +572,11 @@
       "xodusFailed": "فشل الفحص",
       "xodusNotReady": "Xodus غير جاهز"
     },
-    "xboxPcSignedInBody": "تم تسجيل الدخول"
+    "xboxPcSignedInBody": "تم تسجيل الدخول",
+    "actionFailed": "فشل الإجراء",
+    "clearFailed": "تعذّر المسح",
+    "migrateFailed": "فشل النقل",
+    "syncIncomplete": "مزامنة ناقصة"
   },
   "uninstallModal": {
     "title": "تأكيد إلغاء التثبيت",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "خطأ في Unifideck",
-    "errorLoadingView": "فشل تحميل مكتبة الألعاب الموحدة",
-    "checkConsole": "يرجى مراجعة سجلات المتصفح لمزيد من التفاصيل",
-    "errorLoadingGames": "حدث خطأ أثناء تحميل قائمة الألعاب",
-    "tryReloading": "يرجى تجربة إعادة تشغيل الملحق أو مراجعة سجلات المتصفح",
-    "storeLabel": "المتجر:",
-    "allStores": "جميع المتاجر",
-    "searchPlaceholder": "البحث عن ألعاب...",
-    "library": "المكتبة"
-  },
   "gameInfoPanel": {
     "loading": "جاري تحميل معلومات اللعبة...",
     "noMetadata": "لا توجد بيانات وصفية متاحة لهذه اللعبة.",
@@ -784,12 +784,12 @@
       "unknown": "غير معروف"
     },
     "failedToLoadMetadata": "فشل تحميل البيانات الوصفية",
-    "lastSession": "آخر جلسة: تم فتح {{names}}"
+    "lastSession": "آخر جلسة: تم فتح {{names}}",
+    "collectionsHeader": "موجودة في هذه المجموعات"
   },
   "gameDetailsSettings": {
     "title": "واجهة تفاصيل اللعبة",
-    "simple": "مبسطة",
-    "detailed": "تفصيلية"
+    "simpleLabel": "تفاصيل اللعبة المبسّطة"
   },
   "installLanguageModal": {
     "title": "اختر اللغة",
@@ -814,10 +814,7 @@
     "freshStart": "بداية جديدة",
     "freshStartDescription": "مسح تسجيلات دخول المتاجر المحفوظة لربط حسابات Epic/GOG/Amazon/Ubisoft أخرى",
     "skip": "تخطي",
-    "toastMigrateTitle": "اكتمل نقل البيانات",
-    "toastMigrateBody": "تم نقل {{shortcuts}} من الاختصارات، و {{artwork}} من الأغلفة",
-    "toastClearTitle": "تم مسح بيانات الاعتماد",
-    "toastClearBody": "تم إعادة تعيين حالة تسجيل دخول المتجر. يمكنك الآن تسجيل الدخول بحساب آخر."
+    "freshStartConfirmTitle": "تسجيل الخروج من كل المتاجر؟"
   },
   "ubisoftAuth": {
     "title": "تسجيل الدخول إلى Ubisoft Connect",
@@ -859,7 +856,8 @@
     "working": "جاري المعالجة…",
     "loading": "جاري التحميل…",
     "free": "مجاني",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "retry": "إعادة المحاولة"
   },
   "info": {
     "expandDetails": "عرض التفاصيل",
@@ -928,7 +926,7 @@
       "download": "تنزيل الحفظ السحابي",
       "filesCount": "{{count}} ملفات",
       "label": "الحفظ السحابي",
-      "menuTitle": "الحفظ السحابي. {{game}}",
+      "menuTitle": "الحفظ السحابي: {{game}}",
       "noCloudData": "غير معروف",
       "noCloudSupport": "لا يوجد دعم للحفظ السحابي",
       "setLocation": "تحديد موقع الحفظ",
@@ -946,7 +944,8 @@
       "statusInSync": "الحفظ السحابي محدَّث",
       "statusWaitingUpload": "في انتظار الرفع",
       "statusWaitingLaunch": "في انتظار التشغيل",
-      "checkConnection": "تحقق من الاتصال"
+      "checkConnection": "تحقق من الاتصال",
+      "unknownDetails": "التفاصيل غير معروفة"
     },
     "exe": {
       "browse": "تصفح…",
@@ -956,9 +955,11 @@
       "reset": "إعادة تعيين إلى الملف التنفيذي الافتراضي",
       "resetButton": "إعادة تعيين للافتراضي",
       "subtitle": "اختر الملف الذي يقوم بتشغيل اللعبة (على سبيل المثال: تخطي المشغل وتشغيل اللعبة مباشرة). مجلد العمل والحفظ السحابي لن يتأثرا.",
-      "title": "تغيير الملف التنفيذي. {{game}}",
+      "title": "تغيير الملف التنفيذي: {{game}}",
       "unavailable": "تعذر قراءة مجلد هذه اللعبة."
-    }
+    },
+    "playFrom": "اللعب من",
+    "thisDevice": "هذا الجهاز"
   },
   "playMeta": {
     "spaceRequired": "المساحة المطلوبة",
@@ -978,24 +979,21 @@
     "empty": "لا توجد تنزيلات جارية. قم بتثبيت الألعاب من مكتبتك لمتابعتها هنا.",
     "current": "جاري التنزيل",
     "queued": "قائمة الانتظار",
-    "finished": "اكتمل مؤخراً",
     "cancel": "إلغاء",
     "removeFromQueue": "إزالة من قائمة الانتظار",
     "play": "لعب",
     "update": "تحديث",
-    "outcome": {
-      "queued": "في الانتظار",
-      "downloading": "جاري التنزيل",
-      "completed": "مكتمل",
-      "cancelled": "ملغى",
-      "error": "خطأ"
-    },
     "installedCount": "المثبتة ({{count}})",
     "failed": "فشلت",
     "clearFailed": "مسح الفاشلة",
     "uninstall": "إلغاء التثبيت",
     "locationInternal": "داخلي",
-    "locationExternal": "خارجي"
+    "locationExternal": "خارجي",
+    "dismiss": "تجاهل",
+    "installed": "مثبّتة",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "retry": "إعادة المحاولة"
   },
   "navigation": {
     "loading": "جاري التحميل...",
@@ -1163,18 +1161,20 @@
     "customOption": "تحديد مسار مخصص...",
     "customLabel": "مسار مخصص",
     "change": "تغيير الإعدادات...",
-    "gameSize": "المساحة التقديرية للعبة"
+    "folderRejected": "لا يمكن استخدام هذا المجلد",
+    "freeSpace": "{{size}} غيغابايت متاحة",
+    "gameSizeValue": "حجم التثبيت: {{size}}"
   },
   "restart": {
     "title": "اكتملت المزامنة!",
     "body": "يرجى إعادة تشغيل Steam لتطبيق الألعاب والأغلفة الجديدة",
     "confirm": "إعادة التشغيل الآن",
-    "later": "لاحقاً"
+    "later": "لاحقاً",
+    "migrateTitle": "تم نقل البيانات"
   },
   "updater": {
     "checkButton": "التحقق من التحديثات",
     "checkingButton": "جاري التحقق...",
-    "currentTitle": "الحالية",
     "downgradeButton": "تراجع إلى النسخة v{{version}}",
     "installedLabel": "مثبت",
     "installingButton": "جاري التثبيت...",
@@ -1182,7 +1182,7 @@
     "manageButton": "تحديث",
     "manageButtonAvailable": "تحديث (v{{version}} متوفر)",
     "manageTitle": "تحديث الإضافة",
-    "modalTitle": "UNIFIDECK v{{version}}. سجل التغييرات",
+    "modalTitle": "Unifideck v{{version}}: سجل التغييرات",
     "noBackend": "خدمة Decky الخلفية غير متوفرة.",
     "noReleaseNotes": "لا تتوفر ملاحظات الإصدار.",
     "noticeBody": "الإصدار v{{version}} جاهز للتثبيت من إعدادات Unifideck.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "إزالة النسخة القديمة…",
     "stageStart": "جاري البدء…",
     "stageWorking": "جاري التثبيت…",
-    "titleLoading": "جاري التحقق من النسخة",
+    "titleLoading": "جاري التحقق من النسخة…",
     "typeDowngrade": "تراجع إلى النسخة",
     "typeReinstall": "إعادة تثبيت النسخة",
     "typeUpdate": "تحديث إلى النسخة",
-    "updateButton": "تحديث إلى v{{version}}"
+    "updateButton": "تحديث إلى v{{version}}",
+    "currentTitleBuild": "الحالي: v{{version}} ({{build}})",
+    "currentTitleVersion": "الحالي: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "الإصدار غير معروف"
   },
   "achievementsModal": {
     "title": "الإنجازات",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "الإنجازات غير متوفرة لهذه اللعبة."
   },
   "collectionSettings": {
-    "title": "عناصر الألعاب في المكتبة",
-    "enabled": "تم تمكين المجموعات",
-    "disabled": "تم تعطيل المجموعات",
     "groupDuplicates": "تجميع التكرارات",
-    "tabMasterHint": "يُخفي TabMaster علامات تبويب مكتبة Unifideck. فعّل المجموعات لإنشاء علامات تبويب للمتاجر في TabMaster."
+    "tabMasterHint": "يُخفي TabMaster علامات تبويب مكتبة Unifideck. فعّل المجموعات لإنشاء علامات تبويب للمتاجر في TabMaster.",
+    "sectionTitle": "المجموعات",
+    "steamCollections": "مجموعات Steam"
   },
   "storeOwnership": {
     "settingsTitle": "متجر STEAM",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "بيئة التشغيل {{version}} (تحديث جاهز)",
       "backendVersion": "الواجهة الخلفية {{version}}",
       "runtimeDownloading": "جارٍ التنزيل… {{percent}}%",
-      "runtimeInstalling": "جارٍ التثبيت…"
+      "runtimeInstalling": "جارٍ التثبيت…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "قبل تفعيل ألعاب Xbox PC",

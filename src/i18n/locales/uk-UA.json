@@ -42,7 +42,6 @@
     "defaultUpdated": "Типове сховище оновлено",
     "isDefault": "За замовчуванням",
     "setDefault": "Зробити типовим",
-    "customPath": "Власний шлях",
     "up": "↑ Нагору",
     "refresh": "Оновити",
     "useThisPath": "Використовувати цей шлях"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Папку встановлення оновлено",
     "toastUpdatedBody": "Нові ігри будуть встановлюватися в {{location}}",
     "toastFailedTitle": "Не вдалося оновити",
-    "toastFailedBody": "{{error}}",
     "unknown": "Невідомо",
     "browseButton": "Огляд...",
     "clearCustom": "Скинути шлях",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "У цій папці немає прав на запис",
     "validationErrors.notFound": "Папка не існує",
     "validationErrors.homeRoot": "Не можна використовувати домашній кореневий каталог",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} ГБ вільно)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} ГБ вільно)",
+    "listFailed": "Не вдалося відкрити теку",
+    "parentFolder": "Батьківська тека"
   },
   "downloadsTab": {
     "currentDownload": "ПОТОЧНЕ ЗАВАНТАЖЕННЯ",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "Встановлення через {{client}}",
     "extractingMessage": "Розпакування файлів...",
     "verifyingMessage": "Перевірка файлів... {{pct}}%",
-    "installingViaClientMessage": "Дотримуйтесь вікна {{client}}, щоб завершити встановлення..."
+    "installingViaClientMessage": "Дотримуйтесь вікна {{client}}, щоб завершити встановлення...",
+    "installedLoadFailed": "Не вдалося завантажити встановлені ігри",
+    "loadFailed": "Не вдалося завантажити завантаження"
   },
   "cloudSave": {
     "title": "Конфлікт хмарних збережень",
@@ -139,14 +141,9 @@
     "useCloud": "Використовувати хмарне",
     "useLocal": "Використовувати локальне",
     "unknownDate": "Невідомо",
-    "toastUsingCloudTitle": "Використання хмарних збережень",
-    "toastUsingCloudBody": "Завантаження хмарних збережень для {{game}}",
-    "toastUsingLocalTitle": "Використання локальних збережень",
-    "toastUsingLocalBody": "Завантаження локальних збережень у хмару для {{game}}",
-    "toastErrorTitle": "Помилка",
-    "toastErrorBody": "Не вдалося вирішити конфлікт збережень",
     "filesSize": "{{count}} файлів · {{size}}",
-    "uploadBlockedEmpty": "Завантаження в хмару для {{game}} пропущено. Локальні збереження не знайдено"
+    "uploadBlockedEmpty": "Завантаження в хмару для {{game}} пропущено. Локальні збереження не знайдено",
+    "decideLater": "Вирішити пізніше"
   },
   "storeConnections": {
     "title": "ПІДКЛЮЧЕННЯ МАГАЗИНІВ",
@@ -160,7 +157,14 @@
     "authenticate": "Увійти",
     "error": "Помилка. Перевірте журнали",
     "storefrontOpening": "Відкриття магазину {{store}}...",
-    "storefrontFailed": "Не вдалося відкрити магазин {{store}}"
+    "storefrontFailed": "Не вдалося відкрити магазин {{store}}",
+    "expired": "Вхід прострочено",
+    "loadFailed": "Не вдалося завантажити магазини",
+    "openStore": "Відкрити магазин {{store}}",
+    "signInProblem": "Не вдалося перевірити вхід",
+    "signOut": "Вийти",
+    "signOutBody": "Щоб грати в його ігри, потрібно увійти знову.",
+    "signOutTitle": "Вийти з {{store}}?"
   },
   "librarySync": {
     "title": "СИНХРОНІЗАЦІЯ БІБЛІОТЕКИ",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "Метадані RAWG: {{synced}} / {{total}}",
     "compatChecked": "Дані сумісності: {{synced}} / {{total}}",
     "cancelling": "Скасування…",
-    "error": "Помилка"
+    "cooldown": "Повторна синхронізація через {{secs}} с",
+    "storesFailed": "Не синхронізовано: {{stores}}"
   },
   "cleanup": {
     "title": "Очищення",
-    "deleteAll": "Видалити всі бібліотеки та кеш UNIFIDECK",
     "modalTitle": "Видалити всі дані Unifideck?",
     "modalDescription": "Це видалить усі ярлики Unifideck, обкладинки Steam, збережені авторизації магазинів та дані кешу. Встановлені ігри залишаться на диску та можуть бути повторно синхронізовані. Увімкніть руйнівний режим нижче, щоб також видалити файли встановлених ігор.",
     "deleteFilesLabel": "Також видалити файли встановлених ігор (Руйнівно)",
     "deleteFilesDescription": "Видаляє папку встановлення на диску для кожної гри Unifideck у безпечному кореневому каталозі.",
     "confirmDelete": "Так, видалити все",
     "cancel": "Скасувати",
-    "deleting": "Видалення..."
+    "deleting": "Видалення...",
+    "removeAll": "Видалити всі дані Unifideck"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (uk-UA).",
@@ -272,7 +277,9 @@
       "networkBody": "Немає інтернету",
       "noXboxProfile": "Немає профілю",
       "regionUnavailable": "Регіон закритий",
-      "signingIn": "Вхід…"
+      "signingIn": "Вхід…",
+      "signOutFailed": "Збій виходу",
+      "signedOut": "Вихід виконано"
     },
     "backendUnavailableMessage": "Не відповідає",
     "cancelFailed": "Не скасовано",
@@ -565,7 +572,11 @@
       "xodusFailed": "Збій перевірки",
       "xodusNotReady": "Xodus не готовий"
     },
-    "xboxPcSignedInBody": "Вхід виконано"
+    "xboxPcSignedInBody": "Вхід виконано",
+    "actionFailed": "Збій дії",
+    "clearFailed": "Не очищено",
+    "migrateFailed": "Збій перенесення",
+    "syncIncomplete": "Синхр. неповна"
   },
   "uninstallModal": {
     "title": "Підтвердження видалення",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Помилка Unifideck",
-    "errorLoadingView": "Не вдалося завантажити єдину бібліотеку ігор",
-    "checkConsole": "Подробиці дивіться в консолі браузера",
-    "errorLoadingGames": "Помилка під час завантаження списку ігор",
-    "tryReloading": "Спробуйте оновити плагін або подивіться консоль",
-    "storeLabel": "Магазин:",
-    "allStores": "Усі магазини",
-    "searchPlaceholder": "Пошук ігор...",
-    "library": "Бібліотека"
-  },
   "gameInfoPanel": {
     "loading": "Завантаження інформації про гру...",
     "noMetadata": "Немає доступних метаданих для цієї гри.",
@@ -784,12 +784,12 @@
       "unknown": "НЕВІДОМО"
     },
     "failedToLoadMetadata": "Не вдалося завантажити метадані",
-    "lastSession": "Минула сесія: розблоковано {{names}}"
+    "lastSession": "Минула сесія: розблоковано {{names}}",
+    "collectionsHeader": "Входить до колекцій"
   },
   "gameDetailsSettings": {
     "title": "ВИД СТОРІНКИ ГРИ",
-    "simple": "Простий",
-    "detailed": "Детальний"
+    "simpleLabel": "Прості відомості про гру"
   },
   "installLanguageModal": {
     "title": "Вибрати мову",
@@ -814,10 +814,7 @@
     "freshStart": "Почати заново",
     "freshStartDescription": "Очистити авторизацию магазинів для підключення інших акаунтів Epic/GOG/Amazon/Ubisoft",
     "skip": "Пропустити",
-    "toastMigrateTitle": "Перенесення завершено",
-    "toastMigrateBody": "Перенесено ярликів: {{shortcuts}}, обкладинок: {{artwork}}",
-    "toastClearTitle": "Токени авторизації видалено",
-    "toastClearBody": "Авторизацію в магазинах було скинуто. Тепер ви можете увійти під іншими акаунтами."
+    "freshStartConfirmTitle": "Вийти з усіх магазинів?"
   },
   "ubisoftAuth": {
     "title": "Вхід у Ubisoft Connect",
@@ -859,7 +856,8 @@
     "working": "Обробка…",
     "loading": "Завантаження…",
     "free": "безкоштовно",
-    "close": "Закрити"
+    "close": "Закрити",
+    "retry": "Повторити"
   },
   "info": {
     "expandDetails": "Розгорнути",
@@ -928,7 +926,7 @@
       "download": "Завантажити хмарне збереження",
       "filesCount": "{{count}} файлів",
       "label": "Хмарні збереження",
-      "menuTitle": "Хмарні збереження. {{game}}",
+      "menuTitle": "Хмарні збереження: {{game}}",
       "noCloudData": "Невідомо",
       "noCloudSupport": "Немає підтримки хмарних збережень",
       "setLocation": "Встановити розташування збережень",
@@ -946,7 +944,8 @@
       "statusInSync": "Хмарні збереження актуальні",
       "statusWaitingUpload": "Очікує вивантаження",
       "statusWaitingLaunch": "Очікує запуску",
-      "checkConnection": "Перевірте з'єднання"
+      "checkConnection": "Перевірте з'єднання",
+      "unknownDetails": "Відомості невідомі"
     },
     "exe": {
       "browse": "Огляд…",
@@ -956,9 +955,11 @@
       "reset": "Скинути на виконуваний файл за замовчуванням",
       "resetButton": "Скинути до стандартного",
       "subtitle": "Виберіть, який файл запускає цю гру (наприклад, щоб обійти лаунчер і запустити гру напряму). Робоча папка та хмарні збереження не зміняться.",
-      "title": "Змінити виконуваний файл. {{game}}",
+      "title": "Змінити виконуваний файл: {{game}}",
       "unavailable": "Не вдалося прочитати папку цієї гри."
-    }
+    },
+    "playFrom": "Грати з",
+    "thisDevice": "Цей пристрій"
   },
   "playMeta": {
     "spaceRequired": "Необхідно місця",
@@ -978,24 +979,21 @@
     "empty": "Завантажень немає. Встановіть ігри зі своєї бібліотеки, щоб побачити їх тут.",
     "current": "Завантажується зараз",
     "queued": "У черзі",
-    "finished": "Нещодавно завершені",
     "cancel": "Скасувати",
     "removeFromQueue": "Видалити",
     "play": "Грати",
     "update": "Оновити",
-    "outcome": {
-      "queued": "У черзі",
-      "downloading": "Завантаження",
-      "completed": "Завершено",
-      "cancelled": "Скасовано",
-      "error": "Помилка"
-    },
     "installedCount": "Встановлено ({{count}})",
     "failed": "Помилки",
     "clearFailed": "Очистити помилки",
     "uninstall": "Видалити",
     "locationInternal": "Внутрішня",
-    "locationExternal": "Зовнішня"
+    "locationExternal": "Зовнішня",
+    "dismiss": "Сховати",
+    "installed": "Встановлено",
+    "pause": "Пауза",
+    "resume": "Продовжити",
+    "retry": "Повторити"
   },
   "navigation": {
     "loading": "Завантаження...",
@@ -1163,18 +1161,20 @@
     "customOption": "Вибрати іншу папку...",
     "customLabel": "Користувацька папка",
     "change": "Змінити...",
-    "gameSize": "Розмір встановлення"
+    "folderRejected": "Цю теку не можна використати",
+    "freeSpace": "Вільно {{size}} ГБ",
+    "gameSizeValue": "Розмір встановлення: {{size}}"
   },
   "restart": {
     "title": "Синхронізацію завершено!",
     "body": "Будь ласка, перезапустіть Steam для застосування ваших нових ігор та обкладинок",
     "confirm": "Перезапустити зараз",
-    "later": "Пізніше"
+    "later": "Пізніше",
+    "migrateTitle": "Дані перенесено"
   },
   "updater": {
     "checkButton": "Перевірити оновлення",
     "checkingButton": "Перевірка...",
-    "currentTitle": "Поточна",
     "downgradeButton": "Відкат до версії v{{version}}",
     "installedLabel": "встановлено",
     "installingButton": "Встановлення...",
@@ -1182,7 +1182,7 @@
     "manageButton": "Оновити",
     "manageButtonAvailable": "Оновити (доступна v{{version}})",
     "manageTitle": "Оновлення плагіна",
-    "modalTitle": "UNIFIDECK v{{version}}. Опис випуску",
+    "modalTitle": "Unifideck v{{version}}: Опис випуску",
     "noBackend": "Бекенд Decky недоступний.",
     "noReleaseNotes": "Опис змін відсутній.",
     "noticeBody": "Версію v{{version}} можна встановити в налаштуваннях Unifideck.",
@@ -1196,11 +1196,15 @@
     "stageRemove": "Видалення старої версії…",
     "stageStart": "Запуск…",
     "stageWorking": "Встановлення…",
-    "titleLoading": "Перевірка версії",
+    "titleLoading": "Перевірка версії…",
     "typeDowngrade": "Відкат до версії",
     "typeReinstall": "Перевстановлення версії",
     "typeUpdate": "Оновлення до версії",
-    "updateButton": "Оновити до v{{version}}"
+    "updateButton": "Оновити до v{{version}}",
+    "currentTitleBuild": "Поточна: v{{version}} ({{build}})",
+    "currentTitleVersion": "Поточна: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Версія невідома"
   },
   "achievementsModal": {
     "title": "Досягнення",
@@ -1217,11 +1221,10 @@
     "errorUnavailable": "Досягнення недоступні для цієї гри."
   },
   "collectionSettings": {
-    "title": "ЕЛЕМЕНТИ ІГОР",
-    "enabled": "Колекції увімкнено",
-    "disabled": "Колекції вимкнено",
     "groupDuplicates": "Групувати дублікати",
-    "tabMasterHint": "TabMaster приховує вкладки бібліотеки Unifideck. Увімкніть колекції, щоб створити в TabMaster вкладки для кожного магазину."
+    "tabMasterHint": "TabMaster приховує вкладки бібліотеки Unifideck. Увімкніть колекції, щоб створити в TabMaster вкладки для кожного магазину.",
+    "sectionTitle": "КОЛЕКЦІЇ",
+    "steamCollections": "Колекції Steam"
   },
   "storeOwnership": {
     "settingsTitle": "МАГАЗИН STEAM",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Середовище {{version}} (є оновлення)",
       "backendVersion": "Бекенд {{version}}",
       "runtimeDownloading": "Завантаження… {{percent}}%",
-      "runtimeInstalling": "Встановлення…"
+      "runtimeInstalling": "Встановлення…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Перш ніж увімкнути ігри Xbox PC",

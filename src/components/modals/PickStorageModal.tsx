@@ -9,13 +9,15 @@
  * re-opens the picker.
  */
 import { FC, useCallback, useState } from "react";
-import { ConfirmModal, Focusable, showModal } from "@decky/ui";
+import { ConfirmModal, DialogButton, showModal } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { StoragePathPicker } from "./StoragePathPicker";
 import type {
   StorageLocation,
   StorageLocationInfo,
 } from "../../types/downloads";
+import { formatDecimalSize } from "../../utils/format";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
 
 /* ---- Props ---- */
 
@@ -31,12 +33,36 @@ interface Props {
 
 /* ---- Helpers ---- */
 
-function formatSize(bytes: number): string {
-  const gb = bytes / 1e9;
-  return `${gb.toFixed(1)} GB`;
-}
-
 /* ---- Radio row for a storage location ---- */
+
+/** The radio dot: filled when selected. */
+const Radio: FC<{ selected: boolean }> = ({ selected }) => (
+  <div
+    aria-hidden
+    style={{
+      width: 16,
+      height: 16,
+      borderRadius: "50%",
+      border: `2px solid ${selected ? UI.text : UI.muted}`,
+      background: selected ? UI.text : "transparent",
+      flexShrink: 0,
+      marginTop: 2,
+    }}
+  />
+);
+
+/** A DialogButton, so the row gets Steam's own focus highlight (the bare
+ *  Focusable it used to be showed no focus at all) and answers a tap. */
+const rowStyle = {
+  display: "flex",
+  alignItems: "flex-start",
+  gap: 10,
+  padding: "10px 12px",
+  height: "auto",
+  width: "100%",
+  minWidth: 0,
+  textAlign: "left",
+} as const;
 
 const LocationRow: FC<{
   selected: boolean;
@@ -44,48 +70,32 @@ const LocationRow: FC<{
   label: string;
   path: string;
   freeGb: number;
-}> = ({ selected, onSelect, label, path, freeGb }) => (
-  <Focusable
-    onActivate={onSelect}
-    style={{
-      display: "flex",
-      alignItems: "flex-start",
-      gap: 10,
-      padding: "10px 12px",
-      cursor: "pointer",
-    }}
-  >
-    <div
-      style={{
-        width: 16,
-        height: 16,
-        borderRadius: "50%",
-        border: `2px solid ${selected ? "#dadedf" : "#8f98a0"}`,
-        background: selected ? "#dadedf" : "transparent",
-        flexShrink: 0,
-        marginTop: 2,
-      }}
-    />
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-      <div
-        style={{
-          fontSize: 11,
-          color: "#8f98a0",
-          wordBreak: "break-all",
-          marginTop: 2,
-        }}
-      >
-        {path}
-      </div>
-      {freeGb > 0 && (
-        <div style={{ fontSize: 11, color: "#8f98a0", marginTop: 1 }}>
-          {freeGb.toFixed(1)} GB free
+}> = ({ selected, onSelect, label, path, freeGb }) => {
+  const { t } = useTranslation();
+  return (
+    <DialogButton onClick={onSelect} aria-checked={selected} style={rowStyle}>
+      <Radio selected={selected} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+        <div
+          style={{
+            fontSize: TEXT_MIN,
+            color: UI.muted,
+            wordBreak: "break-all",
+            marginTop: 2,
+          }}
+        >
+          {path}
         </div>
-      )}
-    </div>
-  </Focusable>
-);
+        {freeGb > 0 && (
+          <div style={{ fontSize: TEXT_MIN, color: UI.muted, marginTop: 1 }}>
+            {t("pickStorage.freeSpace", { size: freeGb.toFixed(1) })}
+          </div>
+        )}
+      </div>
+    </DialogButton>
+  );
+};
 
 /* ---- Component ---- */
 
@@ -116,6 +126,7 @@ export const PickStorageModal: FC<Props> = ({
   const [customFreeGb, setCustomFreeGb] = useState<number>(0);
   const [pickExpanded, setPickExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const handleInstall = useCallback(async () => {
     setSaving(true);
@@ -130,7 +141,12 @@ export const PickStorageModal: FC<Props> = ({
           "[PickStorageModal] persisting custom path:",
           customPathPicked,
         );
-        await setCustomPath(customPathPicked);
+        // A folder the backend refused (not writable, gone) must not go on
+        // to an install that will fail later with a less useful message.
+        if (!(await setCustomPath(customPathPicked))) {
+          setSaveFailed(true);
+          return;
+        }
       }
       onConfirm(selectedId, customPathPicked ?? undefined);
     } finally {
@@ -139,6 +155,7 @@ export const PickStorageModal: FC<Props> = ({
   }, [selectedId, customPathPicked, setCustomPath, onConfirm]);
 
   const handleCustomPicked = (path: string, freeGb: number) => {
+    setSaveFailed(false);
     setCustomPathPicked(path);
     setCustomFreeGb(freeGb);
     setPickExpanded(false);
@@ -166,8 +183,10 @@ export const PickStorageModal: FC<Props> = ({
         <div style={{ marginBottom: 4 }}>
           <div style={{ fontWeight: 700, fontSize: 14 }}>{gameTitle}</div>
           {gameSizeBytes != null && gameSizeBytes > 0 && (
-            <div style={{ fontSize: 12, color: "#8f98a0", marginTop: 2 }}>
-              {t("pickStorage.gameSize")}: {formatSize(gameSizeBytes)}
+            <div style={{ fontSize: 12, color: UI.muted, marginTop: 2 }}>
+              {t("pickStorage.gameSizeValue", {
+                size: formatDecimalSize(gameSizeBytes),
+              })}
             </div>
           )}
         </div>
@@ -191,58 +210,56 @@ export const PickStorageModal: FC<Props> = ({
         })}
 
         {noExternal && (
-          <div style={{ fontSize: 12, color: "#8f98a0", padding: "0 12px" }}>
+          <div style={{ fontSize: 12, color: UI.muted, padding: "0 12px" }}>
             {t("storageSettings.noExternalDrives")}
           </div>
         )}
 
-        {/* Confirmed custom path (collapsed) — clicking reopens picker */}
+        {/* Confirmed custom path (collapsed). Selecting it keeps the pick;
+            "Change…" reopens the folder picker. (Selecting it used to clear
+            the pick and reopen the picker, so the D-pad passing over it
+            threw the user's choice away.) */}
         {customPathPicked && !pickExpanded && (
-          <LocationRow
-            selected={selectedId === "custom"}
-            onSelect={() => {
-              setSelectedId("custom");
-              setPickExpanded(true);
-              setCustomPathPicked(null);
-            }}
-            label={t("pickStorage.customLabel")}
-            path={customPathPicked}
-            freeGb={customFreeGb}
-          />
+          <>
+            <LocationRow
+              selected={selectedId === "custom"}
+              onSelect={() => setSelectedId("custom")}
+              label={t("pickStorage.customLabel")}
+              path={customPathPicked}
+              freeGb={customFreeGb}
+            />
+            <DialogButton
+              style={{ width: "auto", minWidth: 0, alignSelf: "flex-start" }}
+              onClick={() => {
+                setSelectedId("custom");
+                setPickExpanded(true);
+              }}
+            >
+              {t("pickStorage.change")}
+            </DialogButton>
+          </>
+        )}
+        {saveFailed && (
+          <div role="alert" style={{ fontSize: 13, color: UI.dangerText }}>
+            {t("pickStorage.folderRejected")}
+          </div>
         )}
 
         {/* Choose Another Location… (hidden when custom already confirmed) */}
         {!customPathPicked && (
-          <Focusable
-            onActivate={() => {
+          <DialogButton
+            onClick={() => {
               setSelectedId("custom");
               setPickExpanded(true);
             }}
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 10,
-              padding: "10px 12px",
-              cursor: "pointer",
-            }}
+            aria-checked={selectedId === "custom"}
+            style={rowStyle}
           >
-            <div
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: "50%",
-                border: `2px solid ${
-                  selectedId === "custom" ? "#dadedf" : "#8f98a0"
-                }`,
-                background: selectedId === "custom" ? "#dadedf" : "transparent",
-                flexShrink: 0,
-                marginTop: 2,
-              }}
-            />
+            <Radio selected={selectedId === "custom"} />
             <div style={{ fontSize: 13, fontWeight: 600 }}>
               {t("pickStorage.customOption")}
             </div>
-          </Focusable>
+          </DialogButton>
         )}
 
         {/* Inline file picker (expanded) */}

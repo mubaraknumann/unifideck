@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from unifideck.core import stale_installs
@@ -33,6 +34,7 @@ from .installed_game import build_installed_game
 from .models import MAX_FINISHED_HISTORY, DownloadItem, classify_download_error
 from .progress_apply import apply_progress
 from .queue_control import _QueueControlMixin
+from .space_reserve import SpaceReserver
 from .worker_helpers import (
     announce_install_ready,
     pick_new_install_proton,
@@ -477,6 +479,7 @@ class _WorkerMixin(_WarmupMixin, _QueueControlMixin):
         """
         key = f"{item.store}:{item.game_id}"
         self._running.pop(key, None)
+        self._disk_sampler().forget(key)
         running_tasks = getattr(self, "_running_tasks", None)
         if running_tasks is not None:
             running_tasks.pop(key, None)
@@ -526,6 +529,8 @@ class _WorkerMixin(_WarmupMixin, _QueueControlMixin):
         """The host's install-directory sampler, created on first use."""
         sampler: DiskProgressSampler | None = getattr(self, "_disk_progress", None)
         if sampler is None:
-            sampler = DiskProgressSampler()
+            queue_file = getattr(self, "_queue_file", "")
+            record = str(Path(queue_file).parent / "download_reservations.json")
+            sampler = DiskProgressSampler(reserver=SpaceReserver(record) if queue_file else None)
             self._disk_progress = sampler
         return sampler

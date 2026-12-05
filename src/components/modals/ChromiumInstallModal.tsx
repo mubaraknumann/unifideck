@@ -26,6 +26,9 @@ import { rpcRoutes } from "../../api/rpc-routes";
 import { unwrapRpcEnvelope } from "../../api/useRPC";
 import { useToast } from "../../hooks/useToast";
 import { toastText, headerText } from "../../services/toast-text";
+import type { TFunction } from "i18next";
+import { xboxPcErrorKey, xboxPcErrorText } from "../../lib/xbox-pc-errors";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   /** Optional callback after a successful install — typically
@@ -42,6 +45,17 @@ interface InstallEdgeResponse {
 /** Three-state install UI : idle (Install / Cancel), in-flight
  *  (Spinner), and result (toast + close). Buttons are disabled
  *  while a call is in flight so the user can't double-click. */
+/** A known backend code as its sentence; anything else as the generic
+ *  "install failed". Raw backend text is logged, never shown. */
+function installErrorText(
+  raw: string | null | undefined,
+  t: TFunction,
+): string {
+  return raw && xboxPcErrorKey(raw)
+    ? xboxPcErrorText(raw, t)
+    : t("microsoft.chromiumInstallFailed");
+}
+
 export const ChromiumInstallModal: FC<Props> = ({
   onInstalled,
   closeModal,
@@ -72,16 +86,16 @@ export const ChromiumInstallModal: FC<Props> = ({
           onInstalled?.();
         }, 1500);
       } else {
-        const msg = result?.error ?? t("microsoft.chromiumInstallFailed");
-        setError(msg);
+        console.error("[ChromiumInstallModal] install failed:", result?.error);
+        setError(installErrorText(result?.error, t));
         toast.error(
           headerText("toasts.header.edge"),
           toastText("toasts.edgeInstallFailed"),
         );
       }
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      setError(message);
+      console.error("[ChromiumInstallModal] install failed:", e);
+      setError(t("microsoft.chromiumInstallFailed"));
       toast.error(
         headerText("toasts.header.edge"),
         toastText("toasts.edgeInstallFailed"),
@@ -105,6 +119,9 @@ export const ChromiumInstallModal: FC<Props> = ({
       onOK={installed ? closeModal : handleInstall}
       onCancel={closeModal}
       bOKDisabled={installing}
+      // The download cannot be stopped once started, so Cancel would only
+      // hide it while it carried on; it is disabled until it ends.
+      bCancelDisabled={installing}
       bHideCloseIcon={installing}
     >
       <div style={{ padding: "8px 0" }}>
@@ -129,11 +146,15 @@ export const ChromiumInstallModal: FC<Props> = ({
           </div>
         )}
         {installed && (
-          <p style={{ fontSize: 14, color: "#4ade80" }}>
+          <p style={{ fontSize: 14, color: UI.green }}>
             {t("microsoft.chromiumInstalled")}
           </p>
         )}
-        {error && <p style={{ fontSize: 14, color: "#ef4444" }}>{error}</p>}
+        {error && (
+          <p role="alert" style={{ fontSize: 14, color: UI.dangerText }}>
+            {error}
+          </p>
+        )}
       </div>
     </ConfirmModal>
   );

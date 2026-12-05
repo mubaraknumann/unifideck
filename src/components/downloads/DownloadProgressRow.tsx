@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import type { DownloadItem } from "../../types/downloads";
 import { injectPlayFocusStyles } from "../play/play.css";
 import { describeDownload } from "./download-progress-text";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
 
 interface Props {
   download: DownloadItem;
@@ -57,10 +58,10 @@ export const DownloadProgressRow: FC<Props> = ({
     >
       <div
         style={{
-          fontSize: 11,
+          fontSize: TEXT_MIN,
           fontWeight: 600,
           textTransform: "uppercase",
-          color: "#8f98a0",
+          color: UI.muted,
           letterSpacing: "0.08em",
         }}
       >
@@ -68,9 +69,15 @@ export const DownloadProgressRow: FC<Props> = ({
       </div>
 
       <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        // No value while indeterminate: a fixed number would be a lie.
+        aria-valuenow={indeterminate ? undefined : Math.round(pct)}
         style={{
           height: 4,
-          background: "rgba(255, 255, 255, 0.1)",
+          background: UI.fillSoft,
           borderRadius: 2,
           overflow: "hidden",
           position: "relative",
@@ -83,7 +90,7 @@ export const DownloadProgressRow: FC<Props> = ({
             style={{
               height: "100%",
               width: `${pct}%`,
-              background: "#1a9fff",
+              background: UI.blue,
               transition: "width 0.3s ease",
               borderRadius: 2,
             }}
@@ -95,8 +102,8 @@ export const DownloadProgressRow: FC<Props> = ({
         style={{
           display: "flex",
           justifyContent: "space-between",
-          fontSize: 11,
-          color: "#8f98a0",
+          fontSize: TEXT_MIN,
+          color: UI.muted,
           fontWeight: 500,
           letterSpacing: "0.02em",
         }}

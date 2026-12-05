@@ -34,6 +34,7 @@ import {
   controllerBtnClass,
 } from "./PlayMeta";
 import { openControllerConfig, openGearMenu } from "./steamAppDialogs";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   appId: number;
@@ -63,7 +64,7 @@ export const PcReasonLine: FC<{ reason: PcUnsupportedReason }> = ({
     <span
       style={{
         fontSize: 12,
-        color: "#8f98a0",
+        color: UI.muted,
         paddingInlineStart: 16,
         paddingInlineEnd: 8,
         maxWidth: 320,

@@ -21,11 +21,14 @@ import { STORE_ROW_CSS } from "./storeConnections.css";
 import { AuthDispatcher } from "../../services/auth/AuthDispatcher";
 import { usePendingSignIn } from "../../stores/pending-signin-store";
 import type { StoreId } from "../../types/api";
+import { useAuth } from "../../contexts/AuthContext";
+import { StatusRow } from "../shared/StatusRow";
+import { UI, TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
 
 const SMALL_BUTTON = {
-  padding: "4px 10px",
-  fontSize: 10,
-  height: 28,
+  padding: "0 10px",
+  fontSize: TEXT_MIN,
+  height: TARGET_MIN_QAM,
   width: "fit-content",
   minWidth: "unset",
 } as const;
@@ -50,9 +53,17 @@ const PendingSignInRow: FC<{ storeId: StoreId }> = ({ storeId }) => {
         padding: "2px 0 4px 26px",
       }}
     >
-      <span style={{ fontSize: 11, color: "#b8bcbf" }}>
+      <span style={{ fontSize: TEXT_MIN, color: UI.subtle }}>
         {t("auth.microsoft.code")}{" "}
-        <bdi style={{ fontFamily: "monospace", color: "#fff" }}>
+        <bdi
+          style={{
+            fontFamily: "monospace",
+            fontSize: 15,
+            fontWeight: 600,
+            letterSpacing: "0.05em",
+            color: UI.white,
+          }}
+        >
           {pending.userCode}
         </bdi>
       </span>
@@ -94,8 +105,21 @@ const StoreRow: FC<{ storeId: StoreId; displayName: string }> = ({
   storeId,
   displayName,
 }) => {
+  const { t } = useTranslation();
+  const { loading: authLoading } = useAuth();
   const { status, busy, connect, disconnect } = useStoreAuth(storeId);
   const isConnected = status === "connected";
+  // Until the first status read lands, a signed-in store would show
+  // "Sign in", and pressing it would start a second sign-in.
+  const statusKnown = status !== undefined || !authLoading;
+  // Expired and error both mean "sign in again", so they share the Sign in
+  // button, but they must not look like a store that was never connected.
+  const problem =
+    status === "expired"
+      ? t("storeConnections.expired")
+      : status === "error"
+      ? t("storeConnections.signInProblem")
+      : null;
 
   return (
     <div>
@@ -112,7 +136,7 @@ const StoreRow: FC<{ storeId: StoreId; displayName: string }> = ({
           <StoreIcon
             store={storeId}
             size="18px"
-            color={isConnected ? "#4ade80" : "#fff"}
+            color={isConnected ? UI.green : UI.white}
           />
           <span style={{ fontSize: 14 }}>{displayName}</span>
         </div>
@@ -130,12 +154,23 @@ const StoreRow: FC<{ storeId: StoreId; displayName: string }> = ({
           <StoreAuthButton
             store={storeId}
             status={status ?? "disconnected"}
-            busy={busy}
+            busy={busy || !statusKnown}
             onConnect={() => void connect()}
             onDisconnect={() => void disconnect()}
           />
         </div>
       </div>
+      {problem && (
+        <div
+          style={{
+            fontSize: TEXT_MIN,
+            color: UI.amber,
+            padding: "2px 0 4px 26px",
+          }}
+        >
+          {problem}
+        </div>
+      )}
       <PendingSignInRow storeId={storeId} />
     </div>
   );
@@ -149,8 +184,22 @@ const LISTED_LAST: readonly StoreId[] = ["gamevault"];
 
 export const StoreConnections: FC = () => {
   const { t } = useTranslation();
-  const { stores, loading } = useStores();
-  if (loading) return null;
+  const { stores, loading, error, refetch } = useStores();
+  if (loading || (error && stores.length === 0)) {
+    return (
+      <PanelSection title={t("storeConnections.title")}>
+        {loading ? (
+          <StatusRow kind="loading" />
+        ) : (
+          <StatusRow
+            kind="error"
+            label={t("storeConnections.loadFailed")}
+            onRetry={() => void refetch()}
+          />
+        )}
+      </PanelSection>
+    );
+  }
   // Stable sort: the backend's order holds within each group.
   const ordered = [...stores].sort(
     (a, b) =>

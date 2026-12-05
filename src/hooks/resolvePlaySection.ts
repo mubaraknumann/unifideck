@@ -267,8 +267,9 @@ function isTerminal(item: DownloadItem): boolean {
   return TERMINAL_STATUSES.has(item.status);
 }
 
-/** The live queue row for `gameId`: downloading, setting up, or pending. */
-function queueRow(
+/** The live queue row for `gameId`: downloading, setting up, or pending.
+ *  Exported so every surface skips finished rows the same way. */
+export function queueRow(
   queue: DownloadQueueInfo | null | undefined,
   gameId: string,
 ): DownloadItem | null {

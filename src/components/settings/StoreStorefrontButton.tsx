@@ -18,6 +18,7 @@
 import { FC, useCallback, useState } from "react";
 import { DialogButton, showModal } from "@decky/ui";
 import { FiShoppingCart } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
 import { ChromiumInstallModal } from "../modals/ChromiumInstallModal";
 import {
   BROWSER_MISSING,
@@ -27,6 +28,7 @@ import { useToast } from "../../hooks/useToast";
 import { toastText, headerText } from "../../services/toast-text";
 import { STORE_VISUALS } from "../../types/store";
 import type { StoreId } from "../../types/api";
+import { TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
 
 /**
  * How long the button stays disabled after a press.
@@ -53,6 +55,7 @@ export const StoreStorefrontButton: FC<Props> = ({
 }) => {
   const toast = useToast();
   const [opening, setOpening] = useState(false);
+  const { t } = useTranslation();
   // Brand name, not a translatable word — interpolated into the
   // localized sentence, same source of truth as every other store label.
   const storeName = STORE_VISUALS[store]?.display_name ?? store;
@@ -99,18 +102,19 @@ export const StoreStorefrontButton: FC<Props> = ({
       disabled={busy || opening}
       className="unifideck-store-shop-button"
       onClick={() => void open()}
+      aria-label={t("storeConnections.openStore", { store: storeName })}
       style={{
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "4px 10px",
-        fontSize: 10,
-        height: 28,
+        padding: "0 10px",
+        fontSize: TEXT_MIN,
+        height: TARGET_MIN_QAM,
         width: "fit-content",
-        minWidth: "unset",
+        minWidth: TARGET_MIN_QAM,
       }}
     >
-      <FiShoppingCart size={12} />
+      <FiShoppingCart size={14} />
     </DialogButton>
   );
 };

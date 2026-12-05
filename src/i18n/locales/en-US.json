@@ -42,7 +42,6 @@
     "defaultUpdated": "Default storage updated",
     "isDefault": "Default",
     "setDefault": "Set Default",
-    "customPath": "Custom Path",
     "up": "↑ Up",
     "refresh": "Refresh",
     "useThisPath": "Use This Path"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Storage Location Updated",
     "toastUpdatedBody": "New games will be installed to {{location}}",
     "toastFailedTitle": "Failed to Update",
-    "toastFailedBody": "{{error}}",
     "unknown": "Unknown",
     "browseButton": "Browse...",
     "clearCustom": "Clear Custom Location",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "Location is not writable",
     "validationErrors.notFound": "Directory does not exist",
     "validationErrors.homeRoot": "Cannot use home directory root",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB free)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB free)",
+    "listFailed": "Couldn't open this folder",
+    "parentFolder": "Parent folder"
   },
   "downloadsTab": {
     "currentDownload": "CURRENT DOWNLOAD",
@@ -128,7 +128,9 @@
     "downloadingLabel": "Downloading...",
     "finalizingInstallation": "Finalizing installation...",
     "speedMbps": "{{speed}} MB/s",
-    "etaLabel": "ETA: {{eta}}"
+    "etaLabel": "ETA: {{eta}}",
+    "installedLoadFailed": "Couldn't load installed games",
+    "loadFailed": "Couldn't load downloads"
   },
   "cloudSave": {
     "title": "Cloud Save Conflict",
@@ -141,12 +143,7 @@
     "useCloud": "Use Cloud",
     "useLocal": "Use Local",
     "unknownDate": "Unknown",
-    "toastUsingCloudTitle": "Using Cloud Saves",
-    "toastUsingCloudBody": "Downloading cloud saves for {{game}}",
-    "toastUsingLocalTitle": "Using Local Saves",
-    "toastUsingLocalBody": "Uploading local saves for {{game}}",
-    "toastErrorTitle": "Error",
-    "toastErrorBody": "Failed to resolve conflict"
+    "decideLater": "Decide later"
   },
   "storeConnections": {
     "title": "STORE CONNECTIONS",
@@ -160,7 +157,14 @@
     "authenticate": "Sign in",
     "error": "Error - Check logs",
     "storefrontOpening": "Opening the {{store}} store...",
-    "storefrontFailed": "Could not open the {{store}} store"
+    "storefrontFailed": "Could not open the {{store}} store",
+    "expired": "Sign-in expired",
+    "loadFailed": "Couldn't load stores",
+    "openStore": "Open the {{store}} store",
+    "signInProblem": "Couldn't check sign-in",
+    "signOut": "Sign out",
+    "signOutBody": "You'll need to sign in again to use its games.",
+    "signOutTitle": "Sign out of {{store}}?"
   },
   "librarySync": {
     "title": "LIBRARY SYNC",
@@ -178,18 +182,19 @@
     "rawgMetadataDownloaded": "RAWG metadata: {{synced}} / {{total}}",
     "compatChecked": "Compatibility data: {{synced}} / {{total}}",
     "cancelling": "Cancelling…",
-    "error": "Error"
+    "cooldown": "Sync again in {{secs}}s",
+    "storesFailed": "Didn't sync: {{stores}}"
   },
   "cleanup": {
     "title": "Cleanup",
-    "deleteAll": "Delete all UNIFIDECK Libraries and Cache",
     "modalTitle": "Delete all Unifideck data?",
     "modalDescription": "This will remove every Unifideck shortcut, Steam artwork, saved store login, and cached data. Installed games stay on disk and can be re-synced. Enable destructive mode below to also delete the installed game files.",
     "deleteFilesLabel": "Also delete installed game files (Destructive)",
     "deleteFilesDescription": "Removes the on-disk install directory for every Unifideck game under a safe root.",
     "confirmDelete": "Yes, Delete Everything",
     "cancel": "Cancel",
-    "deleting": "Deleting..."
+    "deleting": "Deleting...",
+    "removeAll": "Remove all Unifideck data"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection (QAM Settings tab, rendered directly below CleanupSection) + CaptureLogsConfirmModal. One button calls the capture_logs RPC, which zips every log, state file and diagnostic report into the user's Downloads folder so it can be attached to a bug report. The returned path is kept on screen after the toast expires, rendered dir=ltr with word-break so a long POSIX path stays readable in a ~300px row. partialNote is genuinely pluralised via {{count}}, so both forms must exist; bundleInfo uses {{files}} instead to stay out of i18next's plural machinery.",
@@ -272,7 +277,9 @@
       "networkBody": "No internet",
       "noXboxProfile": "No Xbox profile",
       "regionUnavailable": "Region blocked",
-      "signingIn": "Signing in…"
+      "signingIn": "Signing in…",
+      "signOutFailed": "Sign-out failed",
+      "signedOut": "Signed out"
     },
     "backendUnavailableMessage": "Not responding",
     "cancelFailed": "Couldn't cancel",
@@ -565,7 +572,11 @@
       "xodusFailed": "Check failed",
       "xodusNotReady": "Xodus not ready"
     },
-    "xboxPcSignedInBody": "Signed in"
+    "xboxPcSignedInBody": "Signed in",
+    "actionFailed": "Action failed",
+    "clearFailed": "Couldn't clear",
+    "migrateFailed": "Migration failed",
+    "syncIncomplete": "Sync incomplete"
   },
   "uninstallModal": {
     "title": "Confirm Uninstallation",
@@ -726,17 +737,6 @@
     "itch": "itch.io",
     "ea": "EA"
   },
-  "unifiedLibrary": {
-    "error": "Unifideck Error",
-    "errorLoadingView": "Failed to load unified library view",
-    "checkConsole": "Check browser console for details",
-    "errorLoadingGames": "Error loading games",
-    "tryReloading": "Try reloading the plugin or checking the console for details",
-    "storeLabel": "Store:",
-    "allStores": "All Stores",
-    "searchPlaceholder": "Search games...",
-    "library": "Library"
-  },
   "gameInfoPanel": {
     "loading": "Loading game information...",
     "noMetadata": "No metadata available for this game.",
@@ -784,7 +784,8 @@
       "unknown": "UNKNOWN"
     },
     "failedToLoadMetadata": "Failed to load metadata",
-    "lastSession": "Last session: unlocked {{names}}"
+    "lastSession": "Last session: unlocked {{names}}",
+    "collectionsHeader": "Found in these collections"
   },
   "achievementsModal": {
     "title": "Achievements",
@@ -802,15 +803,13 @@
   },
   "gameDetailsSettings": {
     "title": "GAME DETAILS VIEW",
-    "simple": "Simple",
-    "detailed": "Detailed"
+    "simpleLabel": "Simple game details"
   },
   "collectionSettings": {
-    "title": "GAME SHORTCUTS",
-    "enabled": "Collections enabled",
-    "disabled": "Collections disabled",
     "groupDuplicates": "Group duplicates",
-    "tabMasterHint": "TabMaster hides Unifideck's library tabs. Turn on collections to build store tabs in TabMaster."
+    "tabMasterHint": "TabMaster hides Unifideck's library tabs. Turn on collections to build store tabs in TabMaster.",
+    "sectionTitle": "COLLECTIONS",
+    "steamCollections": "Steam Collections"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM STORE",
@@ -854,10 +853,7 @@
     "freshStart": "Fresh Start",
     "freshStartDescription": "Clear store logins to connect different Epic/GOG/Amazon/Ubisoft accounts",
     "skip": "Skip",
-    "toastMigrateTitle": "Migration Complete",
-    "toastMigrateBody": "Migrated {{shortcuts}} shortcuts and {{artwork}} artwork files",
-    "toastClearTitle": "Auth Tokens Cleared",
-    "toastClearBody": "Store logins have been cleared. You can now sign in with different accounts."
+    "freshStartConfirmTitle": "Sign out of every store?"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect Sign In",
@@ -899,7 +895,8 @@
     "close": "Close",
     "working": "Working…",
     "loading": "Loading…",
-    "free": "free"
+    "free": "free",
+    "retry": "Retry"
   },
   "info": {
     "expandDetails": "Show details",
@@ -964,7 +961,7 @@
     "playInBrowser": "Play in Browser",
     "cloudSave": {
       "label": "Cloud saves",
-      "menuTitle": "Cloud saves. {{game}}",
+      "menuTitle": "Cloud saves: {{game}}",
       "close": "Close",
       "download": "Download cloud save",
       "upload": "Upload local save",
@@ -986,11 +983,12 @@
       "statusInSync": "Cloud saves up to date",
       "statusWaitingUpload": "Waiting to upload",
       "statusWaitingLaunch": "Waiting for launch",
-      "checkConnection": "Check Connection"
+      "checkConnection": "Check Connection",
+      "unknownDetails": "Details unknown"
     },
     "exe": {
       "menuItem": "Change executable…",
-      "title": "Change executable. {{game}}",
+      "title": "Change executable: {{game}}",
       "subtitle": "Pick which file this game launches (e.g. skip a launcher and run the game directly). The working directory and cloud saves are unaffected.",
       "defaultTag": "(default)",
       "browse": "Browse…",
@@ -998,7 +996,9 @@
       "unavailable": "Couldn't read this game's folder.",
       "changed": "Executable changed",
       "reset": "Reset to default executable"
-    }
+    },
+    "playFrom": "Play from",
+    "thisDevice": "This device"
   },
   "playMeta": {
     "spaceRequired": "Space required",
@@ -1018,24 +1018,21 @@
     "empty": "No downloads or installed games yet. Install games from your library to see them here.",
     "current": "Now downloading",
     "queued": "Queued",
-    "finished": "Recently finished",
     "cancel": "Cancel",
     "removeFromQueue": "Remove",
     "play": "Play",
     "update": "Update",
-    "outcome": {
-      "queued": "Queued",
-      "downloading": "Downloading",
-      "completed": "Complete",
-      "cancelled": "Cancelled",
-      "error": "Failed"
-    },
     "installedCount": "Installed ({{count}})",
     "failed": "Failed",
     "clearFailed": "Clear failed",
     "uninstall": "Uninstall",
     "locationInternal": "Internal",
-    "locationExternal": "External"
+    "locationExternal": "External",
+    "dismiss": "Dismiss",
+    "installed": "Installed",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Retry"
   },
   "navigation": {
     "loading": "Loading...",
@@ -1203,18 +1200,20 @@
     "customOption": "Choose Another Location...",
     "customLabel": "Custom Location",
     "change": "Change...",
-    "gameSize": "Install Size"
+    "folderRejected": "Can't use this folder",
+    "freeSpace": "{{size}} GB free",
+    "gameSizeValue": "Install size: {{size}}"
   },
   "restart": {
     "title": "Sync Complete!",
     "body": "Please Restart Steam to apply your new games and artwork",
     "confirm": "Restart Now",
-    "later": "Later"
+    "later": "Later",
+    "migrateTitle": "Data migrated"
   },
   "updater": {
     "checkButton": "Check for Updates",
     "checkingButton": "Checking...",
-    "currentTitle": "Current",
     "downgradeButton": "Downgrade to v{{version}}",
     "installedLabel": "installed",
     "installingButton": "Installing...",
@@ -1222,7 +1221,7 @@
     "manageButton": "Update",
     "manageButtonAvailable": "Update (v{{version}} available)",
     "manageTitle": "Plugin Update",
-    "modalTitle": "UNIFIDECK v{{version}}. Release Notes",
+    "modalTitle": "Unifideck v{{version}}: Release Notes",
     "noBackend": "Decky backend is unavailable.",
     "noReleaseNotes": "No release notes available.",
     "noticeBody": "v{{version}} is ready to install from the Unifideck settings panel.",
@@ -1236,11 +1235,15 @@
     "stageRemove": "Removing old version…",
     "stageStart": "Starting…",
     "stageWorking": "Installing…",
-    "titleLoading": "Checking version",
+    "titleLoading": "Checking version…",
     "typeDowngrade": "Downgrading to",
     "typeReinstall": "Reinstalling",
     "typeUpdate": "Updating to",
-    "updateButton": "Update to v{{version}}"
+    "updateButton": "Update to v{{version}}",
+    "currentTitleBuild": "Current: v{{version}} ({{build}})",
+    "currentTitleVersion": "Current: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Version unknown"
   },
   "gamevault": {
     "connectTitle": "Connect to GameVault",
@@ -1332,7 +1335,8 @@
       "runtimeUpdateAvailable": "Runtime {{version}} (update ready)",
       "backendVersion": "Backend {{version}}",
       "runtimeDownloading": "Downloading… {{percent}}%",
-      "runtimeInstalling": "Installing…"
+      "runtimeInstalling": "Installing…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Before you turn on Xbox PC games",

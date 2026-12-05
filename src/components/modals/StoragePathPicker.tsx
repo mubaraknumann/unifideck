@@ -15,7 +15,6 @@ import {
   DialogButton,
   Dropdown,
   DropdownOption,
-  Field,
   Focusable,
   Spinner,
   TextField,
@@ -24,6 +23,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useRPC } from "../../api/useRPC";
 import { rpcRoutes } from "../../api/rpc-routes";
+import { UI } from "../../lib/ui-colors";
 
 /** Props. */
 interface Props {
@@ -253,6 +253,7 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
         <DialogButton
           onClick={goUp}
           disabled={path === "/"}
+          aria-label={t("storageSettings.parentFolder")}
           style={{
             minWidth: 48,
             width: 48,
@@ -275,7 +276,7 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
       {!devicesLoading &&
         devices.length > 0 &&
         !devices.some((d) => d.id !== "internal") && (
-          <div style={{ fontSize: 12, color: "#8f98a0" }}>
+          <div style={{ fontSize: 12, color: UI.muted }}>
             {t("storageSettings.noExternalDrives")}
           </div>
         )}
@@ -284,7 +285,7 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
       <div
         style={{
           fontSize: 12,
-          color: "#b0b0b0",
+          color: UI.subtle,
           wordBreak: "break-all",
           padding: "4px 0",
         }}
@@ -333,21 +334,25 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
         }}
       >
         {loading && dirs.length === 0 && (
-          <div style={{ color: "#666", fontSize: 12, padding: 8 }}>
+          <div style={{ color: UI.muted, fontSize: 12, padding: 8 }}>
             {t("common.loading")}
           </div>
         )}
         {!loading && dirs.length === 0 && !unsupported && (
-          <div style={{ color: "#666", fontSize: 12, padding: 8 }}>
+          <div style={{ color: UI.muted, fontSize: 12, padding: 8 }}>
             {t("storageSettings.emptyDirectory")}
           </div>
         )}
+        {/* The folder could not be listed: say so. (This used to show a
+            "Custom path" field, which read like a setting, not an error.)
+            The folder can still be selected below. */}
         {unsupported && (
-          <Field
-            label={t("storage.customPath")}
-            description={path}
-            childrenContainerWidth="fixed"
-          />
+          <div
+            role="status"
+            style={{ color: UI.amber, fontSize: 13, padding: 8 }}
+          >
+            {t("storageSettings.listFailed")}
+          </div>
         )}
         {dirs.map((d) => (
           <DialogButton
@@ -381,12 +386,15 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
           <DialogButton
             onClick={handleCreateFolder}
             disabled={!newFolderName.trim()}
+            // Sized by the label (min 48px), not a fixed 48px: the German,
+            // French and Russian words are wider and were clipped.
             style={{
               minWidth: 48,
-              width: 48,
+              width: "auto",
               height: 40,
-              padding: 0,
-              fontSize: 12,
+              padding: "0 12px",
+              fontSize: 13,
+              flex: "0 0 auto",
             }}
           >
             {t("storageSettings.newFolderCreate")}
@@ -396,12 +404,15 @@ export const StoragePathPicker: FC<Props> = ({ startPath, onConfirm }) => {
               setCreatingFolder(false);
               setNewFolderName("");
             }}
+            // Sized by the label (min 48px), not a fixed 48px: the German,
+            // French and Russian words are wider and were clipped.
             style={{
               minWidth: 48,
-              width: 48,
+              width: "auto",
               height: 40,
-              padding: 0,
-              fontSize: 12,
+              padding: "0 12px",
+              fontSize: 13,
+              flex: "0 0 auto",
             }}
           >
             {t("common.cancel")}

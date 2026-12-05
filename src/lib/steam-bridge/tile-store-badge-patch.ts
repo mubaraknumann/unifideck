@@ -26,6 +26,9 @@
  *    `opacity:0` + a `:hover` rule). We pass that class (with
  *    `DeckCompat`) to `C.$o`, exactly as native does, so we inherit both.
  *
+ * DOWNLOADS PAGE: Steam's Downloads rows reuse this tile, one row per
+ * download, so there the badge shows only the row's own store.
+ *
  * GROUPED TILES: with "Group duplicates" on, a tile stands for every copy
  * of its game, so the badge shows every store's logo (up to
  * {@link MAX_BADGE_LOGOS}, then "+N"). That includes a native Steam tile
@@ -57,6 +60,7 @@ import {
   viteModules,
 } from "./steam-modules";
 import { reportSurface } from "./steam-modules/health";
+import { gamepadMainWindow } from "./kit";
 import { StoreIcon } from "../../components/shared/StoreIcon";
 import { getGroupSiblings, getStoreForApp } from "../library-filters";
 import { isGroupDuplicatesEnabled } from "../group-duplicates-setting";
@@ -65,6 +69,8 @@ import { getFacet } from "../library-facets";
 import { activeCompatTrack } from "../device-type";
 import { overviewCompatCategory } from "./compat-packed";
 import type { StoreId } from "../../types/api";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
+import { STORE_VISUALS } from "../../types/store";
 
 /** Minimal shape of a Steam library-tile overview we read. */
 interface TileOverview {
@@ -271,33 +277,54 @@ function resolveBadgeRefs(): boolean {
  * compat it renders the store logo alone in a matching container. Any
  * failure returns `null` (no badge) so the tile/grid can't break.
  */
-const MAX_BADGE_LOGOS = 3;
+/** Two logos fit the badge box (sized by Steam for one icon) on small
+ *  portrait tiles; three crowded or clipped it. */
+const MAX_BADGE_LOGOS = 2;
 /** DOM marker on our badge (the stores it shows), for e2e checks. */
 const BADGE_ATTR = "data-unifideck-badge";
 
 /** One logo, or a row of them with "+N" past {@link MAX_BADGE_LOGOS}. */
 function storeLogos(stores: StoreId[]): ReactElement {
+  // The logos are the only thing that names the stores, so the group
+  // carries their names for screen readers.
+  const label = stores
+    .map((s) => STORE_VISUALS[s]?.display_name ?? s)
+    .join(", ");
   if (stores.length === 1) {
-    return createElement(StoreIcon, {
-      store: stores[0],
-      size: 16,
-      color: "#fff",
-    });
+    return createElement(
+      "span",
+      { "aria-label": label, role: "img", style: { display: "inline-flex" } },
+      createElement(StoreIcon, { store: stores[0], size: 16, color: UI.white }),
+    );
   }
   const shown = stores.slice(0, MAX_BADGE_LOGOS);
   const extra = stores.length - shown.length;
   return createElement(
     "span",
-    { style: { display: "inline-flex", alignItems: "center", gap: 4 } },
+    {
+      "aria-label": label,
+      role: "img",
+      style: { display: "inline-flex", alignItems: "center", gap: 4 },
+    },
     ...shown.map((store) =>
-      createElement(StoreIcon, { key: store, store, size: 16, color: "#fff" }),
+      createElement(StoreIcon, {
+        key: store,
+        store,
+        size: 16,
+        color: UI.white,
+      }),
     ),
     extra > 0
       ? createElement(
           "span",
           {
             key: "more",
-            style: { fontSize: 11, fontWeight: 600, color: "#fff" },
+            style: {
+              fontSize: TEXT_MIN,
+              fontWeight: 700,
+              color: UI.white,
+              textShadow: "0 0 2px rgba(0, 0, 0, 0.9)",
+            },
           },
           `+${extra}`,
         )
@@ -337,13 +364,47 @@ const StoreBadge: FC<{ category: number; stores: StoreId[] }> = ({
   }
 };
 
+/** Big Picture's current route is Steam's Downloads page. Read at render
+ *  time from the main window's history; false outside Big Picture. */
+function onDownloadsPage(): boolean {
+  try {
+    const history = (
+      gamepadMainWindow() as {
+        m_history?: { location?: { pathname?: string } };
+      } | null
+    )?.m_history;
+    return (history?.location?.pathname ?? "").startsWith(DOWNLOADS_ROUTE);
+  } catch {
+    return false;
+  }
+}
+
+const DOWNLOADS_ROUTE = "/library/downloads";
+
+/**
+ * On the Downloads page the badge also shows when the row has gamepad focus.
+ * Steam reveals it on `:hover` or when the capsule itself has `gpfocus`;
+ * a Downloads row puts focus on the row around the capsule, so with the
+ * D-pad the badge never appeared (read off the live client 2026-12-05).
+ * Keyed on our own attribute, so it never touches Steam's own badges.
+ * Only `.gpfocus`, not `gpfocuswithin`: the list holds that, and would
+ * show every row's badge at once.
+ */
+const DOWNLOADS_FOCUS_CSS = `.gpfocus [${BADGE_ATTR}]{opacity:1 !important}`;
+const DOWNLOADS_CSS_KEY = "unifideck-downloads-badge-css";
+
 /** Stores to badge on a tile: every store holding the game when grouping
  *  is on and it has 2+, else the tile's own store (`ownStore`, `null` for
  *  a native Steam tile, which then keeps Steam's own badge). */
 function badgeStores(
   appId: number,
   ownStore: StoreId | null,
+  downloadsRow: boolean,
 ): StoreId[] | null {
+  // Steam's Downloads page renders the same tile, one row per download.
+  // Each row is one store's copy, so it shows that store alone: with the
+  // group badge, two downloads of one game from two stores looked the same.
+  if (downloadsRow) return ownStore ? [ownStore] : null;
   if (isGroupDuplicatesEnabled()) {
     const stores = [
       ...new Set(getGroupSiblings(appId).map((s) => s.store as StoreId)),
@@ -421,7 +482,8 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
     ownStore = store as StoreId;
   }
   // A native tile is only decorated when it stands for copies elsewhere.
-  const stores = badgeStores(app.appid, ownStore);
+  const downloadsRow = onDownloadsPage();
+  const stores = badgeStores(app.appid, ownStore, downloadsRow);
   if (!stores) return orig.apply(this, args);
 
   let ret: ReactElement;
@@ -447,6 +509,28 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
         category,
         stores,
       });
+      if (downloadsRow) {
+        // Rendered in the row, so it lands in the Big Picture document
+        // the row lives in. One small rule per visible row.
+        const css = createElement(
+          "style",
+          { key: DOWNLOADS_CSS_KEY },
+          DOWNLOADS_FOCUS_CSS,
+        );
+        const current = row.props.children;
+        const list = Array.isArray(current)
+          ? current
+          : current != null
+          ? [current]
+          : [];
+        if (
+          !list.some(
+            (c) => (c as { key?: unknown } | null)?.key === DOWNLOADS_CSS_KEY,
+          )
+        ) {
+          row.props.children = [...list, css];
+        }
+      }
       const kids = row.props.children;
       if (!isShortcut && Array.isArray(kids)) {
         // Native tile: swap Steam's own Deck badge for ours, in place.

@@ -40,7 +40,11 @@ export const NativeDownloadBar: FC<{ appId: number }> = ({ appId }) => {
     <div className={c.OnlyDownloadBar}>
       <div
         role="progressbar"
-        aria-valuenow={d.pct}
+        aria-label={d.label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        // No value while indeterminate (extracting, verifying, ...).
+        aria-valuenow={d.indeterminate ? undefined : Math.round(d.pct)}
         className={cx(
           c.DetailsProgressContainer,
           c.DownloadProgressBar,
