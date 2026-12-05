@@ -8,7 +8,8 @@
  * instead. Renders inside the caller's PanelSection.
  */
 import { FC } from "react";
-import { ButtonItem, Field, PanelSectionRow, Spinner } from "@decky/ui";
+import { ButtonItem, Field, Spinner } from "@decky/ui";
+import { PanelSectionRow } from "./QamSection";
 import { useTranslation } from "react-i18next";
 
 interface LoadingProps {

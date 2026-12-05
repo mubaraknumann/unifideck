@@ -2,6 +2,7 @@
 // One runtime class table per Steam UI changelist (window.CLSTAMP).
 
 import t11272995 from "./11272995.json";
+import t11299077 from "./11299077.json";
 
 export interface RuntimeClassTable {
   changelist: string;
@@ -11,4 +12,5 @@ export interface RuntimeClassTable {
 
 export const CLASS_TABLES: Record<number, RuntimeClassTable> = {
   11272995: t11272995 as RuntimeClassTable,
+  11299077: t11299077 as RuntimeClassTable,
 };

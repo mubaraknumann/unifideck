@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 _ACTION_BY_POLICY = {
     "include": "included",
     "tail": "included_tailed",
+    "head_tail": "included_head_and_tail",
     "presence_only": "presence_only",
     "bulk": "excluded_bulk",
     "static": "excluded_static",

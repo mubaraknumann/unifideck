@@ -23,12 +23,8 @@
  * the backend cache, so the hint is current for free.
  */
 import { FC, useMemo } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useRPCQuery } from "../../api/useRPC";
 import { rpcRoutes } from "../../api/rpc-routes";

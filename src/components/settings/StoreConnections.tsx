@@ -9,7 +9,8 @@
  * plane is unchanged.
  */
 import { FC } from "react";
-import { DialogButton, PanelSection, Focusable } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
+import { PanelSection } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useStores } from "../../contexts/StoreContext";
 import { useStoreAuth } from "../../hooks/useStoreAuth";

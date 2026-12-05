@@ -15,13 +15,8 @@
  * versions, or the download progress.
  */
 import { FC, useEffect, useState } from "react";
-import {
-  ButtonItem,
-  Field,
-  PanelSection,
-  PanelSectionRow,
-  ToggleField,
-} from "@decky/ui";
+import { ButtonItem, Field, ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useXboxPcStatus } from "../../hooks/useXboxPcStatus";

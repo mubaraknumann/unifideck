@@ -65,3 +65,15 @@ export const gamepadTabbedPageClasses = named([
   "TabRowTabs",
   "TabCount",
 ]);
+
+/**
+ * Steam's Quick Access panel sections: `PanelSection` (16px side padding,
+ * bottom margin), `PanelSectionTitle`, `PanelSectionRow`. Read from our own
+ * class table, so QAM layout does not depend on which Steam component the
+ * running Decky maps its `PanelSection` to.
+ */
+export const quickAccessControlsClasses = named([
+  "PanelSection",
+  "PanelSectionTitle",
+  "PanelSectionRow",
+]);

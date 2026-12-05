@@ -17,14 +17,8 @@
  * to go find the file.
  */
 import { FC, useRef, useState } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  Field,
-  Spinner,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, Field, Spinner, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useRPC } from "../../api/useRPC";
 import { rpcRoutes } from "../../api/rpc-routes";

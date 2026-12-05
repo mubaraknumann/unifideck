@@ -16,3 +16,4 @@ export { StoreIcon } from "./StoreIcon";
 export { SteamControllerIcon, SteamGearIcon } from "./SteamIcons";
 export { GameVaultIcon } from "./GameVaultIcon";
 export { StatusRow } from "./StatusRow";
+export { PanelSection, PanelSectionRow } from "./QamSection";

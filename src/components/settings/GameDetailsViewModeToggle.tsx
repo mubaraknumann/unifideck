@@ -4,7 +4,8 @@
  * `useViewMode` so every consumer (GameInfoPanel, etc.) stays in sync.
  */
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+import { ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useViewMode } from "../../hooks/useViewMode";
 

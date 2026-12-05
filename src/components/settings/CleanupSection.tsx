@@ -9,12 +9,8 @@
  * accurate counts via a toast.
  */
 import { FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useRPCMutation } from "../../api/useRPC";
 import { rpcRoutes } from "../../api/rpc-routes";

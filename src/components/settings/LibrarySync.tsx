@@ -12,12 +12,8 @@
  * loop inside the provider feeds ``sync.progress``.
  */
 import { FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { FaSync } from "react-icons/fa";
 import { useSync } from "../../contexts/SyncContext";

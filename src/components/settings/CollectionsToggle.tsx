@@ -20,7 +20,8 @@
  *    effect without a restart.
  */
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+import { ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useCollectionsEnabled } from "../../hooks/useCollectionsEnabled";
 import { useGroupDuplicatesEnabled } from "../../hooks/useGroupDuplicatesEnabled";

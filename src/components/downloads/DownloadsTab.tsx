@@ -30,12 +30,8 @@
  * outright so nothing can subscribe to it again.
  */
 import { FC, useCallback, useEffect, useMemo, useRef } from "react";
-import {
-  ButtonItem,
-  Focusable,
-  PanelSection,
-  PanelSectionRow,
-} from "@decky/ui";
+import { ButtonItem, Focusable } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useDownloads } from "../../contexts/DownloadContext";
 import { useRPCQuery, useRPCMutation } from "../../api/useRPC";
