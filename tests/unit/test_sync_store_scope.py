@@ -1,8 +1,8 @@
-"""Per-store sync: scoped runs, artwork-only runs, and per-store progress.
+"""Per-store sync: scoped runs, images-only runs, and per-store progress.
 
-The Quick Access store rows sync one store at a time ("Sync games" and
-"Sync images" per row) and show each store's own status. Three things
-are pinned here:
+The Quick Access store rows sync one store at a time ("Sync games",
+"Sync images", "Replace all images") and show each store's own status.
+Four things are pinned here:
 
 1. **A scoped run must not cost the other stores anything.** It fetches
    only the stores it names, but ``SYNC_COMPLETE`` still carries the
@@ -10,9 +10,14 @@ are pinned here:
    it is handed — and ``stores_synced`` names only the fetched stores, so
    the stale sweep can never reach the others. Getting either half wrong
    deletes a library the user did not touch.
-2. **An artwork-only run fetches nothing and sweeps nothing.**
+2. **An images-only run fetches nothing and sweeps nothing.**
 3. **A partial run is never recorded as a full completed chain**, or the
    next whole-library sync would skip work it never did.
+4. **The queue** (``core/sync_worker_mixin.py``): a request returns at
+   once, a queued run waits for the previous run's whole chain, a run
+   that raises does not strand the queue, and cancel drops everything.
+
+The plan merge rules themselves are pinned in ``test_sync_queue.py``.
 """
 from __future__ import annotations
 
@@ -23,14 +28,14 @@ import pytest
 
 from unifideck.core import sync_service as ss
 from unifideck.core.sync_progress import SyncProgress
+from unifideck.core.sync_queue import SyncPlan, sync_plan
 from unifideck.core.sync_scope import (
-    RunScope,
     merge_scoped_libraries,
     normalize_stores,
     scope_of,
     scoped_games,
 )
-from unifideck.core.types import Events, Game, SyncRequest
+from unifideck.core.types import Events, Game
 from unifideck.event_bus import EventBus
 
 
@@ -61,14 +66,16 @@ def test_normalize_stores_keeps_an_empty_list_empty():
 def test_scope_of_defaults_to_every_store():
     assert scope_of(None) is None
     assert scope_of({}) is None
-    assert scope_of({"scope_stores": None}) is None
-    assert scope_of({"scope_stores": "epic"}) is None
-    assert scope_of({"scope_stores": ["epic"]}) == frozenset({"epic"})
+    assert scope_of({"fetched_stores": None}) is None
+    assert scope_of({"fetched_stores": "epic"}) is None
+    assert scope_of({"fetched_stores": ["epic"]}) == frozenset({"epic"})
+    assert scope_of({"artwork_stores": ["gog"]}, "artwork_stores") == frozenset({"gog"})
 
 
 def test_scoped_games_filters_to_the_payload_scope():
     games = _games("epic", 2) + _games("gog", 3)
-    assert scoped_games(games, {"scope_stores": ["gog"]}) == games[2:]
+    assert scoped_games(games, {"fetched_stores": ["gog"]}) == games[2:]
+    assert scoped_games(games, {"artwork_stores": ["epic"]}, "artwork_stores") == games[:2]
     assert scoped_games(games, {}) is games
 
 
@@ -80,49 +87,6 @@ def test_merge_keeps_unfetched_stores_and_order():
     assert merged["epic"] is cached["epic"]
     assert merged["gog"] is fetched["gog"]
     assert cached["gog"] != fetched["gog"]  # inputs untouched
-
-
-def test_run_scope_partiality():
-    assert not RunScope().is_partial
-    assert RunScope(stores=frozenset({"epic"})).is_partial
-    assert RunScope(artwork_only=True).is_partial
-
-
-# ── request merging ─────────────────────────────────────
-
-
-def test_merge_unions_store_sets():
-    a = SyncRequest(stores=frozenset({"epic"}))
-    b = SyncRequest(stores=frozenset({"gog"}))
-    assert a.merge(b).stores == frozenset({"epic", "gog"})
-
-
-def test_merge_every_store_absorbs_a_scope():
-    a = SyncRequest(stores=frozenset({"epic"}))
-    assert a.merge(SyncRequest()).stores is None
-    assert SyncRequest().merge(a).stores is None
-
-
-@pytest.mark.parametrize(
-    ("left", "right", "expected"),
-    [
-        ("artwork", "artwork", "artwork"),
-        ("artwork", "sync", "sync"),
-        ("sync", "artwork", "sync"),
-        ("artwork", "force", "force"),
-        ("sync", "force", "force"),
-    ],
-)
-def test_merge_kind_precedence(left, right, expected):
-    assert SyncRequest(kind=left).merge(SyncRequest(kind=right)).kind == expected
-
-
-def test_artwork_merged_into_sync_keeps_the_resync():
-    art = SyncRequest(kind="artwork", resync_artwork=True, stores=frozenset({"epic"}))
-    merged = art.merge(SyncRequest(kind="sync", stores=frozenset({"gog"})))
-    assert merged.kind == "sync"
-    assert merged.resync_artwork is True
-    assert merged.stores == frozenset({"epic", "gog"})
 
 
 # ── per-store progress rows ─────────────────────────────
@@ -154,10 +118,17 @@ def test_failed_fetch_stays_failed_through_completion():
     assert p.stores["gog"]["state"] == "done"
 
 
-def test_artwork_only_rows_start_waiting():
+def test_images_only_rows_start_waiting():
     p = SyncProgress()
     p.begin_stores(["epic"], fetching=False)
     assert p.stores["epic"]["state"] == "waiting"
+
+
+def test_rows_queue_only_the_stores_being_fetched():
+    p = SyncProgress()
+    p.begin_stores(["epic", "gog"], fetching={"gog"})
+    assert p.stores["epic"]["state"] == "waiting"
+    assert p.stores["gog"]["state"] == "queued"
 
 
 @pytest.mark.asyncio
@@ -229,15 +200,13 @@ class _Registry:
 
 
 @pytest.fixture
-def harness(monkeypatch, tmp_path):
+async def harness(monkeypatch, tmp_path):
     """A real SyncService over fake stores, its cache file in ``tmp_path``."""
     monkeypatch.setattr(
         ss.SyncService, "_get_library_cache_path",
         lambda self: tmp_path / "library_cache.json",
     )
-    # The 30-minute post-sync watchdog, and the size warm-up a finished
-    # chain starts, would both outlive each test's loop.
-    monkeypatch.setattr(ss.SyncService, "_arm_watchdog", lambda self: None)
+    # The size warm-up a finished chain starts would outlive each test.
     monkeypatch.setattr(ss.SyncService, "_spawn_size_backfill", lambda self: None)
     epic = _Store("epic", _games("epic", 3))
     gog = _Store("gog", _games("gog", 2))
@@ -257,7 +226,18 @@ def harness(monkeypatch, tmp_path):
     # no phases registered each run finishes at its fetch. The queue tests
     # register phases themselves and report them done by hand.
     svc._registered_phases.clear()
-    return svc, epic, gog, events
+    yield svc, epic, gog, events
+    await svc.stop_worker()
+    svc._tracker.abort("test teardown")
+
+
+async def _run(svc: ss.SyncService, plan: SyncPlan) -> Any:
+    """Queue ``plan`` and wait until its run has finalized."""
+    return await asyncio.wait_for(await svc.submit(plan), 5)
+
+
+def _one(store: str, *, fetch: Any = "force", art: Any = "missing") -> SyncPlan:
+    return SyncPlan.for_stores([store], fetch=fetch, art=art)
 
 
 @pytest.mark.asyncio
@@ -267,14 +247,14 @@ async def test_scoped_sync_fetches_one_store_and_keeps_the_rest(harness):
     assert len(epic.fetches) == len(gog.fetches) == 1
     gog._games = _games("gog", 5)
 
-    await svc.sync_stores(["gog"])
+    await _run(svc, _one("gog"))
 
     assert len(epic.fetches) == 1, "epic must not be re-fetched"
     assert gog.fetches[-1] is True, "a named store bypasses its cache"
     done = events["complete"][-1]
     assert done["stores_synced"] == ["gog"], "only gog may be swept"
-    assert done["scope_stores"] == ["gog"]
-    assert done["artwork_only"] is False
+    assert done["fetched_stores"] == ["gog"]
+    assert done["force_stores"] == ["gog"], "only gog's shortcuts are rewritten"
     assert sorted(g.store for g in done["games"]).count("epic") == 3
     assert len(done["games"]) == 8
     assert events["started"][-1]["scope"] == "stores"
@@ -283,32 +263,52 @@ async def test_scoped_sync_fetches_one_store_and_keeps_the_rest(harness):
 
 
 @pytest.mark.asyncio
-async def test_full_sync_payload_is_unchanged(harness):
-    svc, _epic, _gog, events = harness
+async def test_full_sync_payload_covers_everything(harness):
+    svc, epic, _gog, events = harness
     await svc.sync_all()
     done = events["complete"][-1]
     assert done["stores_synced"] == ["epic", "gog"]
-    assert done["scope_stores"] is None
-    assert done["artwork_only"] is False
+    assert done["fetched_stores"] is None
+    assert done["artwork_stores"] is None
+    assert done["force_stores"] == []
+    assert done["replace_art_stores"] == []
+    assert done["is_force"] is False
+    assert epic.fetches == [False], "Library Sync answers from the store cache"
     assert events["started"][-1]["scope"] == "all"
 
 
 @pytest.mark.asyncio
-async def test_artwork_only_fetches_nothing_and_sweeps_nothing(harness):
+async def test_images_only_fetches_nothing_and_sweeps_nothing(harness):
     svc, epic, gog, events = harness
     await svc.sync_all()
 
-    await svc.resync_artwork(["epic"])
+    await _run(svc, _one("epic", fetch="none", art="missing"))
 
     assert len(epic.fetches) == len(gog.fetches) == 1
     done = events["complete"][-1]
     assert done["stores_synced"] == []
-    assert done["artwork_only"] is True
-    assert done["resync_artwork"] is True
+    assert done["fetched_stores"] == []
+    assert done["artwork_stores"] == ["epic"]
+    assert done["replace_art_stores"] == [], "Sync images keeps existing art"
     assert done["fetch_artwork"] is True
-    assert done["scope_stores"] == ["epic"]
     assert len(done["games"]) == 5
-    assert svc._progress.stores["epic"]["state"] == "waiting"
+    # Never queued for a fetch; with no post-sync phases here the run
+    # completes as soon as it is finalized.
+    assert svc._progress.stores["epic"] == {
+        "state": "done", "phase": "", "done": 0, "total": 0, "error": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_replace_all_images_replaces_only_that_store(harness):
+    svc, _epic, _gog, events = harness
+    await svc.sync_all()
+
+    await _run(svc, _one("epic", fetch="none", art="replace"))
+
+    done = events["complete"][-1]
+    assert done["replace_art_stores"] == ["epic"]
+    assert done["artwork_stores"] == ["epic"]
 
 
 @pytest.mark.asyncio
@@ -316,7 +316,7 @@ async def test_scoped_sync_of_an_unavailable_store_announces_nothing(harness):
     svc, _epic, gog, events = harness
     gog._available = False
 
-    result = await svc.sync_stores(["gog"])
+    result = await _run(svc, _one("gog"))
 
     assert result.error == "stores_unavailable"
     assert events["started"] == []
@@ -326,7 +326,7 @@ async def test_scoped_sync_of_an_unavailable_store_announces_nothing(harness):
 @pytest.mark.asyncio
 async def test_store_sync_times_are_stamped_and_persisted(harness):
     svc, _epic, _gog, _events = harness
-    await svc.sync_stores(["epic"])
+    await _run(svc, _one("epic"))
     summary = svc.store_summary()
     assert summary["epic"]["synced_at"] is not None
 
@@ -334,37 +334,30 @@ async def test_store_sync_times_are_stamped_and_persisted(harness):
     assert reloaded._store_sync_times == svc._store_sync_times
 
 
+def _chain_recorded(svc: ss.SyncService) -> bool:
+    return svc._generation.chain_is_redundant(
+        frozenset(svc._all_games), sum(len(g) for g in svc._all_games.values()),
+    )
+
+
 @pytest.mark.asyncio
 async def test_partial_run_is_not_recorded_as_a_full_chain(harness):
     svc, _epic, _gog, _events = harness
-    await svc.sync_stores(["epic"])
-    svc._record_chain_complete()
-    assert not svc._generation.chain_is_redundant(
-        frozenset(svc._all_games), sum(len(g) for g in svc._all_games.values()),
-    )
+    await _run(svc, _one("epic", fetch="cached"))
+    assert not _chain_recorded(svc)
 
     await svc.sync_all()
-    svc._record_chain_complete()
-    assert svc._generation.chain_is_redundant(
-        frozenset(svc._all_games), sum(len(g) for g in svc._all_games.values()),
-    )
+    assert _chain_recorded(svc)
 
 
-def test_queued_scope_reports_the_waiting_request(harness):
-    svc, _epic, _gog, _events = harness
-    assert svc.queued_scope() is None
-    svc._pending_request = SyncRequest(kind="force", stores=frozenset({"gog"}))
-    assert svc.queued_scope() == {"kind": "force", "stores": ["gog"]}
-    svc._pending_request = SyncRequest()
-    assert svc.queued_scope() == {"kind": "sync", "stores": None}
-
-
-def test_status_carries_rows_summary_and_queue(harness):
+@pytest.mark.asyncio
+async def test_status_carries_rows_summary_and_queue(harness):
     svc, _epic, _gog, _events = harness
     status = svc.get_status()
     assert status["stores"] == {}
     assert status["store_summary"] == {}
     assert status["queued"] is None
+    assert status["syncing"] is False
 
 
 def test_malformed_sync_times_are_dropped():
@@ -376,7 +369,7 @@ def test_malformed_sync_times_are_dropped():
     }
 
 
-# ── queue: one store after another ──────────────────────
+# ── queue: one run after another ────────────────────────
 
 
 async def _until(condition: Any, timeout: float = 5.0) -> None:
@@ -388,12 +381,22 @@ async def _until(condition: Any, timeout: float = 5.0) -> None:
     await asyncio.wait_for(_poll(), timeout)
 
 
-def _finish_chain(svc: ss.SyncService) -> None:
+async def _finish_chain(svc: ss.SyncService) -> None:
     """Report every post-sync phase done for the current run."""
     for phase in sorted(svc._registered_phases):
-        svc._on_post_sync_phase(
+        await svc._on_post_sync_phase(
             phase=phase, active=False, run_id=svc._generation.run_id,
         )
+
+
+@pytest.mark.asyncio
+async def test_a_request_returns_before_its_run(harness):
+    """An RPC never waits for a sync: it queues and returns."""
+    svc, epic, _gog, _events = harness
+    result = await svc.sync_stores(["epic"])
+    assert result.success is True
+    assert result.games == []
+    await _until(lambda: len(epic.fetches) == 1)
 
 
 @pytest.mark.asyncio
@@ -408,23 +411,61 @@ async def test_a_queued_store_waits_for_the_previous_run_to_fully_finish(harness
 
     first = await svc.sync_stores(["epic"])
     assert first.restart_pending is False, "nothing queued: no wait"
-    assert not svc._chain_idle.is_set(), "epic's chain is still running"
+    await _until(lambda: not svc._tracker.is_idle())  # epic's chain runs
 
-    owner = asyncio.create_task(svc.sync_stores(["gog"]))
-    await _until(lambda: svc._draining)
-    await asyncio.sleep(0.01)
+    second = await svc.sync_stores(["gog"])
+    assert second.restart_pending is True
+    await asyncio.sleep(0.02)
     assert gog.fetches == [], "gog must wait for epic's chain"
     assert svc.queued_scope() == {"kind": "force", "stores": ["gog"]}
+    assert svc.get_status()["syncing"] is True, "the poll must keep going"
 
-    third = await svc.sync_stores(["amazon"])
-    assert third.restart_pending is True, "a third press queues behind"
-
-    _finish_chain(svc)
+    await _finish_chain(svc)
     await _until(lambda: len(gog.fetches) == 1)  # gog runs once epic is done
-    await _until(lambda: not svc._chain_idle.is_set())
-    _finish_chain(svc)
-    await asyncio.wait_for(owner, 1)
+    await _until(lambda: not svc._tracker.is_idle())
+    await _finish_chain(svc)
     assert svc.queued_scope() is None
+    assert len(epic.fetches) == 1
+
+
+@pytest.mark.asyncio
+async def test_force_sync_queues_instead_of_bypassing(harness):
+    """Force Sync used to take the lock directly; nothing ran what queued behind it."""
+    svc, epic, gog, _events = harness
+    svc._registered_phases.update({"metadata"})
+    await svc.enqueue(sync_plan(force=True))
+    await _until(lambda: not svc._tracker.is_idle())
+    await svc.sync_stores(["gog"])
+
+    await _finish_chain(svc)
+    await _until(lambda: len(gog.fetches) == 2)
+    assert epic.fetches == [True]
+    await _until(lambda: not svc._tracker.is_idle())
+    await _finish_chain(svc)
+
+
+@pytest.mark.asyncio
+async def test_a_run_that_raises_does_not_strand_the_queue(harness, monkeypatch):
+    svc, _epic, gog, _events = harness
+    calls = {"n": 0}
+    real = svc._aggregate_results
+
+    def _boom(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("finalize failed")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(svc, "_aggregate_results", _boom)
+
+    failed = await _run(svc, _one("epic"))
+    assert failed.error == "sync_failed"
+    assert svc._progress.status == "error"
+    assert svc.get_status()["syncing"] is False, "the poll may stop"
+
+    ok = await _run(svc, _one("gog"))
+    assert ok.success is True
+    assert len(gog.fetches) == 1
 
 
 @pytest.mark.asyncio
@@ -432,11 +473,44 @@ async def test_cancel_drops_the_queue_and_releases_it(harness):
     svc, _epic, gog, _events = harness
     svc._registered_phases.update({"metadata", "artwork"})
     await svc.sync_stores(["epic"])
-    owner = asyncio.create_task(svc.sync_stores(["gog"]))
-    await _until(lambda: svc._draining)
+    await _until(lambda: not svc._tracker.is_idle())
+    waiting = await svc.submit(_one("gog"))
 
     assert await svc.cancel() is True, "cancel reaches the post-sync chain"
-    await asyncio.wait_for(owner, 1)
+    result = await asyncio.wait_for(waiting, 1)
+    assert result.error == "cancelled"
+    await asyncio.sleep(0.02)
     assert gog.fetches == [], "a cancelled queue does not run on"
     assert svc.queued_scope() is None
+    assert svc._tracker.is_idle()
     assert await svc.cancel() is False, "nothing left to cancel"
+
+
+@pytest.mark.asyncio
+async def test_the_store_fetching_at_cancel_reads_cancelled_not_failed(harness):
+    """Cancel interrupts the store being fetched; that is not the store failing.
+
+    Recording the interrupted fetch as an error left that one row on "Sync
+    failed" while every other row read "Cancelled".
+    """
+    svc, epic, gog, _events = harness
+    started = asyncio.Event()
+
+    async def _slow_library(force: bool = False) -> list[Game]:
+        gog.fetches.append(force)
+        started.set()
+        await asyncio.sleep(60)
+        return []
+
+    gog.get_library = _slow_library  # type: ignore[method-assign]
+    run = await svc.submit(sync_plan())
+    await asyncio.wait_for(started.wait(), 5)
+
+    assert await svc.cancel() is True
+    result = await asyncio.wait_for(run, 5)
+
+    assert result.error == "cancelled"
+    rows = svc._progress.stores
+    assert rows["gog"]["state"] == "cancelled"
+    assert rows["gog"]["error"] is None
+    assert rows["epic"]["state"] == "cancelled"

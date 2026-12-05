@@ -43,10 +43,19 @@ export interface StoreSyncSummary {
   synced_at: number | null;
 }
 
-/** The request waiting behind the running one. `stores: null` = all. */
+/** The plan waiting for the next run. `stores: null` = every store. */
 export interface QueuedSync {
   kind: "sync" | "force" | "artwork";
   stores: string[] | null;
+}
+
+/**
+ * What every sync RPC returns: the request was queued, never the run's
+ * result. `restart_pending` is true when it waits behind work in progress.
+ */
+export interface QueuedSyncResult {
+  restart_pending: boolean;
+  source: string;
 }
 
 /**
@@ -83,11 +92,7 @@ export interface SyncProgress {
   // Per-store library summary, reported whether or not a sync runs.
   store_summary?: Record<string, StoreSyncSummary>;
   queued?: QueuedSync | null;
-  // Lifecycle flags
-  restart_pending?: boolean;
-  is_cancelling?: boolean;
-  request_source?: string;
-  run_id?: number;
-  started_at?: number;
-  finished_at?: number;
+  // From `get_sync_progress` only: true while a run, its post-sync chain or
+  // a queued plan is pending.
+  syncing?: boolean;
 }

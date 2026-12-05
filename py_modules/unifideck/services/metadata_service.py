@@ -176,8 +176,7 @@ class MetadataService(_SteamMetadataMixin):
         # must run so its ``finally`` clause fires the phase-done
         # event. SyncService gates ``mark_complete`` on receiving
         # one POST_SYNC_PHASE_CHANGED per pending phase; a missing
-        # signal strands ``_post_sync_pending`` and the progress
-        # bar never reaches 100%.
+        # signal leaves the run open until the run tracker's watchdog.
         #
         # Stash the SYNC_COMPLETE kwargs so the phase-done emit can
         # forward them to downstream services (ArtworkService /
@@ -190,11 +189,10 @@ class MetadataService(_SteamMetadataMixin):
         self._enrichment_task = asyncio.create_task(
             self._run_enrichment(
                 games, is_force=is_force,
-                # An artwork-only run has no metadata work; the phase still
-                # announces itself done so the chain hands off to Artwork.
-                skip=bool(
-                    kwargs.get("skip_chain") or kwargs.get("artwork_only"),
-                ),
+                # A run that fetched no library (images only) has no games
+                # in ``fetched_stores``; the empty list still announces the
+                # phase so the chain hands off to Artwork.
+                skip=bool(kwargs.get("skip_chain")),
             ),
             name="metadata-enrichment",
         )

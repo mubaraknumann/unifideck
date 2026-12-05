@@ -176,7 +176,11 @@
     "progressImages": "이미지 {{done}}/{{count}}개",
     "progressImages_other": "이미지 {{done}}/{{count}}개",
     "options": "{{store}} 옵션",
-    "gamesListed": "등록된 게임: {{count}}"
+    "gamesListed": "등록된 게임: {{count}}",
+    "replaceImages": "모든 이미지 바꾸기",
+    "replaceImagesTitle": "{{store}} 이미지를 바꿀까요?",
+    "replaceImagesBody": "모든 이미지를 다시 다운로드합니다. 직접 설정한 이미지도 바뀝니다.",
+    "replaceImagesConfirm": "바꾸기"
   },
   "librarySync": {
     "title": "라이브러리 동기화",

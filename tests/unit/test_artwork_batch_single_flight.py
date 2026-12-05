@@ -34,18 +34,27 @@ from typing import Any
 
 import pytest
 
+from unifideck.core.sync_progress import SyncProgress
 from unifideck.services.artwork import event_handlers as eh
 
 
 class _Bus:
     def __init__(self) -> None:
         self.emitted: list[dict[str, Any]] = []
+        # The live run's progress tracker; ``None`` when no run is live.
+        self.progress: Any = None
 
     async def emit(self, event: str, **payload: Any) -> None:
         self.emitted.append({"event": event, **payload})
 
     def get_sync_progress(self) -> Any:
-        return None
+        return self.progress
+
+
+def _live_run(run_id: int) -> SyncProgress:
+    progress = SyncProgress()
+    progress.run_id = run_id
+    return progress
 
 
 class _Artwork(eh._EventHandlersMixin):
@@ -211,6 +220,7 @@ async def test_batch_is_bounded_not_a_full_fan_out():
 @pytest.mark.asyncio
 async def test_skip_chain_announces_without_doing_work():
     bus = _Bus()
+    bus.progress = _live_run(3)
     svc = _Artwork(bus)
     await svc._on_metadata_phase_done(
         phase="metadata",
@@ -225,3 +235,23 @@ async def test_skip_chain_announces_without_doing_work():
     emits = _artwork_phase_emits(bus)
     assert len(emits) == 1
     assert emits[0]["run_id"] == 3
+
+
+@pytest.mark.asyncio
+async def test_a_trigger_from_a_run_that_is_no_longer_live_starts_nothing():
+    """Metadata done for run 3 while run 4 is live: no artwork, no announce.
+
+    Starting it would cancel run 4's batch, and its phase-done would be
+    ignored by the run tracker anyway.
+    """
+    bus = _Bus()
+    bus.progress = _live_run(4)
+    svc = _Artwork(bus)
+    await svc._on_metadata_phase_done(
+        phase="metadata", active=False,
+        sync_kwargs={"games": [_Game("a")], "run_id": 3},
+    )
+    await _settle()
+
+    assert svc.started == []
+    assert _artwork_phase_emits(bus) == []

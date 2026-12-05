@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} 张图片",
     "progressImages_other": "{{done}}/{{count}} 张图片",
     "options": "{{store}} 选项",
-    "gamesListed": "已列出的游戏：{{count}}"
+    "gamesListed": "已列出的游戏：{{count}}",
+    "replaceImages": "替换所有图片",
+    "replaceImagesTitle": "要替换 {{store}} 的图片吗？",
+    "replaceImagesBody": "将重新下载所有图片。你自己设置的图片也会被替换。",
+    "replaceImagesConfirm": "替换"
   },
   "librarySync": {
     "title": "游戏库同步",

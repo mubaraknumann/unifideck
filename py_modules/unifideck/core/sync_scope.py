@@ -1,36 +1,47 @@
-"""Store scoping for a sync run — which stores a run covers.
+"""Store scoping for a sync run: which stores each post-sync phase covers.
 
-A sync used to cover every available store. The Quick Access store rows
-can now ask for one store at a time ("Sync games" / "Sync images" on a
-single row), so a run carries an optional store scope:
+A run can cover some stores and not others, and different work for each
+(``core/sync_queue.py``): "Sync images" on one store fetches no library
+at all, while a login fetches one store's library and its missing art.
 
-* **Fetch** only the scoped stores' libraries, and keep every other
-  store's last-known library as it is (:func:`merge_scoped_libraries`).
-  The full merged library is what ``SYNC_COMPLETE`` carries, because the
-  shortcut reconcile writes shortcuts for every game it is handed — a
-  payload holding just one store would read as "the other stores are
-  empty". What protects the other stores' shortcuts from the stale
-  sweep is ``stores_synced``, which names only the stores fetched.
-* **Post-sync phases** (metadata → artwork → compat) work through only
-  the scoped stores' games (:func:`scoped_games`), read from the
-  ``scope_stores`` key on the ``SYNC_COMPLETE`` payload that every phase
-  forwards as ``sync_kwargs``.
+The ``SYNC_COMPLETE`` payload always carries the **whole** library in
+``games``, because the shortcut reconcile writes shortcuts for every
+game it is handed; a payload holding one store would read as "the other
+stores are empty". What keeps the other stores untouched:
 
-``None`` means "every store" throughout, and is what every pre-existing
-caller gets, so an unscoped run behaves exactly as before.
+* ``stores_synced`` names only the stores fetched, so the reconcile
+  sweeps nothing else;
+* ``force_stores`` names the stores whose shortcuts a force run rewrites;
+* each post-sync phase works through only its own stores, read with
+  :func:`scoped_games`:
+
+  ========================  ===============================
+  payload key               phase
+  ========================  ===============================
+  ``fetched_stores``        metadata, compat
+  ``artwork_stores``        artwork
+  ``replace_art_stores``    artwork: download every kind again
+  ========================  ===============================
+
+A scope of ``None`` means "every game in the payload", which is what a
+full sync sends and what a payload from before these keys existed reads
+as. An empty list means "no store".
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from .types import Game
 
+ScopeKey = Literal[
+    "fetched_stores", "artwork_stores", "replace_art_stores", "force_stores",
+]
+
 
 def normalize_stores(stores: Iterable[Any] | None) -> frozenset[str] | None:
-    """Coerce a caller-supplied store list into a scope.
+    """Coerce a caller-supplied store list into a set of store names.
 
     Args:
         stores: store names from an RPC or internal caller, or ``None``.
@@ -38,7 +49,7 @@ def normalize_stores(stores: Iterable[Any] | None) -> frozenset[str] | None:
     Returns:
         ``None`` for "every store" (also for a non-iterable or a string,
         which is never a valid list of stores), otherwise the set of
-        non-empty string names. An empty list stays an empty set — it
+        non-empty string names. An empty list stays an empty set: it
         names no stores, which is not the same as naming all of them.
     """
     if stores is None or isinstance(stores, (str, bytes)):
@@ -49,22 +60,26 @@ def normalize_stores(stores: Iterable[Any] | None) -> frozenset[str] | None:
         return None
 
 
-def scope_of(payload: dict[str, Any] | None) -> frozenset[str] | None:
-    """Read the store scope off a ``SYNC_COMPLETE`` payload.
+def scope_of(
+    payload: dict[str, Any] | None, key: ScopeKey = "fetched_stores",
+) -> frozenset[str] | None:
+    """Read one store scope off a ``SYNC_COMPLETE`` payload.
 
-    A missing or malformed ``scope_stores`` reads as ``None`` (every
-    store), so a payload from before this key existed keeps the old
-    whole-library behaviour.
+    A missing or malformed key reads as ``None`` (every store).
     """
-    raw = (payload or {}).get("scope_stores")
+    raw = (payload or {}).get(key)
     if not isinstance(raw, (list, tuple, set, frozenset)):
         return None
     return normalize_stores(raw)
 
 
-def scoped_games(games: list[Game], payload: dict[str, Any] | None) -> list[Game]:
-    """Filter ``games`` to the stores the run's payload is scoped to."""
-    scope = scope_of(payload)
+def scoped_games(
+    games: list[Game],
+    payload: dict[str, Any] | None,
+    key: ScopeKey = "fetched_stores",
+) -> list[Game]:
+    """Filter ``games`` to the stores the payload's ``key`` names."""
+    scope = scope_of(payload, key)
     if scope is None:
         return games
     return [g for g in games if getattr(g, "store", None) in scope]
@@ -90,30 +105,3 @@ def merge_scoped_libraries(
     for name, games in fetched.items():
         merged.setdefault(name, games)
     return merged
-
-
-@dataclass(frozen=True)
-class RunScope:
-    """What one run covered, handed from the run loop to finalize.
-
-    Attributes:
-        stores: the requested scope, ``None`` for every store.
-        fetched: the stores whose libraries this run fetched, in fetch
-            order. Becomes ``SYNC_COMPLETE.stores_synced`` — the only
-            stores the shortcut reconcile may sweep.
-        artwork_only: the run re-downloads artwork and fetches nothing.
-    """
-
-    stores: frozenset[str] | None = None
-    fetched: tuple[str, ...] = ()
-    artwork_only: bool = False
-
-    @property
-    def is_partial(self) -> bool:
-        """Whether the run skipped part of the library's work.
-
-        A partial run must not be recorded as a completed chain over the
-        whole library: the next full sync would then skip work that this
-        run never did for the stores outside its scope.
-        """
-        return self.stores is not None or self.artwork_only

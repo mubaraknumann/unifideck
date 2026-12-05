@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} 枚の画像",
     "progressImages_other": "{{done}}/{{count}} 枚の画像",
     "options": "{{store}} のオプション",
-    "gamesListed": "登録済みのゲーム：{{count}}"
+    "gamesListed": "登録済みのゲーム：{{count}}",
+    "replaceImages": "すべての画像を置き換え",
+    "replaceImagesTitle": "{{store}} の画像を置き換えますか？",
+    "replaceImagesBody": "すべての画像を再ダウンロードします。自分で設定した画像も置き換えられます。",
+    "replaceImagesConfirm": "置き換え"
   },
   "librarySync": {
     "title": "ライブラリ同期",

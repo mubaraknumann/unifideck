@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} görsel",
     "progressImages_other": "{{done}}/{{count}} görsel",
     "options": "{{store}} seçenekleri",
-    "gamesListed": "Listelenen oyunlar: {{count}}"
+    "gamesListed": "Listelenen oyunlar: {{count}}",
+    "replaceImages": "Tüm görselleri değiştir",
+    "replaceImagesTitle": "{{store}} görselleri değiştirilsin mi?",
+    "replaceImagesBody": "Tüm görseller yeniden indirilir. Kendi seçtiğin görseller değiştirilir.",
+    "replaceImagesConfirm": "Değiştir"
   },
   "librarySync": {
     "title": "KÜTÜPHANE SENK.",

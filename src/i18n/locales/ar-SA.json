@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} صورة",
     "progressImages_other": "{{done}}/{{count}} صور",
     "options": "خيارات {{store}}",
-    "gamesListed": "الألعاب المدرجة: {{count}}"
+    "gamesListed": "الألعاب المدرجة: {{count}}",
+    "replaceImages": "استبدال كل الصور",
+    "replaceImagesTitle": "استبدال صور {{store}}؟",
+    "replaceImagesBody": "سيُعاد تنزيل كل الصور. وستُستبدل الصور التي اخترتها بنفسك.",
+    "replaceImagesConfirm": "استبدال"
   },
   "librarySync": {
     "title": "مزامنة المكتبة",

@@ -1,20 +1,20 @@
-"""Per-store sync mixin for :class:`SyncService`.
+"""Per-store sync entry points and scope helpers for :class:`SyncService`.
 
-The Quick Access store rows drive a sync for one store at a time — "Sync
-games" and "Sync images" on a single row — and show each store's own
-status. This mixin owns that surface:
+The Quick Access store rows sync one store at a time ("Sync games",
+"Sync images", "Replace all images") and show each store's own status.
+This mixin owns that surface:
 
-* the two public entry points, :meth:`sync_stores` and
-  :meth:`resync_artwork`, which queue a scoped request through the same
-  single-flight queue as every other sync;
-* the scope helpers the run loop calls (which available stores a run
-  covers, and which library it hands to finalize);
+* the entry points that turn a request into a
+  :class:`~unifideck.core.sync_queue.SyncPlan` and queue it without
+  waiting (:meth:`sync_stores`, :meth:`resync_artwork`,
+  :meth:`request_auth_sync`, the ``STORE_LIBRARY_READY`` handler);
+* the scope helpers the run loop calls: which available stores a run
+  covers, and which library it hands to finalize;
 * the per-store summary ``get_status`` reports while nothing is running
-  (game count + when the store last synced) and the queued scope;
-* the ``STORE_LIBRARY_READY`` handler that re-runs a sync when a store
-  finishes a read the per-store cap stopped waiting for.
+  (game count + when the store last synced).
 
-Scoping rules themselves live in ``core/sync_scope.py``. Split out of
+Scoping rules live in ``core/sync_scope.py`` and ``core/sync_queue.py``;
+the queue itself in ``core/sync_worker_mixin.py``. Split out of
 ``sync_service.py`` / ``sync_run_mixin.py`` for the 550-LOC cap; all
 consumed state is declared as ``TYPE_CHECKING`` annotations, provided by
 the host at runtime.
@@ -22,15 +22,15 @@ the host at runtime.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from .sync_availability import refresh_store_availability
+from .sync_queue import Art, Fetch, ResolvedRun, SyncPlan
 from .sync_scope import merge_scoped_libraries, normalize_stores
-from .types import Events, Game, SyncRequest, SyncResult
+from .types import Events, Game, SyncResult
 
 if TYPE_CHECKING:
     from unifideck.event_bus import EventBus
@@ -48,72 +48,60 @@ class _SyncScopeMixin:
     _all_games: dict[str, list[Game]]
     _last_sync_time: float | None
     _store_sync_times: dict[str, float]
-    _pending_request: SyncRequest | None
-    _request_lock: asyncio.Lock
     _bus: EventBus
 
     if TYPE_CHECKING:
-        async def _enqueue(self, request: SyncRequest) -> SyncResult: ...
-        async def sync_all(
-            self,
-            *,
-            force: bool = ...,
-            fetch_artwork: bool = ...,
-            resync_artwork: bool = ...,
-            source: str = ...,
-            stores: Iterable[str] | None = ...,
-        ) -> SyncResult: ...
+        async def enqueue(self, plan: SyncPlan) -> SyncResult: ...
 
     def _subscribe_store_library_ready(self) -> None:
         """Sync again when a store finishes a read a sync stopped waiting for."""
-        self._library_ready_syncs: set[asyncio.Task[SyncResult]] = set()
         self._bus.on(Events.STORE_LIBRARY_READY, self._on_store_library_ready)
 
     async def _on_store_library_ready(self, **kwargs: Any) -> None:
-        """Queue the sync and return: awaiting it here would hold the bus.
-
-        ``sync_all`` queues behind a sync already running, so this never
-        races one.
-        """
+        """Queue that store's sync and return; the queue never blocks."""
         store = str(kwargs.get("store") or "")
         logger.info("[SyncService] %s library ready — queueing a sync", store)
-        task = asyncio.create_task(
-            # That store only: the others had nothing new to fetch.
-            self.sync_all(
-                source=f"library_ready:{store}",
-                stores=[store] if store else None,
-            ),
-            name=f"sync-library-ready-{store}",
-        )
-        self._library_ready_syncs.add(task)
-        task.add_done_callback(self._library_ready_syncs.discard)
+        # That store only: the others had nothing new to fetch.
+        await self.enqueue(_one_store_or_all(store, f"library_ready:{store}"))
 
     async def sync_stores(
         self, stores: Iterable[Any] | None = None, *, source: str = "manual",
     ) -> SyncResult:
-        """Re-fetch the libraries of ``stores`` (``None`` = every store).
+        """Queue a fresh library fetch for ``stores`` (``None`` = every store).
 
-        A force fetch — each store bypasses its own library cache — since
-        the user asked for it by name. Queued behind any in-flight sync,
-        so a second row's request shows as queued rather than being
-        refused.
+        A force fetch (each store bypasses its own library cache) since
+        the user asked for it by name, plus the games' missing artwork.
         """
-        return await self._enqueue(SyncRequest(
-            kind="force", source=source, stores=normalize_stores(stores),
+        return await self.enqueue(_plan(
+            stores, fetch="force", art="missing", source=source,
         ))
 
     async def resync_artwork(
-        self, stores: Iterable[Any] | None = None, *, source: str = "manual",
+        self,
+        stores: Iterable[Any] | None = None,
+        *,
+        replace: bool = False,
+        source: str = "manual",
     ) -> SyncResult:
-        """Re-download artwork for ``stores``' games (``None`` = every store).
+        """Queue an artwork pass for ``stores``' games (``None`` = every store).
 
-        Fetches no library: the games come from the last sync, and only
-        the artwork phase does work.
+        Fetches no library: the games come from the last sync. Without
+        ``replace`` only the kinds a game lacks are downloaded; with it
+        every kind is downloaded again, overwriting what is on disk,
+        including images the user set by hand.
         """
-        return await self._enqueue(SyncRequest(
-            kind="artwork", source=source, resync_artwork=True,
-            stores=normalize_stores(stores),
+        return await self.enqueue(_plan(
+            stores, fetch="none",
+            art="replace" if replace else "missing", source=source,
         ))
+
+    async def request_auth_sync(self, store: str) -> SyncResult:
+        """Queue the sync that follows a store sign-in.
+
+        Covers the signed-in store only; a full sync flipped every other
+        row to queued. Never dropped: it waits behind any run in progress.
+        """
+        return await self.enqueue(_one_store_or_all(store, f"auth:{store}"))
 
     async def _available_in_scope(
         self, stores: frozenset[str] | None,
@@ -145,18 +133,15 @@ class _SyncScopeMixin:
         return available_stores
 
     def _library_for_run(
-        self,
-        fetched: dict[str, list[Game]],
-        stores: frozenset[str] | None,
-        artwork_only: bool,
+        self, fetched: dict[str, list[Game]], run: ResolvedRun,
     ) -> dict[str, list[Game]]:
         """The whole library this run hands to finalize.
 
         A full sync replaces the library with what it fetched, exactly
-        as before scoping existed. A scoped or artwork-only run keeps
-        every store it did not fetch at its last-known library.
+        as before scoping existed. Any narrower run keeps every store it
+        did not fetch at its last-known library.
         """
-        if stores is None and not artwork_only:
+        if run.replaces_library:
             return fetched
         return merge_scoped_libraries(self._all_games, fetched)
 
@@ -170,7 +155,7 @@ class _SyncScopeMixin:
                 self._store_sync_times[name] = now
 
     def store_summary(self) -> dict[str, dict[str, Any]]:
-        """Per-store ``{count, synced_at}`` for the idle store rows.
+        """Per-store ``{count, synced_at}`` for the store rows.
 
         ``synced_at`` falls back to the last whole-library sync for a
         store that has no stamp of its own (a cache written before
@@ -186,22 +171,21 @@ class _SyncScopeMixin:
             for name, games in self._all_games.items()
         }
 
-    async def _take_pending(self) -> SyncRequest | None:
-        """Remove and return the queued request (``None`` if cancel took it)."""
-        async with self._request_lock:
-            current, self._pending_request = self._pending_request, None
-        return current
 
-    def queued_scope(self) -> dict[str, Any] | None:
-        """The request waiting behind the in-flight sync, if any.
 
-        ``stores`` is ``None`` when the queued request covers every
-        store, so the frontend can mark every row as queued.
-        """
-        pending = self._pending_request
-        if pending is None:
-            return None
-        return {
-            "kind": pending.kind,
-            "stores": sorted(pending.stores) if pending.stores is not None else None,
-        }
+def _plan(
+    stores: Iterable[Any] | None, *, fetch: Fetch, art: Art, source: str,
+) -> SyncPlan:
+    """A plan for ``stores``, or for every store when ``stores`` is ``None``."""
+    names = normalize_stores(stores)
+    if names is None:
+        return SyncPlan.for_everyone(fetch=fetch, art=art, source=source)
+    return SyncPlan.for_stores(names, fetch=fetch, art=art, source=source)
+
+
+def _one_store_or_all(store: str, source: str) -> SyncPlan:
+    """A cached fetch + missing art for ``store`` (every store if blank)."""
+    return _plan(
+        [store] if store else None, fetch="cached", art="missing",
+        source=source,
+    )

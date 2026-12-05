@@ -111,15 +111,18 @@ an RPC mixin calls into:
 | Module                   | Purpose                                        |
 | ------------------------ | ---------------------------------------------- |
 | `sync_service.py`        | Cross-store library sync orchestration         |
+| `sync_queue.py`          | The per-store plan each run executes; merges requests store by store |
+| `sync_worker_mixin.py`   | The request queue, its one background worker, and cancel |
+| `sync_run_tracker.py`    | When a run has really finished, post-sync chain included |
 | `sync_run_mixin.py`      | Drives one sync run across the stores          |
 | `sync_cache_mixin.py`    | Reads and writes the library cache             |
 | `sync_queries_mixin.py`  | Per-game lookups against a synced library      |
 | `sync_results_mixin.py`  | Assembles the per-store result envelope        |
-| `sync_finalize_mixin.py` | Post-sync reconcile and cleanup                |
+| `sync_finalize_mixin.py` | Persists the run, emits SYNC_COMPLETE, hands the run to the tracker |
 | `sync_progress.py`       | Phase/percentage model and per-store rows      |
 | `sync_availability.py`   | Whether a store can be synced right now        |
 | `sync_generation.py`     | Run ids; skips a repeat post-sync chain        |
-| `sync_scope.py`          | Which stores a run covers; scoped library merge |
+| `sync_scope.py`          | Which stores each post-sync phase covers; scoped library merge |
 | `sync_scope_mixin.py`    | Per-store sync entry points and status         |
 
 ### Layer 3 — `stores/shared/`

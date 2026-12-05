@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} обкладинка",
     "progressImages_other": "{{done}}/{{count}} обкладинок",
     "options": "Параметри: {{store}}",
-    "gamesListed": "Ігор у списку: {{count}}"
+    "gamesListed": "Ігор у списку: {{count}}",
+    "replaceImages": "Замінити всі зображення",
+    "replaceImagesTitle": "Замінити зображення: {{store}}?",
+    "replaceImagesBody": "Усі зображення буде завантажено знову. Вибрані вами зображення буде замінено.",
+    "replaceImagesConfirm": "Замінити"
   },
   "librarySync": {
     "title": "СИНХРОНІЗАЦІЯ БІБЛІОТЕКИ",

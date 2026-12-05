@@ -244,7 +244,7 @@ class EventsMixin:
             self, store: str, store_game_id: str,
         ) -> int | None: ...
         async def reconcile(
-            self, games: Sequence[Game], *, force: bool = ...,
+            self, games: Sequence[Game], *, force: bool | frozenset[str] = ...,
             valid_stores: SweepableStores | None = ...,
         ) -> dict[str, int]: ...
 
@@ -298,15 +298,26 @@ class EventsMixin:
         self._last_run_id = run_id_of(kwargs)
         if not games:
             return
-        is_force = bool(kwargs.get("is_force", False))
+        # Rewrite only the force-fetched stores' shortcuts. ``games`` is
+        # the whole library, so a library-wide ``is_force`` made a one-store
+        # force sync rewrite every shortcut. A payload without the key (from
+        # before it existed) keeps the library-wide flag.
+        raw_force = kwargs.get("force_stores")
+        force: bool | frozenset[str]
+        if isinstance(raw_force, list):
+            force = frozenset(s for s in raw_force if isinstance(s, str))
+        else:
+            force = bool(kwargs.get("is_force", False))
         valid_stores = _sweepable_stores(kwargs)
         logger.info(
             "[ShortcutService] SYNC_COMPLETE → reconciling %d games "
             "(force=%s, sweepable_stores=%s)",
-            len(games), is_force, sorted(valid_stores),
+            len(games),
+            force if isinstance(force, bool) else sorted(force),
+            sorted(valid_stores),
         )
         result = await self.reconcile(
-            games, force=is_force, valid_stores=valid_stores,
+            games, force=force, valid_stores=valid_stores,
         )
         added = result.get("added", 0)
         removed = result.get("removed", 0)

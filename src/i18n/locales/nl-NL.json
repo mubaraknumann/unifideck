@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} afbeelding",
     "progressImages_other": "{{done}}/{{count}} afbeeldingen",
     "options": "Opties voor {{store}}",
-    "gamesListed": "Vermelde games: {{count}}"
+    "gamesListed": "Vermelde games: {{count}}",
+    "replaceImages": "Alle afbeeldingen vervangen",
+    "replaceImagesTitle": "Afbeeldingen van {{store}} vervangen?",
+    "replaceImagesBody": "Alle afbeeldingen worden opnieuw gedownload. Afbeeldingen die je zelf koos, worden vervangen.",
+    "replaceImagesConfirm": "Vervangen"
   },
   "librarySync": {
     "title": "BIBLIOTHEEK SYNC",

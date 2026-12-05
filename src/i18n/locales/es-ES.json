@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} imagen",
     "progressImages_other": "{{done}}/{{count}} imágenes",
     "options": "Opciones de {{store}}",
-    "gamesListed": "Juegos listados: {{count}}"
+    "gamesListed": "Juegos listados: {{count}}",
+    "replaceImages": "Reemplazar todas las imágenes",
+    "replaceImagesTitle": "¿Reemplazar las imágenes de {{store}}?",
+    "replaceImagesBody": "Se vuelven a descargar todas las imágenes. Las que elegiste tú se reemplazan.",
+    "replaceImagesConfirm": "Reemplazar"
   },
   "librarySync": {
     "title": "SINC. DE BIBLIOTECA",

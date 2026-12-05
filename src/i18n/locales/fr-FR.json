@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} visuel",
     "progressImages_other": "{{done}}/{{count}} visuels",
     "options": "Options pour {{store}}",
-    "gamesListed": "Jeux répertoriés : {{count}}"
+    "gamesListed": "Jeux répertoriés : {{count}}",
+    "replaceImages": "Remplacer toutes les images",
+    "replaceImagesTitle": "Remplacer les images de {{store}} ?",
+    "replaceImagesBody": "Toutes les images sont téléchargées à nouveau. Celles que vous avez choisies sont remplacées.",
+    "replaceImagesConfirm": "Remplacer"
   },
   "librarySync": {
     "title": "SYNCHRO DE LA BIBLIOTHÈQUE",

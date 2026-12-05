@@ -235,11 +235,16 @@ class SyncStoreImpl {
 
     this._unsubs.push(
       EventBusClient.subscribe("sync_cancelled", () => {
-        // Cancel drops the queue, so a restart held for its end is due now.
-        if (this._carryRestart) {
-          this._carryRestart = false;
-          this._showRestartModal();
-        }
+        // Shortcuts the cancelled run (or one before it, if its restart was
+        // carried) already wrote still need a Steam restart. Cancel drops
+        // the queue, so the prompt is due now. Both flags are cleared, so
+        // a phase-done arriving after the cancel cannot prompt again.
+        const due =
+          this._carryRestart ||
+          (this._pendingRestart && this._observedActiveSync);
+        this._carryRestart = false;
+        this._pendingRestart = false;
+        if (due) this._showRestartModal();
         this._pendingPhases.clear();
         // Progress is refreshed, not cleared — see `notifySyncStarted`.
         this._update({
@@ -366,6 +371,12 @@ class SyncStoreImpl {
         } else {
           partial.isCancelling = false;
           this._stopPolling();
+          // A restart carried to a queued run that never started (its
+          // stores became unavailable) is due once nothing is left.
+          if (this._carryRestart && !data.queued) {
+            this._carryRestart = false;
+            this._showRestartModal();
+          }
         }
       }
       if (typeof data.cooldown_ms === "number" && data.cooldown_ms >= 0) {

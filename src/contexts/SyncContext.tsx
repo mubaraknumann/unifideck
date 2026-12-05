@@ -26,7 +26,7 @@ import { syncStore } from "../stores/sync-store";
 import { prepareForSync } from "../lib/steam-bridge/prepare-sync";
 import { linkXboxPc } from "../services/store/xbox-pc-link";
 import type { StoreId } from "../types/api";
-import type { SyncProgress } from "../types/syncProgress";
+import type { QueuedSyncResult, SyncProgress } from "../types/syncProgress";
 
 /** Sync context value. */
 interface SyncContextValue {
@@ -41,8 +41,14 @@ interface SyncContextValue {
   forceSync: (resyncArtwork?: boolean) => Promise<void>;
   /** Re-fetch these stores' libraries (all stores when omitted). */
   syncGames: (stores?: StoreId[]) => Promise<void>;
-  /** Re-download these stores' artwork (all stores when omitted). */
-  syncImages: (stores?: StoreId[]) => Promise<void>;
+  /**
+   * Download these stores' artwork (all stores when omitted): only what is
+   * missing, or with `replace` every image again, overwriting what is there.
+   */
+  syncImages: (
+    stores?: StoreId[],
+    options?: { replace?: boolean },
+  ) => Promise<void>;
   cancelSync: () => Promise<void>;
 }
 
@@ -57,21 +63,24 @@ export const SyncProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { progress, isSyncing, isCancelling, failedStores } =
     useSyncExternalStore(syncStore.subscribe, syncStore.getSnapshot);
 
-  const startMut = useRPCMutation<[], { run_id: number }>(
+  // Every sync RPC queues its request and returns at once; progress
+  // arrives through bus events and the `get_sync_progress` poll.
+  const startMut = useRPCMutation<[], QueuedSyncResult>(
     rpcRoutes.syncLibraries,
   );
 
-  const forceMut = useRPCMutation<[boolean?], { run_id: number }>(
+  const forceMut = useRPCMutation<[boolean?], QueuedSyncResult>(
     rpcRoutes.forceSyncLibraries,
   );
 
-  const gamesMut = useRPCMutation<[StoreId[] | null], { run_id: number }>(
+  const gamesMut = useRPCMutation<[StoreId[] | null], QueuedSyncResult>(
     rpcRoutes.syncStoreLibraries,
   );
 
-  const imagesMut = useRPCMutation<[StoreId[] | null], { run_id: number }>(
-    rpcRoutes.resyncStoreArtwork,
-  );
+  const imagesMut = useRPCMutation<
+    [StoreId[] | null, boolean],
+    QueuedSyncResult
+  >(rpcRoutes.resyncStoreArtwork);
 
   const cancelMut = useRPCMutation<[], { ok: boolean }>(rpcRoutes.cancelSync);
 
@@ -123,12 +132,12 @@ export const SyncProvider: FC<{ children: ReactNode }> = ({ children }) => {
   );
 
   const syncImages = useCallback(
-    async (stores?: StoreId[]) => {
+    async (stores?: StoreId[], options?: { replace?: boolean }) => {
       // No library fetch, but the run still ends in a shortcut reconcile
       // that writes shortcuts.vdf, so it needs the same active-user check.
       await prepareForSync();
       void imagesMut
-        .mutate(stores ?? null)
+        .mutate(stores ?? null, Boolean(options?.replace))
         .catch((e) => console.warn("[SyncContext] syncImages RPC failed", e));
       void syncStore.refresh();
     },

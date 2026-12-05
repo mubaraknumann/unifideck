@@ -5,21 +5,23 @@
 emits bus events at every stage so the frontend can render a
 progress bar + per-store status.
 
-This module holds construction, the single-flight queue
-(``sync_all`` / ``_enqueue``), the bus event handlers, and
-``cancel``. The per-run execution lives in ``_SyncRunMixin``
-(``sync_run_mixin.py``), library-cache persistence in
+This module holds construction, ``sync_all`` and the bus event
+handlers. The request queue, its background worker and ``cancel`` live
+in ``_SyncWorkerMixin`` (``sync_worker_mixin.py``); the plan each run
+executes in ``core/sync_queue.py``; when a run has really finished in
+``core/sync_run_tracker.py``. The per-run execution lives in
+``_SyncRunMixin`` (``sync_run_mixin.py``), library-cache persistence in
 ``_SyncCacheMixin`` (``sync_cache_mixin.py``), read-only queries in
 ``_SyncQueriesMixin``, result aggregation in ``_SyncResultsMixin``,
-and per-store scoping in ``_SyncScopeMixin`` — split for the 550-LOC
-volumetry cap.
+and the per-store entry points in ``_SyncScopeMixin``, split for the
+550-LOC volumetry cap.
 
 State retained across sync passes:
 
 * ``_all_games``       — per-store deduplicated library;
 * ``_last_sync_time``  — wall-clock timestamp;
 * ``_current_store``   — for progress display;
-* ``_lock``            — single-flight (only one sync at a time);
+* ``_lock``            — one run's fetch + finalize at a time;
 * ``_cancel_event``    — cooperative cancel signal.
 """
 
@@ -28,7 +30,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import time
 from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -37,13 +38,16 @@ from unifideck.event_bus import EventBus
 from unifideck.stores import StoreRegistry
 
 from .sync_cache_mixin import _SyncCacheMixin
-from .sync_finalize_mixin import _SyncFinalizeMixin
+from .sync_finalize_mixin import POST_SYNC_WATCHDOG_SECONDS, _SyncFinalizeMixin
+from .sync_generation import run_id_of
 from .sync_queries_mixin import _SyncQueriesMixin
+from .sync_queue import sync_plan
 from .sync_results_mixin import _SyncResultsMixin
 from .sync_run_mixin import _SyncRunMixin
-from .sync_scope import normalize_stores
+from .sync_run_tracker import RunTracker
 from .sync_scope_mixin import _SyncScopeMixin
-from .types import Events, Game, SyncRequest, SyncResult
+from .sync_worker_mixin import _SyncWorkerMixin
+from .types import Events, Game, SyncResult
 
 if TYPE_CHECKING:
     from unifideck.config import ConfigManager
@@ -58,16 +62,16 @@ DEFAULT_COOLDOWN_MS = DEFAULT_COOLDOWN_SECONDS * 1000
 
 class SyncService(
     _SyncCacheMixin, _SyncRunMixin, _SyncFinalizeMixin,
-    _SyncQueriesMixin, _SyncResultsMixin, _SyncScopeMixin,
+    _SyncQueriesMixin, _SyncResultsMixin, _SyncScopeMixin, _SyncWorkerMixin,
 ):
-    """Single-flight multi-store library sync orchestrator.
+    """Multi-store library sync orchestrator: one run at a time.
 
-    Composes the run loop (``_SyncRunMixin``), post-sync finalize
-    (``_SyncFinalizeMixin``), cache persistence (``_SyncCacheMixin``),
-    read-only queries (``_SyncQueriesMixin``), and result aggregation
-    (``_SyncResultsMixin``). The split is purely about file size —
-    externally this class still exposes the same API surface it
-    always did.
+    Composes the queue and worker (``_SyncWorkerMixin``), the run loop
+    (``_SyncRunMixin``), post-sync finalize (``_SyncFinalizeMixin``),
+    cache persistence (``_SyncCacheMixin``), read-only queries
+    (``_SyncQueriesMixin``), result aggregation (``_SyncResultsMixin``)
+    and the per-store entry points (``_SyncScopeMixin``). The split is
+    purely about file size.
     """
 
     def __init__(
@@ -107,19 +111,12 @@ class SyncService(
         self._launcher_path = launcher_path
         self._lock = asyncio.Lock()
         # ``time.monotonic()`` timestamp of the last ``self._lock``
-        # acquisition, ``None`` while free. Lets ``_enqueue`` report how
+        # acquisition, ``None`` while free. Lets ``enqueue`` report how
         # long an in-flight sync has been running when a new request
         # queues behind it — the single fact that distinguishes a merely
         # slow sync from a permanently wedged lock (UD-013).
         self._lock_acquired_at: float | None = None
-        # Smaller lock guarding ``_pending_request`` reads/writes,
-        # distinct from ``_lock`` (which gates whole runs) so an enqueue
-        # from another task doesn't wait for the in-flight sync.
-        self._request_lock = asyncio.Lock()
-        self._pending_request: SyncRequest | None = None
-        # True while one ``_enqueue`` call owns the queue and is working
-        # through it; every other request merges into ``_pending_request``.
-        self._draining = False
+        self._init_queue()
         self._cancel_event = asyncio.Event()
         self._all_games: dict[str, list[Game]] = {}
         self._last_sync_time: float | None = None
@@ -136,23 +133,20 @@ class SyncService(
         # 500ms polling loop via ``get_sync_progress → to_dict()``.
         from unifideck.core.sync_progress import SyncProgress
         self._progress = SyncProgress()
-        self._post_sync_pending: set[str] = set()
         # Run ids + last-completed-chain bookkeeping. Kept in its own
         # module because both facts need real explanation; see
         # ``core/sync_generation.py`` for the measured race they fix.
         from unifideck.core.sync_generation import SyncGeneration
         self._generation = SyncGeneration()
-        # Phases that post-sync services register; seeded into
-        # ``_post_sync_pending`` at every finalize so mark_complete only
-        # fires once every registered service reports done. Always-on
-        # phases are pre-listed; others register at bootstrap.
+        # Phases that post-sync services register; each run is complete
+        # only once every one of them reports done. Always-on phases are
+        # pre-listed; others register at bootstrap.
         self._registered_phases: set[str] = {"artwork", "metadata"}
-        self._watchdog_task: asyncio.Task[None] | None = None
-        # Clear while a run's post-sync chain is still working. The queue
-        # waits on it, so a queued run starts only once the previous one has
-        # fully finished — not just its fetch.
-        self._chain_idle = asyncio.Event()
-        self._chain_idle.set()
+        # When a run has really finished (post-sync chain included); the
+        # queue worker waits on it before starting the next run.
+        self._tracker = RunTracker(
+            self._on_run_end, watchdog_seconds=POST_SYNC_WATCHDOG_SECONDS,
+        )
         # In-flight per-store fetch task, held so :meth:`cancel` can
         # interrupt a slow ``store.get_library()`` mid-await.
         self._current_store_task: (
@@ -188,133 +182,31 @@ class SyncService(
         source: str = "manual",
         stores: Iterable[str] | None = None,
     ) -> SyncResult:
-        """Run a full multi-store sync. Queues behind an in-flight sync.
+        """Queue a sync and wait until the run serving it has finalized.
 
-        Wraps the args in a :class:`SyncRequest` and dispatches through
-        :meth:`_enqueue`. A second concurrent call merges into
-        ``_pending_request`` and runs as soon as the current sync
-        releases the lock; the response carries ``restart_pending=True``.
-
-        ``force=True`` is reserved for tests and admin actions that need
-        to bypass the queue entirely. Production callers leave it False.
+        For internal callers and tests that want the result. Every RPC
+        and background trigger uses :meth:`enqueue` instead, which
+        returns at once.
 
         Args:
-            force: bypass the lock + queue. Use sparingly.
-            fetch_artwork: when ``False``, skip the artwork phase.
-            resync_artwork: when ``True``, ArtworkService clears its
-                SGDB cache + ignores ``has_artwork`` so every game gets
-                a fresh download.
-            source: provenance string — ``"manual"`` (default),
-                ``"auth:<store>"``, ``"background"``, ``"scheduled"``.
+            force: bypass each store's own library cache.
+            fetch_artwork: when ``False``, download no artwork.
+            resync_artwork: download every artwork kind again,
+                overwriting what is on disk.
+            source: provenance — ``"manual"`` (default), ``"auth:<store>"``,
+                ``"refresh:<store>"``, ``"library_ready:<store>"``.
             stores: limit the run to these stores (``None`` = every
-                store); see ``core/sync_scope.py``.
+                store); see ``core/sync_queue.py``.
 
         Returns:
-            ``SyncResult`` from the full sync, or a queued-response when
-            the request was deferred.
+            The ``SyncResult`` of the run that served this request
+            (``error="cancelled"`` when it was cancelled first).
         """
-        request = SyncRequest(
-            kind="force" if force else "sync",
-            source=source,
-            fetch_artwork=fetch_artwork,
-            resync_artwork=resync_artwork,
-            stores=normalize_stores(stores),
-        )
-        is_force = request.kind == "force"
-        if force:
-            # Force path is a hard bypass — no queue interaction so
-            # tests / admin actions can drive the loop without
-            # interference. Skip _enqueue; go straight to the lock.
-            async with self._lock:
-                self._lock_acquired_at = time.monotonic()
-                try:
-                    return await self._run_sync(
-                        fetch_artwork=fetch_artwork,
-                        resync_artwork=resync_artwork,
-                        is_force=is_force,
-                        stores=request.stores,
-                    )
-                finally:
-                    self._lock_acquired_at = None
-        return await self._enqueue(request)
-
-    async def _enqueue(self, request: SyncRequest) -> SyncResult:
-        """Queue a :class:`SyncRequest`; runs queued requests one at a time.
-
-        Every request merges into ``_pending_request`` (force wins, flags OR,
-        store sets union). The first caller owns the queue and works through
-        it in :meth:`_drain_queue`; the rest get a "queued" result with
-        ``restart_pending=True``. A login mid-sync folds in the same way.
-
-        A queued run starts only once the previous run has *fully* finished,
-        post-sync chain included. Starting it when the fetch released the
-        lock made its chain cancel the previous one part-way, which with
-        per-store runs left the earlier store's metadata and artwork undone.
-        """
-        async with self._request_lock:
-            self._pending_request = (
-                self._pending_request.merge(request)
-                if self._pending_request is not None
-                else request
-            )
-        if self._draining or self._lock.locked():
-            held_for = (
-                f"{time.monotonic() - self._lock_acquired_at:.1f}s"
-                if self._lock_acquired_at is not None
-                else "unknown"
-            )
-            logger.info(
-                "[SyncService] sync request queued behind in-flight "
-                "(source=%s, kind=%s, held=%s)",
-                request.source, request.kind, held_for,
-            )
-            return SyncResult(
-                success=True,
-                games=[],
-                count=0,
-                duration_ms=0,
-                restart_pending=True,
-                source=request.source,
-            )
-        self._draining = True
-        try:
-            return await self._drain_queue()
-        finally:
-            self._draining = False
-
-    async def _drain_queue(self) -> SyncResult:
-        """Run queued requests until the queue is empty; return the last result.
-
-        Waits for the previous run's post-sync chain *outside* the lock, so
-        install-state flips (which take the lock) are not held up for the
-        minutes an artwork pass can take.
-        """
-        result = SyncResult(success=True, games=[], count=0, duration_ms=0)
-        # Only a queued request waits for the chain: with nothing queued the
-        # caller gets its result as soon as its own fetch is done.
-        while self._pending_request is not None:
-            await self._chain_idle.wait()
-            current = await self._take_pending()
-            if current is None:  # cancelled while waiting
-                return result
-            logger.info(
-                "[SyncService] starting queued sync (source=%s, kind=%s)",
-                current.source, current.kind,
-            )
-            async with self._lock:
-                self._lock_acquired_at = time.monotonic()
-                try:
-                    result = await self._run_sync(
-                        fetch_artwork=current.fetch_artwork,
-                        resync_artwork=current.resync_artwork,
-                        is_force=current.kind == "force",
-                        stores=current.stores,
-                        artwork_only=current.kind == "artwork",
-                    )
-                finally:
-                    self._lock_acquired_at = None
-            result.source = current.source
-        return result
+        ticket = await self.submit(sync_plan(
+            force=force, fetch_artwork=fetch_artwork,
+            resync_artwork=resync_artwork, source=source, stores=stores,
+        ))
+        return await ticket
 
     def _resolve_cooldown_ms(self) -> int:
         """Read ``sync.cooldown_seconds`` from config, default 5s.
@@ -338,67 +230,28 @@ class SyncService(
         """Declare that a post-sync service will emit ``phase``-done events.
 
         Called by services at bootstrap (e.g. ``CompatibilityService``
-        registering ``"proton_meta"``). The registered phase is added
-        to ``_post_sync_pending`` at the start of every sync, so
-        ``mark_complete`` only fires once every registered service has
-        reported done. Without this, a service whose phase hadn't been
+        registering ``"proton_meta"``). The run tracker waits for every
+        registered phase, so a run only completes once every registered
+        service has reported done. Without this, a service whose phase hadn't been
         pre-declared would be ignored and the bar would race to
         "complete" before it finished.
         """
         self._registered_phases.add(phase)
 
-    async def request_auth_sync(self, store: str) -> SyncResult:
-        """Queue a post-login sync. Called by AuthDispatcher after store auth.
+    async def _on_post_sync_phase(self, **kwargs: Any) -> None:
+        """Hand a phase-done event to the run tracker.
 
-        Without this, a successful store login while a sync is running
-        would silently drop the refresh. Routing through ``_enqueue``
-        means the new library shows up the moment the current sync
-        finishes.
+        ``async`` on purpose: the event bus runs plain ``def`` handlers on
+        a worker thread, where ending a run (an ``asyncio.Event`` set, the
+        size warm-up's ``create_task``) is unsafe or fails outright. That
+        is why the post-sync size warm-up never started before.
         """
-        # This store only: a full sync flipped every other row to Queued.
-        return await self.sync_all(source=f"auth:{store}", stores=[store])
-
-    def _on_post_sync_phase(self, **kwargs: Any) -> None:
-        """Handle POST_SYNC_PHASE_CHANGED (completion only).
-
-        Phase starts are triggered by SyncService directly. Completions
-        are tracked in ``_post_sync_pending`` — only when every
-        registered phase reports done do we ``mark_complete()``. This
-        prevents a race where metadata finishes before artwork (both
-        tasks are spawned concurrently at SYNC_COMPLETE time).
-        """
-        phase = kwargs.get("phase")
-        active = bool(kwargs.get("active", True))
-        if active:
+        if bool(kwargs.get("active", True)):
             return
-        # Drop a superseded run's phase-done before it can touch this run's
-        # pending set: an orphaned artwork batch finishing minutes late used
-        # to mark the *current* sync complete mid-download.
-        if self._generation.is_stale(kwargs):
-            logger.debug(
-                "[SyncService] ignoring stale %s phase-done (run %s != %s)",
-                phase, kwargs.get("run_id"), self._generation.run_id,
-            )
-            return
-        total = kwargs.get("total", 0)
+        phase = str(kwargs.get("phase") or "")
         if phase == "artwork":
-            self._progress.artwork_synced = total
-        # The metadata phase tracks its own per-source counters
-        # (steam/unifidb/metacritic) directly; this handler only needs
-        # to clear the phase from the pending set below.
-        pending: set[str] = getattr(self, "_post_sync_pending", set())
-        pending.discard(phase)
-        if not pending:
-            # Preserve a cancelled status — services' try/finally still
-            # emits the phase-done event after cancel, which would
-            # otherwise flip status from "cancelled" to "complete".
-            if self._progress.status != "cancelled":
-                self._progress.mark_complete()
-                self._spawn_size_backfill()
-                self._record_chain_complete()
-            self._bus.set_sync_progress(None)
-            # The run is fully finished; the next queued one may start.
-            self._chain_idle.set()
+            self._progress.artwork_synced = int(kwargs.get("total", 0) or 0)
+        self._tracker.phase_done(run_id_of(kwargs), phase)
 
     def resume_size_backfill(self) -> None:
         """Restart an interrupted size warm-up at plugin boot.
@@ -506,45 +359,3 @@ class SyncService(
             "[SyncService] flipped installed=%s for %s:%s (app_id=%s)",
             installed, store, store_game_id, target.app_id,
         )
-
-    async def cancel(self) -> bool:
-        """Request cancellation of the in-flight sync.
-
-        Cooperative: the sync loop checks ``self._cancel_event`` between
-        stores; ArtworkService and MetadataService check
-        ``progress.status == "cancelled"`` between per-game iterations.
-        The bus emit signals services that don't poll the progress
-        object so they can flush queued work.
-
-        Returns ``False`` immediately if no sync is running; otherwise
-        ``True`` — the running code finds out via ``_cancel_event``
-        and/or ``progress.status`` and exits at its next checkpoint.
-
-        Covers the post-sync chain too, not just the fetch, and drops any
-        queued request: Cancel stops syncing rather than skipping ahead to
-        the next queued store.
-        """
-        if not self._lock.locked() and self._chain_idle.is_set():
-            return False
-        self._pending_request = None
-        # Metadata and compat do not announce a phase cancelled by the
-        # user, so the pending set would never drain; release the queue
-        # here instead of leaving it to the 30-minute watchdog.
-        self._chain_idle.set()
-        self._cancel_event.set()
-        # Mark progress cancelled so the post-sync service loops see it
-        # at their next iteration (essential for cancellation mid-post-
-        # sync, where the per-store loop has already returned).
-        self._progress.mark_cancelled()
-        # Forcefully interrupt the in-flight store fetch so the loop
-        # doesn't wait for the current ``store.get_library()`` to
-        # finish; CancelledError propagates through its awaits and
-        # ``_run_sync``'s ``except`` turns it into a clean result.
-        current_task = self._current_store_task
-        if current_task is not None and not current_task.done():
-            current_task.cancel()
-        # Broadcast so non-polling listeners (frontend SyncContext) get
-        # notified. Idempotent — a second emit has no observable effect.
-        await self._bus.emit(Events.SYNC_CANCELLED)
-        logger.info("[SyncService] cancel requested")
-        return True

@@ -4,10 +4,11 @@
  * Each row shows the store's icon (green when signed in, white when not),
  * its localised name, a status slot, the Sign in / Sign out button and,
  * for a signed-in store, a three-dot button. That opens
- * `StoreOptionsModal` with the store's own actions: Sync games, Sync
- * images, Open store. Every action closes the modal, so its result shows
- * in the row's status slot. Syncing every store is Library Sync's job,
- * the section below.
+ * `StoreOptionsModal` with `StoreOptionsBody`: the store's game count and
+ * status (live while the modal is open) and its actions: Sync games, Sync
+ * images, Replace all images, Open store. Every action closes the modal,
+ * so its result shows in the row's status slot. Syncing every store is
+ * Library Sync's job, the section below.
  *
  * The status slot is empty unless a sync involves the store: progress,
  * an animated arrow while it waits its turn, "Sync failed", or a brief
@@ -17,46 +18,35 @@
  * its code beneath the store's row, without opening the modal.
  *
  * Status comes from the per-store rows the backend reports on
- * `get_sync_progress` (`SyncProgress.stores`, `queued`) and is worded by
- * `storeStatus.ts`. An expired or failed
+ * `get_sync_progress` (`SyncProgress.stores`, `queued`), read by
+ * `useStoreRowState` and worded by `storeStatus.ts`. An expired or failed
  * sign-in takes the status slot instead, so it never looks like a store
  * that was simply never connected.
  *
  * Driver hooks (`useStores`, `useStoreAuth`, `useSync`) come from the
  * current architecture so the data plane is unchanged.
  */
-import {
-  ComponentProps,
-  FC,
-  ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { FC, ReactNode, useEffect } from "react";
 import { DialogButton, Focusable, showModal } from "@decky/ui";
 import { PanelSection } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
-import { FaEllipsisV, FaImage, FaSync } from "react-icons/fa";
+import { FaEllipsisV, FaSync } from "react-icons/fa";
 import { useStores } from "../../contexts/StoreContext";
 import { useSync } from "../../contexts/SyncContext";
 import { useStoreAuth } from "../../hooks/useStoreAuth";
-import { useSyncCooldown } from "../../hooks/useSyncCooldown";
 import { hasStorefront } from "../../services/store/StorefrontLauncher";
 import { syncStore } from "../../stores/sync-store";
 import { StoreIcon } from "../shared/StoreIcon";
 import { StoreOptionsModal } from "../modals/StoreOptionsModal";
 import { StoreAuthButton } from "./StoreAuthButton";
 import { StoreStorefrontButton } from "./StoreStorefrontButton";
+import { StoreOptionsBody } from "./StoreOptionsBody";
+import { useStoreRowState } from "./storeRowState";
 import { STORE_ROW_CSS } from "./storeConnections.css";
-import {
-  type StoreStatusLine,
-  formatStoreStatus,
-  isQueued,
-} from "./storeStatus";
+import type { StoreStatusLine } from "./storeStatus";
 import { AuthDispatcher } from "../../services/auth/AuthDispatcher";
 import { usePendingSignIn } from "../../stores/pending-signin-store";
 import type { StoreId } from "../../types/api";
-import type { StoreSyncState } from "../../types/syncProgress";
 import { useAuth } from "../../contexts/AuthContext";
 import { StatusRow } from "../shared/StatusRow";
 import { UI, TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
@@ -143,45 +133,6 @@ const PendingSignInRow: FC<{ storeId: StoreId }> = ({ storeId }) => {
  */
 const LISTED_LAST: readonly StoreId[] = ["gamevault"];
 
-/** How long "Done" / "Cancelled" shows before the row goes back to idle. */
-const FINISHED_VISIBLE_MS = 4000;
-
-/** States in which a store is part of the run still in progress. */
-const IN_RUN_STATES: readonly StoreSyncState[] = [
-  "queued",
-  "active",
-  "waiting",
-];
-
-/**
- * True for a few seconds after `state` turns `done` / `cancelled`.
- *
- * Only a transition counts: a row that was already finished when the QAM
- * opened stays blank, not a stale "Done".
- */
-function useRecentlyFinished(state: StoreSyncState | undefined): boolean {
-  const [recent, setRecent] = useState(false);
-  const previous = useRef(state);
-  useEffect(() => {
-    const was = previous.current;
-    previous.current = state;
-    if (state !== "done" && state !== "cancelled") {
-      setRecent(false);
-      return undefined;
-    }
-    if (was === state) return undefined;
-    setRecent(true);
-    const id = window.setTimeout(() => setRecent(false), FINISHED_VISIBLE_MS);
-    return () => window.clearTimeout(id);
-  }, [state]);
-  return recent;
-}
-
-interface RowProps {
-  /** Cooldown after a run ends, shared by every sync button. */
-  canSync: boolean;
-}
-
 /**
  * The status slot. A queued store gets a turning arrow, labelled for
  * screen readers; everything else is text.
@@ -246,27 +197,28 @@ const OptionsRow: FC<{
 };
 
 /**
- * Opens the options modal. Each action is wrapped to close it first, so a
- * sign-in's own modal never stacks on this one.
+ * Opens a store's options modal. Every action inside closes it first, so
+ * a sign-in's or a confirmation's own modal never stacks on this one.
  */
 function openOptions(
-  props: Omit<
-    ComponentProps<typeof StoreOptionsModal>,
-    "onCancel" | "children"
-  >,
-  actions: (close: () => void) => ReactNode,
+  icon: ReactNode,
+  title: string,
+  body: (close: () => void) => ReactNode,
 ): void {
   const handle = showModal(
-    <StoreOptionsModal {...props} onCancel={() => handle.Close()}>
-      {actions(() => handle.Close())}
+    <StoreOptionsModal
+      icon={icon}
+      title={title}
+      onCancel={() => handle.Close()}
+    >
+      {body(() => handle.Close())}
     </StoreOptionsModal>,
   );
 }
 
-const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
+const StoreRow: FC<{ storeId: StoreId; displayName: string }> = ({
   storeId,
   displayName,
-  canSync,
 }) => {
   const { t } = useTranslation();
   const { loading: authLoading } = useAuth();
@@ -284,21 +236,7 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
       : status === "error"
       ? t("storeConnections.signInProblem")
       : null;
-  const row = sync.progress?.stores?.[storeId];
-  const recentlyFinished = useRecentlyFinished(row?.state);
-  const queued = isQueued(sync.progress?.queued, storeId);
-  const line: StoreStatusLine = problem
-    ? { text: problem, tone: "error" }
-    : formatStoreStatus(t, {
-        connected: isConnected,
-        row,
-        queued,
-        recentlyFinished,
-      });
-  // Another store's run does not block this row: a press queues behind it.
-  const inRun =
-    sync.isSyncing && row !== undefined && IN_RUN_STATES.includes(row.state);
-  const syncDisabled = inRun || queued || !canSync;
+  const { line } = useStoreRowState(storeId, isConnected, problem);
   const icon = (
     <StoreIcon
       store={storeId}
@@ -309,55 +247,25 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
 
   // A signed-out store has no actions besides Sign in, which is on the row.
   const onOptions = (): void =>
-    openOptions(
-      {
-        icon,
-        title: displayName,
-        status: line,
-        // The last synced library, kept between runs; 0 before the first.
-        gamesListed: t("storeConnections.gamesListed", {
-          count: sync.progress?.store_summary?.[storeId]?.count ?? 0,
-        }),
-      },
-      (close) => (
-        <>
-          {isConnected && (
-            <>
-              <DialogButton
-                className="unifideck-store-action"
-                disabled={syncDisabled}
-                onClick={() => {
-                  close();
-                  void sync.syncGames([storeId]);
-                }}
-              >
-                <FaSync />
-                {t("storeConnections.syncGames")}
-              </DialogButton>
-              <DialogButton
-                className="unifideck-store-action"
-                disabled={syncDisabled}
-                onClick={() => {
-                  close();
-                  void sync.syncImages([storeId]);
-                }}
-              >
-                <FaImage />
-                {t("storeConnections.syncImages")}
-              </DialogButton>
-            </>
-          )}
-          {hasStorefront(storeId) && (
+    openOptions(icon, displayName, (close) => (
+      <StoreOptionsBody
+        storeId={storeId}
+        displayName={displayName}
+        close={close}
+        onSyncGames={() => void sync.syncGames([storeId])}
+        onSyncImages={(replace) => void sync.syncImages([storeId], { replace })}
+        storefront={
+          hasStorefront(storeId) && (
             <StoreStorefrontButton
               store={storeId}
               isConnected={isConnected}
               busy={busy}
               onPress={close}
             />
-          )}
-        </>
-      ),
-    );
+          )
+        }
+      />
+    ));
 
   return (
     <>
@@ -384,7 +292,6 @@ const StoreRow: FC<RowProps & { storeId: StoreId; displayName: string }> = ({
 export const StoreConnections: FC = () => {
   const { t } = useTranslation();
   const { stores, loading, error, refetch } = useStores();
-  const cooldown = useSyncCooldown();
 
   // The status poll only runs while a sync does, so read the queued
   // request once when the panel opens.
@@ -430,7 +337,6 @@ export const StoreConnections: FC = () => {
             key={s.name}
             storeId={s.name}
             displayName={s.display_name}
-            canSync={cooldown.canSync}
           />
         ))}
       </Focusable>

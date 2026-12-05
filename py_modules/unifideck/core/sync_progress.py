@@ -30,7 +30,7 @@ the run is not), ``done``, ``error`` and ``cancelled``.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from typing import Any
 
 # Percentage allocation per phase. The progress bar always moves
@@ -86,6 +86,9 @@ class SyncProgress:
         # Per-store rows for the stores this run covers; see the module
         # docstring for the states. Replaced wholesale by ``begin_stores``.
         self.stores: dict[str, dict[str, Any]] = {}
+        # The run this tracker currently describes. Post-sync services
+        # compare a trigger's ``run_id`` against it and drop a stale one.
+        self.run_id: int | None = None
         self._lock: asyncio.Lock = asyncio.Lock()
 
     # ── Phase-entry helpers ────────────────────────────────────
@@ -99,21 +102,27 @@ class SyncProgress:
         }
 
     def begin_stores(
-        self, store_names: Iterable[str], *, fetching: bool = True,
+        self,
+        store_names: Iterable[str],
+        *,
+        fetching: bool | Collection[str] = True,
     ) -> None:
         """Reset the per-store rows for a new run.
 
         Args:
             store_names: every store the run covers.
-            fetching: ``True`` when the run fetches libraries, so each
-                store queues for its turn; ``False`` for an artwork-only
-                run, where every store goes straight to ``waiting``.
+            fetching: the stores whose library the run fetches (``True``
+                for all of them). Each queues for its fetch turn; a
+                store that is not fetched (artwork only) goes straight
+                to ``waiting``.
         """
-        state = "queued" if fetching else "waiting"
-        self.stores = {
-            name: _store_row(state, "games" if fetching else "")
-            for name in store_names
-        }
+        self.stores = {}
+        for name in store_names:
+            fetched = fetching if isinstance(fetching, bool) else name in fetching
+            self.stores[name] = (
+                _store_row("queued", "games") if fetched
+                else _store_row("waiting", "")
+            )
 
     def finish_store_fetch(
         self, store_name: str, count: int, error: str | None,
@@ -180,7 +189,7 @@ class SyncProgress:
     def start_artwork(
         self, total: int, label: str = "sync.checkingExistingArtwork",
     ) -> None:
-        self.status = "artwork"
+        self._enter("artwork")
         self.artwork_total = total
         self.artwork_synced = 0
         self.current_game = {
@@ -201,7 +210,7 @@ class SyncProgress:
         ``0`` makes the frontend's ``> 0`` gate hide the row so
         we don't display a counter for work that hasn't started.
         """
-        self.status = "metadata"
+        self._enter("metadata")
         self.steam_total = total
         self.steam_synced = 0
         self.unifidb_total = total
@@ -215,13 +224,24 @@ class SyncProgress:
         self, total: int, label: str = "sync.fetchingEnhancedMetadata",
     ) -> None:
         """Enter the Compatibility (ProtonDB + Deck-Verified) phase."""
-        self.status = "proton_meta"
+        self._enter("proton_meta")
         self.compat_total = total
         self.compat_synced = 0
         self.current_game = {
             "label": label,
             "values": {"synced": 0, "total": total},
         }
+
+    def _enter(self, phase: str) -> None:
+        """Move to ``phase`` unless the run was cancelled.
+
+        A post-sync phase can still start after a cancel (its trigger was
+        already on its way). Overwriting "cancelled" there let the run
+        finish as complete and be recorded as a completed chain, so the
+        next sync skipped the artwork the cancel had cut short.
+        """
+        if self.status != "cancelled":
+            self.status = phase
 
     def mark_complete(self) -> None:
         self.status = "complete"

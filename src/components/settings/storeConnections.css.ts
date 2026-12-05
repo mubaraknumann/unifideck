@@ -165,6 +165,13 @@ export const STORE_ROW_CSS = `
   z-index: 1;
 }
 
+/* Replace all images overwrites images the user set by hand: its icon
+   says "danger", the label keeps Steam's colour for contrast (same rule as
+   the Uninstall button). */
+.unifideck-store-replace-images svg {
+  color: ${UI.dangerText};
+}
+
 /* The storefront stays disabled for a few seconds while Steam brings the
    window up. Dim it so the button doesn't look broken in the meantime. */
 .unifideck-store-shop-button:disabled {

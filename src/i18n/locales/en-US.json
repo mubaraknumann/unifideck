@@ -176,7 +176,11 @@
     "progressImages": "{{done}}/{{count}} image",
     "progressImages_other": "{{done}}/{{count}} images",
     "options": "Options for {{store}}",
-    "gamesListed": "Games listed: {{count}}"
+    "gamesListed": "Games listed: {{count}}",
+    "replaceImages": "Replace all images",
+    "replaceImagesTitle": "Replace {{store}} images?",
+    "replaceImagesBody": "Every image is downloaded again. Images you set yourself are replaced.",
+    "replaceImagesConfirm": "Replace"
   },
   "librarySync": {
     "title": "LIBRARY SYNC",

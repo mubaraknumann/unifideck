@@ -28,7 +28,11 @@ import aiohttp
 
 from unifideck.compatibility import CompatLibrary
 from unifideck.compatibility.library import needs_refetch
-from unifideck.core.sync_generation import UNTAGGED_RUN_ID, run_id_of
+from unifideck.core.sync_generation import (
+    UNTAGGED_RUN_ID,
+    is_stale_trigger,
+    run_id_of,
+)
 from unifideck.core.sync_scope import scoped_games
 from unifideck.core.types import Game
 from unifideck.core.types.events import Events
@@ -139,7 +143,17 @@ class CompatibilityService:
         # Audit register item 41; found by the new subscribe-side arm of
         # validate_event_schemas.py.
         sync_kwargs = kwargs.get("sync_kwargs") or {}
-        # Only the stores this run covers (``core/sync_scope.py``).
+        # A trigger from a run that is no longer live must not cancel the
+        # live run's compat pass or start one nobody is waiting for.
+        if is_stale_trigger(sync_kwargs, getattr(self, "_bus", None)):
+            logger.info(
+                "[CompatibilityService] artwork done for run %s, which is "
+                "no longer live — not starting compat",
+                run_id_of(sync_kwargs),
+            )
+            return
+        # Only the stores whose library this run fetched; an images-only
+        # run fetched none, so compat ratings are left alone.
         games = scoped_games(sync_kwargs.get("games") or [], sync_kwargs)
         is_force = bool(sync_kwargs.get("is_force"))
         prior = self._enrichment_task
@@ -149,11 +163,7 @@ class CompatibilityService:
             self._run_enrichment(
                 games, is_force=is_force,
                 run_id=run_id_of(sync_kwargs),
-                # Artwork-only runs leave compat ratings alone.
-                skip=bool(
-                    sync_kwargs.get("skip_chain")
-                    or sync_kwargs.get("artwork_only"),
-                ),
+                skip=bool(sync_kwargs.get("skip_chain")),
             ),
             name="compatibility-enrichment",
         )
