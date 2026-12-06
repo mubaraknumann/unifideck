@@ -135,6 +135,9 @@ class RuntimeState:
     """
     proton_path: Path | None = None
     proton_tool_id: str | None = None
+    # True when the user chose this Proton (the game's or the global Steam
+    # setting): a failure then stops the launch instead of switching to GE.
+    proton_chosen: bool = False
     prefix_path: Path | None = None
     umu_store_code: str | None = None
     umu_id: str | None = None

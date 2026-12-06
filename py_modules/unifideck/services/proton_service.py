@@ -68,9 +68,32 @@ class ProtonService:
         self._ge_task = asyncio.create_task(self._maintain_ge())
 
     async def _maintain_ge(self) -> None:
-        """Install the latest GE, then audit the GE trees in use."""
+        """Install the latest GE, audit the GE trees in use, then prune old ones."""
         await self._ensure_latest_ge()
         await self._audit_in_use_ges()
+        await self._prune_old_ges()
+
+    async def _prune_old_ges(self) -> None:
+        """Record every game's Proton choice, then remove old GE versions we installed.
+
+        The rules live in ``ge_prune``; a game's own Compatibility choice
+        always keeps its Proton.
+        """
+        try:
+            from unifideck.core import compat_tool_bridge
+            from unifideck.launcher.proton.infrastructure import (
+                ge_prune,
+                ge_selection_ledger,
+                selector,
+            )
+
+            mapped = await asyncio.to_thread(selector.steam_mapped_tools)
+            await asyncio.to_thread(ge_selection_ledger.stamp, mapped)
+            removed = await asyncio.to_thread(ge_prune.prune_old_ges)
+            if removed:
+                await asyncio.to_thread(compat_tool_bridge.prune_dead_links)
+        except Exception:
+            logger.exception("[ProtonService] removing old GE-Proton versions failed")
 
     async def _audit_in_use_ges(self) -> None:
         """Re-download any in-use GE-Proton whose files no longer match GE's release.
@@ -78,7 +101,8 @@ class ProtonService:
         Sequential and off the event loop: each audit hashes a ~1.6 GB tree
         (~4-8 s) and a repair downloads ~600 MB. A tree with no manifest yet
         gets one download to build it. Never deletes a Proton; only our own
-        download leftovers are swept afterwards.
+        download leftovers are swept afterwards. Old versions are
+        ``_prune_old_ges``'s job.
         """
         try:
             from unifideck.launcher.proton.infrastructure import ge_repair

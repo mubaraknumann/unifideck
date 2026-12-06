@@ -10,12 +10,15 @@ So the Proton is decided once, here, before any setup step runs, and the
 setup steps and the launch all use it:
 
 * a choice wins: the game's Steam Compatibility setting, an older per-game
-  pin, or the Unifideck-wide default;
-* a fresh install uses the GE it was installed with (``ctx.proton_tool``);
-* otherwise nobody chose. A game whose prefix another Proton already set up
-  keeps that Proton. A game with no prefix yet, or one GE set up, runs on
-  GE, and the launcher writes that GE into the game's Steam Compatibility
-  setting so it shows there and the next launch reads it.
+  pin, the Unifideck-wide default, or Steam's global Steam Play setting. It
+  is never replaced; if it fails, the launch stops (``proton_choice``);
+* a fresh install uses the GE it was installed with (``ctx.proton_tool``),
+  which happens only when nobody chose;
+* otherwise nobody chose (the game and the global setting both "Default").
+  A game whose prefix another Proton already set up keeps that Proton. A
+  game with no prefix yet, or one GE set up, runs on GE, and the launcher
+  writes that GE into the game's Steam Compatibility setting so it shows
+  there and the next launch reads it.
 
 Ubisoft and Battle.net never switch: their client and games share a prefix.
 Stdlib-only at import: this runs under the system python out-of-process.

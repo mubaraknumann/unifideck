@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "المتطلبات جاهزة",
       "protonDamagedMessage": "إعادة التنزيل",
       "protonRepairHeld": "تالف: {{version}}",
+      "chosenProtonMissing": "مفقود: {{version}}",
+      "chosenProtonFailed": "فشل: {{version}}",
       "protonReadyBody": "تم تثبيت {{version}}",
       "protonSwitchedTo": "استخدام {{version}}",
       "redistributablesInstalled": "أُضيفت المكتبات",

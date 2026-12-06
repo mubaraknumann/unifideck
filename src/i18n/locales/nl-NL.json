@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Vereisten gereed",
       "protonDamagedMessage": "Opnieuw ophalen",
       "protonRepairHeld": "Defect: {{version}}",
+      "chosenProtonMissing": "Ontbreekt: {{version}}",
+      "chosenProtonFailed": "Mislukt: {{version}}",
       "protonReadyBody": "Klaar: {{version}}",
       "protonSwitchedTo": "Nu {{version}}",
       "redistributablesInstalled": "Libraries klaar",

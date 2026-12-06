@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Prerequisiti ok",
       "protonDamagedMessage": "Nuovo download",
       "protonRepairHeld": "Guasto: {{version}}",
+      "chosenProtonMissing": "Manca: {{version}}",
+      "chosenProtonFailed": "Errore: {{version}}",
       "protonReadyBody": "Pronto {{version}}",
       "protonSwitchedTo": "Uso {{version}}",
       "redistributablesInstalled": "Librerie pronte",

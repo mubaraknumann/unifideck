@@ -153,6 +153,9 @@ async def handle_launcher_error(
 
     if isinstance(err, LicenceRefusedError):
         await emit_licence_refused_toast(svc, ctx, err.refusal)
+    elif getattr(err, "context", {}).get("toasted"):
+        # The raising site already told the user what failed (a chosen Proton).
+        logger.error("[ErrorToasts] launch of %s failed: %s", ctx.game_key, err_msg)
     else:
         await emit_launcher_error_toast(svc, ctx, err_code)
 

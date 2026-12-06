@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Готово",
       "protonDamagedMessage": "Загрузка заново",
       "protonRepairHeld": "Сломан: {{version}}",
+      "chosenProtonMissing": "Нет: {{version}}",
+      "chosenProtonFailed": "Сбой: {{version}}",
       "protonReadyBody": "Готово: {{version}}",
       "protonSwitchedTo": "Теперь {{version}}",
       "redistributablesInstalled": "Установлено",

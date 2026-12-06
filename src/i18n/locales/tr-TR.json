@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Ön koşul tamam",
       "protonDamagedMessage": "Yeniden iniyor",
       "protonRepairHeld": "Hasarlı: {{version}}",
+      "chosenProtonMissing": "Eksik: {{version}}",
+      "chosenProtonFailed": "Başarısız: {{version}}",
       "protonReadyBody": "Yüklendi: {{version}}",
       "protonSwitchedTo": "Aktif: {{version}}",
       "redistributablesInstalled": "Eklendi",

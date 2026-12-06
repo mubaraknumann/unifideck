@@ -102,6 +102,10 @@ class DownloadItem:
     #: The Proton a fresh install was set up on (latest GE); the frontend makes
     #: it the game's Steam compatibility tool. None: leave Steam's setting alone.
     proton_tool: str | None = None
+    #: The game's shortcut appid, set when the install finishes so the
+    #: install-time prefix setup reads the same Steam Proton settings as a
+    #: launch. Runtime only; 0 when unknown.
+    steam_app_id: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise to a JSON-friendly dict.

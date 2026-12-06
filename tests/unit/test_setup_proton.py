@@ -5,7 +5,8 @@ first one's shared install, and the second Proton's Wine writes through them
 (measured: Proton Experimental rewrote a DLL inside the shared GE-Proton, so
 every GE game saw a damaged Proton and it was re-downloaded on every start).
 
-The rules pinned here: a choice wins; a game nobody chose for runs on GE
+The rules pinned here: a choice wins (the game's or the global Steam
+setting); a game nobody chose for runs on GE
 (written into Steam's per-game setting) unless another Proton already owns
 its prefix; Ubisoft and Battle.net never switch.
 """
@@ -52,7 +53,8 @@ def _prefix(tmp_path, *, set_up_by=None, created_by=None):
     return root
 
 
-_DEFAULT = (_EXPERIMENTAL / "proton", "proton_experimental", "global-default")
+# Nobody chose: the game and the global Steam setting are both "Default".
+_DEFAULT = (_EXPERIMENTAL / "proton", "proton_experimental", "default")
 
 
 # ── who set the prefix up ───────────────────────────────────────────
@@ -76,7 +78,7 @@ def test_is_ge_tool(name, ge):
 
 # ── a choice wins ───────────────────────────────────────────────────
 
-@pytest.mark.parametrize("source", ["steam", "saved", "unifideck"])
+@pytest.mark.parametrize("source", ["steam", "saved", "unifideck", "global-default"])
 def test_a_choice_is_kept_even_with_no_prefix(tmp_path, tools, source):
     chosen = (_EXPERIMENTAL / "proton", "proton_experimental", source)
 

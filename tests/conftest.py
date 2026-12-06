@@ -312,12 +312,15 @@ def _isolate_ge_install(tmp_path_factory, monkeypatch):
         ge_install_lock,
         ge_installer,
         ge_marker,
+        ge_selection_ledger,
     )
 
     scratch = tmp_path_factory.mktemp("ge-isolation")
     monkeypatch.setattr(ge_installer, "COMPAT_TOOLS_DIR", scratch / "compatibilitytools.d")
     monkeypatch.setattr(ge_install_lock, "INSTALL_LOCK", scratch / "ge_install.lock")
     monkeypatch.setattr(ge_marker, "_MARKER", scratch / "proton_ge_latest.json")
+    # Every launch test stamps the Proton it chose into this ledger.
+    monkeypatch.setattr(ge_selection_ledger, "LEDGER", scratch / "ge_selection_seen.json")
 
 
 @pytest.fixture(autouse=True)

@@ -32,6 +32,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from unifideck.launcher.types.errors import ProtonUnavailableError
 from unifideck.launcher.wrapper_stores import prefix_owns_game_install
 
 if TYPE_CHECKING:
@@ -88,6 +89,8 @@ async def _run_one(
     try:
         await ensure_prefix_initialized(plan)
         return await apply_prefix_compat(plan)
+    except ProtonUnavailableError:
+        raise  # the user's chosen Proton failed: stop, never carry on
     except Exception:
         logger.exception(
             "[prefix_setup] prefix init/compat failed for %s (continuing)",
@@ -303,8 +306,10 @@ def _decide_proton(
     from unifideck.launcher.proton.infrastructure.prefix_layout import (
         normalize_prefix_root,
     )
+    from unifideck.launcher.proton.infrastructure.selector import CHOSEN_SOURCES
 
     selected = select_proton_with_source(ctx.steam_app_id, ctx.game_key)
+    state.proton_chosen = selected[2] in CHOSEN_SOURCES
     try:
         plan = _build_plan(ctx, state, python_bin, (selected[0], selected[1]), None)
         path, tool, write = setup_proton.choose(
@@ -315,7 +320,18 @@ def _decide_proton(
         return selected[0], selected[1]
     if write:
         request_steam_compat_tool(ctx.steam_app_id, tool, ctx.game_key)
+    _record_choice(tool)
     return path, tool
+
+
+def _record_choice(tool: str) -> None:
+    """Note that a launch ran with ``tool``, so ``ge_prune`` keeps it a while."""
+    try:
+        from unifideck.launcher.proton.infrastructure import ge_selection_ledger
+
+        ge_selection_ledger.stamp([tool])
+    except Exception:
+        logger.exception("[prefix_setup] could not record Proton choice %s", tool)
 
 
 async def setup_prefix(
@@ -392,6 +408,10 @@ async def _recover_from_hang(
     tool. The switch is a Proton-family change, so ``prefix_init`` resets the
     half-built prefix first: GE sets it up from scratch, never on top.
     """
+    if state.proton_chosen:
+        from unifideck.launcher.proton.infrastructure import proton_choice
+
+        raise proton_choice.setup_failed(default_tool, "prefix setup (timed out)", ctx.game_key)
     ge_path, ge_tool = select_managed_ge_proton()
     if ge_tool == default_tool:
         logger.warning(

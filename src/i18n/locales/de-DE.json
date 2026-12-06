@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Bereit",
       "protonDamagedMessage": "Wird neu geladen",
       "protonRepairHeld": "Defekt: {{version}}",
+      "chosenProtonMissing": "Fehlt: {{version}}",
+      "chosenProtonFailed": "Fehler: {{version}}",
       "protonReadyBody": "Fertig: {{version}}",
       "protonSwitchedTo": "Nutze {{version}}",
       "redistributablesInstalled": "Bibliotheken da",

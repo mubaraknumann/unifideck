@@ -13,8 +13,9 @@ Two rules bound what it touches:
   external manager's alias (ProtonPlus ``Proton-GE Latest``) is that
   manager's to repair.
 * it never deletes a Proton. A damaged tree is replaced by a fresh copy of
-  the same tag; unused trees are the user's to keep or remove. The only
-  things it deletes are our own temporary download leftovers.
+  the same tag. The only things it deletes are our own temporary download
+  leftovers. Removing old GE versions Unifideck installed is ``ge_prune``'s
+  job, under its own rules.
 """
 from __future__ import annotations
 
@@ -78,7 +79,16 @@ def ge_trees_in_use() -> list[str]:
     if default:
         names.add(default)
     names |= selector.steam_mapped_tools()
+    return sorted(resolve_ge_tags(names))
 
+
+def resolve_ge_tags(names: set[str]) -> set[str]:
+    """The ``compatibilitytools.d/GE-Proton<x>-<y>`` dirs ``names`` refer to.
+
+    A name is a directory name, or the internal or display name a tool's
+    ``compatibilitytool.vdf`` declares (``GE-Proton11-11-x86_64``), which
+    is what Steam writes into ``CompatToolMapping``.
+    """
     compat = ge_installer.COMPAT_TOOLS_DIR
     tags: set[str] = set()
     for name in names:
@@ -89,7 +99,7 @@ def ge_trees_in_use() -> list[str]:
         tool_dir = script.parent if script else None
         if tool_dir and tool_dir.parent == compat and GE_DIR_RE.match(tool_dir.name):
             tags.add(tool_dir.name)
-    return sorted(tags)
+    return tags
 
 
 def audit_ge(

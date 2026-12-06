@@ -150,10 +150,11 @@ async def test_warmup_timeout_is_best_effort(tmp_path):
 async def test_make_prefix_warmup_passes_item_fields(monkeypatch):
     captured = {}
 
-    async def _fake(store, game_id, install_path, *, cloud_svc=None, proton_tool=None):
+    async def _fake(store, game_id, install_path, *, cloud_svc=None, proton_tool=None, steam_app_id=0):
         captured.update(
             store=store, game_id=game_id,
             install_path=install_path, cloud_svc=cloud_svc, proton_tool=proton_tool,
+            steam_app_id=steam_app_id,
         )
 
     monkeypatch.setattr(warmup_mod, "warmup_install_prefix", _fake)
@@ -162,12 +163,13 @@ async def test_make_prefix_warmup_passes_item_fields(monkeypatch):
 
     item = _item("gog")
     item.proton_tool = "GE-Proton11-12"
+    item.steam_app_id = 4184012976
     await hook(item)
 
     assert captured == {
         "store": "gog", "game_id": "g1",
         "install_path": "/data/install/g1", "cloud_svc": sentinel_cloud,
-        "proton_tool": "GE-Proton11-12",
+        "proton_tool": "GE-Proton11-12", "steam_app_id": 4184012976,
     }
 
 

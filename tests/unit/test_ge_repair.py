@@ -388,12 +388,16 @@ async def test_startup_runs_the_audit_after_the_latest_install(monkeypatch):
     async def _audit():
         order.append("audit")
 
+    async def _prune():
+        order.append("prune")
+
     monkeypatch.setattr(svc, "_ensure_latest_ge", _latest)
     monkeypatch.setattr(svc, "_audit_in_use_ges", _audit)
+    monkeypatch.setattr(svc, "_prune_old_ges", _prune)
 
     await svc._maintain_ge()
 
-    assert order == ["latest", "audit"]
+    assert order == ["latest", "audit", "prune"]
 
 
 def test_compat_tool_names_reads_every_mapping_row():

@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Все готово",
       "protonDamagedMessage": "Скачаємо знову",
       "protonRepairHeld": "Зламано: {{version}}",
+      "chosenProtonMissing": "Немає: {{version}}",
+      "chosenProtonFailed": "Збій: {{version}}",
       "protonReadyBody": "Додано {{version}}",
       "protonSwitchedTo": "Тепер {{version}}",
       "redistributablesInstalled": "Файли додано",

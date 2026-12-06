@@ -1,4 +1,8 @@
-"""A fresh install is set up on the latest GE and gets it as its Steam setting.
+"""A fresh install nobody chose a Proton for is set up on the latest GE.
+
+"Nobody chose" means the game's and the global Steam setting are both
+"Default"; a choice in either is what the prefix is set up on, and it is never
+overwritten.
 
 On a Steam Deck Steam's global Steam Play default is Valve's Proton, which
 ships no FFmpeg, so a 32-bit game's H.264 intro crashed it (2026-11-15). Steam's
@@ -16,6 +20,7 @@ import pytest
 
 from unifideck.core.types import InstallResult
 from unifideck.launcher import proton as proton_pkg
+from unifideck.launcher.proton.infrastructure import selector
 from unifideck.launcher.wrapper_stores import WRAPPER_STORES
 from unifideck.services.download import worker_helpers
 from unifideck.services.download.models import DownloadItem
@@ -34,7 +39,24 @@ def _item(store: str = "ea", *, update: bool = False) -> DownloadItem:
 def latest_ge(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, str]]:
     picks = [_GE]
     monkeypatch.setattr(proton_pkg, "select_managed_ge_proton", lambda: picks[0])
+    monkeypatch.setattr(selector, "chosen_proton", lambda _appid, _key: None)
     return picks
+
+
+@pytest.mark.parametrize("choice", [
+    ("GE-Proton11-11-x86_64", "steam"), ("proton_experimental", "global-default"),
+])
+async def test_a_chosen_proton_is_never_replaced(
+    latest_ge: Any, monkeypatch: pytest.MonkeyPatch, choice: tuple[str, str],
+) -> None:
+    seen = []
+    monkeypatch.setattr(selector, "chosen_proton", lambda appid, key: seen.append((appid, key)) or choice)
+    item = _item()
+    await worker_helpers.pick_new_install_proton(item, gets_prefix_setup=True, launcher_path="/x/launcher")
+
+    assert item.proton_tool is None
+    assert item.steam_app_id != 0
+    assert seen == [(item.steam_app_id, "ea:1")]
 
 
 async def test_a_fresh_install_gets_the_latest_ge(latest_ge: Any) -> None:

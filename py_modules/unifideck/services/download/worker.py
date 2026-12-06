@@ -355,7 +355,9 @@ class _WorkerMixin(_WarmupMixin, _QueueControlMixin):
         result_install_path = getattr(result, "install_path", None)
         if result_install_path:
             item.install_path = result_install_path
-        await pick_new_install_proton(item, self._warmup_applies(item, result))
+        await pick_new_install_proton(
+            item, self._warmup_applies(item, result), getattr(self, "_launcher_path", ""),
+        )
         if not self._warmup_applies(item, result):
             self._mark_item_complete(item)
             await self._finalise_install(item, result, store, key)

@@ -454,6 +454,8 @@
       "prerequisitesInstalled": "Wymagania gotowe",
       "protonDamagedMessage": "Pobieranie…",
       "protonRepairHeld": "Wadliwy: {{version}}",
+      "chosenProtonMissing": "Brak: {{version}}",
+      "chosenProtonFailed": "Błąd: {{version}}",
       "protonReadyBody": "Gotowe: {{version}}",
       "protonSwitchedTo": "Teraz: {{version}}",
       "redistributablesInstalled": "Gotowe",

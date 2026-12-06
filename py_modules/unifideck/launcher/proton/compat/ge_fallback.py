@@ -62,6 +62,10 @@ async def fallback_to_ge_proton(
 ) -> None:
     """Last resort: retry prefix creation with the bundled latest GE-Proton.
 
+    Never for a Proton the user chose (``state.proton_chosen``: the game's
+    or the global Steam setting): that stops the launch with an error naming
+    it, and the user's setting is left alone (``proton_choice``).
+
     Only reached once every attempt with the originally-resolved tool
     (createprefix x3 + wineboot --init) has already failed — "give it a
     fair chance first," not an immediate bail. GE-Proton is Unifideck's
@@ -88,6 +92,12 @@ async def fallback_to_ge_proton(
         _run_createprefix_with_retry,
     )
 
+    if getattr(plan.state, "proton_chosen", False):
+        from unifideck.launcher.proton.infrastructure import proton_choice
+
+        raise proton_choice.setup_failed(
+            plan.state.proton_tool_id or "", "prefix creation", plan.context.game_key,
+        )
     resolved = _resolve_ge_proton()
     if resolved is None:
         logger.warning("[prefix_init] GE-Proton fallback unavailable (offline?)")

@@ -39,12 +39,15 @@ logger = logging.getLogger(__name__)
 
 def _build_launch_context(
     store: str, game_id: str, install: Path, proton_tool: str | None = None,
+    steam_app_id: int = 0,
 ) -> Any:
     """Construct the ``(ctx, state)`` pair the setup steps run against.
 
     Builds a ``LaunchContext``/``RuntimeState`` outside an actual launch so
     the prefix-init / compat helpers can be reused at install time.
     ``proton_tool`` goes in at construction: the context is frozen.
+    ``steam_app_id`` lets the setup read the game's own Steam Proton setting,
+    exactly as a launch does.
     """
     from unifideck.core.paths import resolve_plugin_dir
     from unifideck.launcher.types.context import LaunchContext, RuntimeState
@@ -57,7 +60,7 @@ def _build_launch_context(
         exe_path=install,
         work_dir=install,
         plugin_dir=resolve_plugin_dir(start=Path(__file__)),
-        steam_app_id=None,
+        steam_app_id=str(steam_app_id) if steam_app_id else None,
         proton_tool=proton_tool,
     )
     return ctx, RuntimeState()
@@ -214,10 +217,12 @@ async def warmup_install_prefix(
     *,
     cloud_svc: Any = None,
     proton_tool: str | None = None,
+    steam_app_id: int = 0,
 ) -> None:
     """Run the full first-run prefix setup (+ cloud pull) at install time.
 
     ``proton_tool``: the Proton a fresh install is set up on (``pick_new_install_proton``).
+    ``steam_app_id``: the game's shortcut appid, 0 when unknown.
     """
     from unifideck.launcher.frontend_bridge import suppress_launcher_toasts
     from unifideck.launcher.proton.store_setup import run_store_prefix_setup
@@ -233,7 +238,7 @@ async def warmup_install_prefix(
     # prefix's server dir, never a wineserver for a game the user is running.
     _reap_stale_prefix_wineserver(game_id)
 
-    ctx, state = _build_launch_context(store, game_id, Path(install_path), proton_tool)
+    ctx, state = _build_launch_context(store, game_id, Path(install_path), proton_tool, steam_app_id)
 
     # Steps 1+2 reuse the launch path's prefix-init / compat / GE-download /
     # umu-runtime helpers, all of which toast launch progress. During a
@@ -272,7 +277,7 @@ def make_prefix_warmup(
     async def _warmup(item: DownloadItem) -> None:
         await warmup_install_prefix(
             item.store, item.game_id, item.install_path, cloud_svc=cloud_svc,
-            proton_tool=item.proton_tool,
+            proton_tool=item.proton_tool, steam_app_id=item.steam_app_id,
         )
 
     return _warmup

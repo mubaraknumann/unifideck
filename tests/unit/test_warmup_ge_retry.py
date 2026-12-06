@@ -4,8 +4,9 @@ The "create prefix + install redistributables" process is now a single
 :func:`unifideck.launcher.proton.setup_prefix`, reused by install-time warmup
 AND first launch. A structurally-complete but runtime-hanging Proton wedges
 setup; ``apply_prefix_compat`` reports when a step was force-killed for timing
-out, and ``setup_prefix`` retries the setup ONCE with the plugin-managed
-GE-Proton, then PINS whichever Proton succeeded so the next launch reuses it
+out, and, for a game nobody chose a Proton for, ``setup_prefix`` retries the
+setup ONCE with the plugin-managed GE-Proton (a Proton the user chose is never
+replaced: the launch stops with an error naming it), then PINS whichever Proton succeeded so the next launch reuses it
 directly (no prefix reset, no dependency reinstall).
 
 These tests pin: retry-with-GE on timeout; no retry when the hung Proton WAS
@@ -97,14 +98,20 @@ def _capable_proton(tmp_path, name):
     return root
 
 
-def _patch_selectors(monkeypatch, tmp_path, *, default_tool, ge_tool):
+def _patch_selectors(monkeypatch, tmp_path, *, default_tool, ge_tool, source="default"):
     default_path = _capable_proton(tmp_path, default_tool)
-    # The "steam" tier: the default is the game's own setting, so setup
-    # keeps it and only the hang ladder can move the game to GE.
+    # ``default``: nobody chose a Proton (game and global Steam setting both
+    # "Default"), so the hang ladder may move the game to GE. Any other tier
+    # is the user's choice, which a hang never replaces.
     monkeypatch.setattr(
         proton_pkg, "select_proton_with_source",
-        lambda steam_app_id, store_game_id: (str(default_path), default_tool, "steam"),
+        lambda steam_app_id, store_game_id: (str(default_path), default_tool, source),
     )
+    # The ladder is under test, not the pick: keep the selected Proton as is
+    # (the real ``choose`` would look up, and possibly download, a GE).
+    from unifideck.launcher.proton import setup_proton
+
+    monkeypatch.setattr(setup_proton, "choose", lambda _ctx, _root, sel: (sel[0], sel[1], False))
     ge = MagicMock(return_value=(str(_capable_proton(tmp_path, ge_tool)), ge_tool))
     monkeypatch.setattr(proton_pkg, "select_managed_ge_proton", ge)
     return ge
@@ -128,6 +135,31 @@ async def test_retry_with_ge_on_compat_timeout(tmp_path, wired, monkeypatch):
     wired.pin.assert_called_once()
     # (ctx, state, tool) — state carries the resolved prefix the marker goes in.
     assert wired.pin.call_args.args[2] == "GE-Proton11-1"
+
+
+@pytest.mark.parametrize("source", ["steam", "saved", "unifideck", "global-default"])
+async def test_a_chosen_proton_that_hangs_stops_without_switching(tmp_path, wired, monkeypatch, source):
+    """The user's Proton hung: stop with an error naming it; never GE, never a pin."""
+    from unifideck.launcher.types.errors import ProtonUnavailableError
+
+    toasts = []
+    monkeypatch.setattr(
+        "unifideck.launcher.frontend_bridge.launcher_toast",
+        lambda key, **kw: toasts.append((key, kw["i18n_params"]["version"])),
+    )
+    calls = _patch_compat(monkeypatch, [True])
+    ge = _patch_selectors(
+        monkeypatch, tmp_path, default_tool="proton_experimental", ge_tool="GE-Proton11-1",
+        source=source,
+    )
+
+    with pytest.raises(ProtonUnavailableError):
+        await setup_mod.setup_prefix(_ctx(tmp_path), SimpleNamespace())
+
+    ge.assert_not_called()
+    assert calls == ["proton_experimental"]
+    wired.pin.assert_not_called()
+    assert toasts == [("toasts.launcher.chosenProtonFailed", "proton_experimental")]
 
 
 async def test_no_retry_when_hung_proton_was_already_ge(tmp_path, wired, monkeypatch):
