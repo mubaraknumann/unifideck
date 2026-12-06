@@ -364,7 +364,8 @@ async def test_touchup_runs_once_per_build_with_the_game_prefix(home: Path, monk
     assert touchup.touchup_needed(prefix, _record(home, build_id="/new.zip"))
 
     call = json.loads(calls.read_text().splitlines()[0])
-    assert call["argv"] == ["touchup", "--path", record.install_path]
+    # The offer lets the CLI stage the CD key an older build's installer reads.
+    assert call["argv"] == ["touchup", "--path", record.install_path, "--offer-id", record.offer_id]
     # The recorded install language reaches Touchup.
     german = _record(home, build_id="/de.zip", locale="de_DE")
     assert await touchup.run_touchup(german, prefix, proton, umu, None)
@@ -372,6 +373,15 @@ async def test_touchup_runs_once_per_build_with_the_game_prefix(home: Path, monk
     assert call["env"]["MAXIMA_WINE_PREFIX"] == str(prefix)
     assert call["env"]["MAXIMA_PROTON"] == str(home / "GE")
     assert call["env"]["MAXIMA_UMU"] == str(umu)
+
+
+def test_a_marker_from_before_the_cd_key_runs_touchup_again(home: Path) -> None:
+    """Touchup that ran without the CD key left the game unkeyed; it must run once more."""
+    record = _record(home)
+    prefix = home / "pfx"
+    prefix.mkdir()
+    (prefix / touchup.MARKER).write_text(json.dumps({"build_id": record.build_id, "install_path": record.install_path}))
+    assert touchup.touchup_needed(prefix, record)
 
 
 async def test_prefix_step_table() -> None:

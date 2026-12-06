@@ -37,10 +37,13 @@ logger = logging.getLogger(__name__)
 MARKER = ".unifideck_ea_touchup"
 TOUCHUP_TIMEOUT_S = 1800.0
 _TAIL_CHARS = 800
+#: Bumped when Touchup must run again in prefixes it already ran in. 1: the
+#: CD key is staged first; a build whose installer read no key needs a rerun.
+TOUCHUP_REVISION = "1"
 
 
 def _stamp(record: InstallRecord) -> dict[str, str]:
-    return {"build_id": record.build_id, "install_path": record.install_path}
+    return {"build_id": record.build_id, "install_path": record.install_path, "revision": TOUCHUP_REVISION}
 
 
 def touchup_needed(prefix: Path, record: InstallRecord) -> bool:
@@ -70,7 +73,8 @@ async def run_touchup(
     env.update({**maxima.base_env(), **maxima.prefix_env(prefix, proton_script, umu_run)})
     # A new prefix for a build Touchup already ran on: its moves must be undone first.
     await asyncio.to_thread(restore_moved_files, Path(record.install_path))
-    args = ["touchup", "--path", record.install_path]
+    # The offer lets the CLI stage the CD key an older build's installer reads.
+    args = ["touchup", "--path", record.install_path, "--offer-id", record.offer_id]
     # The language the files were downloaded in; Touchup installs the build's default otherwise.
     if record.locale:
         args += ["--locale", record.locale]
