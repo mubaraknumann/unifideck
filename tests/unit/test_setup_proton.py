@@ -32,6 +32,7 @@ def tools(monkeypatch):
     installed = {
         "GE-Proton11-12": _GE_LATEST / "proton",
         "GE-Proton11-7": _GE_OLD / "proton",
+        "proton_experimental": _EXPERIMENTAL / "proton",
     }
     monkeypatch.setattr(selector, "resolve_proton_path", installed.get)
     latest = {"value": (_GE_LATEST / "proton", "GE-Proton11-12")}
@@ -104,16 +105,33 @@ def test_no_prefix_yet_runs_on_latest_ge_and_writes_it_to_steam(tmp_path, tools)
     assert result == (_GE_LATEST / "proton", "GE-Proton11-12", True)
 
 
-def test_an_existing_game_keeps_the_proton_its_prefix_runs_on(tmp_path, tools):
-    """The borrow-era case: GE created it, Experimental has run it since."""
-    root = _prefix(tmp_path, set_up_by=_EXPERIMENTAL, created_by="GE-Proton11-12")
-
-    assert setup_proton.choose(_ctx(), root, _DEFAULT) == (*_DEFAULT[:2], False)
-
-
-def test_a_prefix_created_by_another_proton_is_not_moved_to_ge(tmp_path, tools):
-    """Moving it would be a Proton-family change, which resets the prefix."""
+def test_a_prefix_last_run_on_another_family_keeps_it(tmp_path, tools):
+    """GE would be a family change, which resets the prefix."""
     root = _prefix(tmp_path, set_up_by=_GE_LATEST, created_by="proton_experimental")
+
+    assert setup_proton.choose(_ctx(), root, _DEFAULT) == (_EXPERIMENTAL / "proton", "proton_experimental", False)
+
+
+def test_the_launch_marker_beats_a_stale_config_info(tmp_path, tools):
+    """Measured on Brotato: config_info still named Valve's Proton 11.0 (same
+    ``11.0-100`` version string, so GE never rewrote it) while the last launch
+    ran GE. The marker is what a reset is judged against, so GE is safe."""
+    root = _prefix(tmp_path, set_up_by=_EXPERIMENTAL, created_by="GE-Proton11-7")
+
+    assert setup_proton.choose(_ctx(), root, _DEFAULT) == (_GE_OLD / "proton", "GE-Proton11-7", True)
+
+
+def test_without_a_marker_config_info_decides(tmp_path, tools):
+    valve = tmp_path / "Proton 9.0"
+    valve.mkdir()
+    (valve / "proton").write_text("#!/usr/bin/env python3\n")
+    root = _prefix(tmp_path, set_up_by=valve)
+
+    assert setup_proton.choose(_ctx(), root, _DEFAULT) == (valve / "proton", "Proton 9.0", False)
+
+
+def test_a_missing_non_ge_owner_is_not_replaced_by_ge(tmp_path, tools):
+    root = _prefix(tmp_path, created_by="Proton 9.0")
 
     assert setup_proton.choose(_ctx(), root, _DEFAULT) == (*_DEFAULT[:2], False)
 

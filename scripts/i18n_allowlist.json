@@ -296,5 +296,21 @@
   "downloads.pause": {
     "locales": ["fr-FR"],
     "reason": "French spells 'pause' the same as English; it is the standard media-control label."
+  },
+  "antiCheatModal.checks.secureBoot": {
+    "locales": "*",
+    "reason": "A firmware setting the user must find in the UEFI menu, which shows it as 'Secure Boot' in English; a translated name would not match what they see."
+  },
+  "antiCheatModal.checks.tpm2": {
+    "locales": "*",
+    "reason": "A hardware standard name and version (TPM 2.0); written the same in every language."
+  },
+  "antiCheatModal.checks.iommu": {
+    "locales": "*",
+    "reason": "A technical acronym and firmware setting name; written the same in every language."
+  },
+  "dlcModal.title": {
+    "locales": ["de-DE"],
+    "reason": "German uses the English loanword 'Add-ons' for game add-ons, as the Xbox and Microsoft Store do."
   }
 }

@@ -35,6 +35,7 @@ game to it and defeat that policy. ``ProtonToolsManager`` in
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import TYPE_CHECKING
 
@@ -110,7 +111,8 @@ class ProtonService:
             loop = asyncio.get_running_loop()
 
             def _announce(tag: str, _problem: str) -> None:
-                asyncio.run_coroutine_threadsafe(
+                # Wait for the toast so the "ready" toast can never overtake it.
+                sent = asyncio.run_coroutine_threadsafe(
                     self._emit_proton_toast(
                         "toasts.header.proton",
                         "toasts.launcher.attemptingInstall",
@@ -118,6 +120,8 @@ class ProtonService:
                     ),
                     loop,
                 )
+                with contextlib.suppress(Exception):
+                    sent.result(timeout=10)
 
             for tag in await asyncio.to_thread(ge_repair.ge_trees_in_use):
                 result = await asyncio.to_thread(ge_repair.audit_ge, tag, on_repair=_announce)

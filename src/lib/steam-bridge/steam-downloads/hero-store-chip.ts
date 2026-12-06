@@ -118,7 +118,7 @@ export function heroChipCss(appid: number, store: StoreId): string {
   const art = `div:has(> div > img[src*="/customimages/${appid}_hero"])`;
   return (
     `${art} { position: relative; }\n` +
-    `${art}::after { content: "${name}"; position: absolute; left: 16px;` +
+    `${art}::after { content: "${name}"; position: absolute; inset-inline-start: 16px;` +
     ` bottom: 14px; ${icon} color: ${UI.text}; font-size: ${TEXT_MIN}px;` +
     ` font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;` +
     // A 1px black outline, so the name stays legible on bright art.

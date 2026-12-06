@@ -52,12 +52,12 @@ def is_ge_tool(name: str | None) -> bool:
 def prefix_set_up_by(prefix_root: Path) -> Path | None:
     """The Proton directory that last set up this prefix, or None if never.
 
-    Proton writes ``config_info`` on every prefix setup; its lines after the
-    version are paths inside the Proton that wrote it
-    (``<tool>/files/share/fonts/``, ``<tool>/files/lib/``). That is what the
-    game actually runs on, which ``.unifideck_proton_version`` is not: it
-    records who *created* the prefix and is never updated when a launch
-    under another Proton upgrades it.
+    Proton writes ``config_info`` when it upgrades the prefix; its lines after
+    the version are paths inside the Proton that wrote it
+    (``<tool>/files/share/fonts/``, ``<tool>/files/lib/``). It can be stale:
+    Proton only upgrades when its version string changes, and GE 11 and
+    Valve's Proton 11.0 share ``11.0-100`` (measured 2026-12-06). So the
+    decision reads ``prefix_init``'s marker first (``_last_ran``).
     """
     try:
         lines = (prefix_root / _CONFIG_INFO).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -72,7 +72,11 @@ def prefix_set_up_by(prefix_root: Path) -> Path | None:
 
 
 def _created_by(prefix_root: Path) -> str | None:
-    """The tool ``prefix_init`` recorded when it created the prefix, or None."""
+    """The tool ``prefix_init``'s marker names, or None.
+
+    Written when the prefix is created and rewritten on every launch, so it
+    is the Proton the last launch ran.
+    """
     from unifideck.launcher.proton.compat.prefix_init import _MARKER_NAME
 
     try:
@@ -103,26 +107,57 @@ def choose(
         logger.warning("[setup_proton] %s not found for %s; using the selected Proton", chosen, ctx.game_key)
     if source in CHOSEN_SOURCES or is_wrapper_store(ctx.store):
         return path, tool, False
-    set_up_by = prefix_set_up_by(prefix_root)
-    created_by = _created_by(prefix_root)
-    other = next(
-        (name for name in (set_up_by.name if set_up_by else None, created_by) if name and not is_ge_tool(name)),
-        None,
-    )
-    if other is not None:
-        # Another Proton made or last ran this prefix: the game keeps what it
-        # runs on. Moving it to GE would also be a Proton-family change,
-        # which resets the prefix.
-        logger.info("[setup_proton] %s keeps %s: its prefix belongs to %s", ctx.game_key, tool, other)
+    kept = _non_ge_owner(prefix_root)
+    if kept is not None:
+        # The prefix runs on another Proton family. GE would be a family
+        # change, which ``prefix_init`` answers by resetting the prefix, so
+        # the game keeps exactly that Proton.
+        logger.info("[setup_proton] %s keeps %s: its prefix runs on it", ctx.game_key, kept[1])
+        return kept[0], kept[1], False
+    if _owned_by_missing_non_ge(prefix_root):
+        logger.warning(
+            "[setup_proton] %s: the Proton its prefix ran on is not installed; using %s", ctx.game_key, tool,
+        )
         return path, tool, False
-    ge = _ge_for(set_up_by)
+    ge = _ge_for(prefix_root)
     if ge is None:
         return path, tool, False
-    logger.info(
-        "[setup_proton] %s has no Proton set (%s); using %s",
-        ctx.game_key, "no prefix yet" if set_up_by is None else f"prefix set up by {set_up_by.name}", ge[1],
-    )
+    logger.info("[setup_proton] %s has no Proton set; using %s", ctx.game_key, ge[1])
     return ge[0], ge[1], True
+
+
+def _last_ran(prefix_root: Path) -> str | None:
+    """The Proton the prefix last ran on: ``prefix_init``'s marker, else ``config_info``.
+
+    The marker is rewritten on every launch and is what ``prefix_init``
+    judges a family change (a reset) against, so it wins. ``config_info``
+    can be stale: Proton rewrites it only when its version string changes,
+    and GE 11 and Valve's Proton 11.0 both report ``11.0-100`` (measured).
+    """
+    created = _created_by(prefix_root)
+    if created:
+        return created
+    set_up_by = prefix_set_up_by(prefix_root)
+    return set_up_by.name if set_up_by is not None else None
+
+
+def _non_ge_owner(prefix_root: Path) -> tuple[Path, str] | None:
+    """The installed non-GE Proton the prefix last ran on, or None."""
+    name = _last_ran(prefix_root)
+    if not name or is_ge_tool(name):
+        return None
+    script = _resolve(name)
+    if script is None and _created_by(prefix_root) is None:
+        set_up_by = prefix_set_up_by(prefix_root)
+        candidate = set_up_by / "proton" if set_up_by is not None else None
+        script = candidate if candidate is not None and candidate.is_file() else None
+    return (script, name) if script is not None else None
+
+
+def _owned_by_missing_non_ge(prefix_root: Path) -> bool:
+    """Whether the prefix last ran on a non-GE Proton that is no longer installed."""
+    name = _last_ran(prefix_root)
+    return bool(name) and not is_ge_tool(name)
 
 
 def _resolve(tool: str) -> Path | None:
@@ -132,18 +167,19 @@ def _resolve(tool: str) -> Path | None:
     return resolve_proton_path(tool)
 
 
-def _ge_for(set_up_by: Path | None) -> tuple[Path, str] | None:
-    """The GE this game runs on: the one that set up its prefix, else the latest.
+def _ge_for(prefix_root: Path) -> tuple[Path, str] | None:
+    """The GE this game runs on: the one its prefix last ran on, else the latest.
 
     A prefix GE already set up stays on that same build while it is
     installed, so a game never changes GE behind the user's back. None when
     no GE is available (offline, none installed): the caller then keeps the
     selected Proton.
     """
-    if set_up_by is not None:
-        script = _resolve(set_up_by.name)
+    name = _last_ran(prefix_root)
+    if name and is_ge_tool(name):
+        script = _resolve(name)
         if script is not None:
-            return script, set_up_by.name
+            return script, name
     from unifideck.launcher.proton.infrastructure.selector import select_managed_ge_proton
 
     try:

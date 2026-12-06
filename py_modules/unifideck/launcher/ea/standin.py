@@ -39,7 +39,7 @@ import os
 import signal
 from pathlib import Path
 
-from .records import read_record, write_record
+from .records import InstallRecord, read_record, write_record
 
 logger = logging.getLogger(__name__)
 
@@ -87,19 +87,24 @@ def ships_origin_sdk_library(folder: Path) -> bool:
     return ships_library(folder, _SDK_LIBRARY_PREFIX)
 
 
+def _exe_embeds_sdk(record: InstallRecord | None, exe: Path) -> bool:
+    """Whether ``exe`` embeds the Origin SDK, read from ``record`` when it measured this exe."""
+    if record is not None and record.sdk_exe == str(exe) and record.origin_sdk in ("yes", "no"):
+        return record.origin_sdk == "yes"
+    embedded = embeds_origin_sdk(exe)
+    if record is not None:
+        with contextlib.suppress(OSError):
+            write_record(dataclasses.replace(record, sdk_exe=str(exe), origin_sdk="yes" if embedded else "no"))
+    return embedded
+
+
 def wants_standin(game_id: str, exe: Path) -> bool:
     """Whether this game needs the stand-in: its exe or a library beside it is the Origin SDK.
 
     The exe is measured once and kept in the game's record.
     """
     record = read_record(game_id)
-    if record is not None and record.sdk_exe == str(exe) and record.origin_sdk in ("yes", "no"):
-        embedded = record.origin_sdk == "yes"
-    else:
-        embedded = embeds_origin_sdk(exe)
-        if record is not None:
-            with contextlib.suppress(OSError):
-                write_record(dataclasses.replace(record, sdk_exe=str(exe), origin_sdk="yes" if embedded else "no"))
+    embedded = _exe_embeds_sdk(record, exe)
     folder = Path(record.install_path) if record is not None and record.install_path else exe.parent
     library = not embedded and ships_origin_sdk_library(folder)
     wanted = embedded or library

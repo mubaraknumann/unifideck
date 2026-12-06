@@ -98,18 +98,23 @@ async def capture_redirect(port: int, intercept: RedirectIntercept) -> tuple[str
             continue
         logger.info("[auth/intercept] watching %s", intercept.url_pattern)
         try:
-            while True:
-                event = await session.events.get()
-                if event.get("method") == CLOSED_EVENT:
-                    return None  # the browser is gone
-                if event.get("method") != "Fetch.requestPaused":
-                    continue
-                params = event.get("params") or {}
-                location = _location(params)
-                if location.startswith(intercept.location_prefix):
-                    await _answer(session, params["requestId"], intercept.done_page)
-                    logger.info("[auth/intercept] captured the %s redirect", intercept.location_prefix)
-                    return location, str((params.get("request") or {}).get("url", ""))
-                await session.post("Fetch.continueRequest", {"requestId": params["requestId"]})
+            return await _await_redirect(session, intercept)
         finally:
             await session.close()
+
+
+async def _await_redirect(session: CdpPageSession, intercept: RedirectIntercept) -> tuple[str, str] | None:
+    """Let paused responses through until one redirects to ``location_prefix``."""
+    while True:
+        event = await session.events.get()
+        if event.get("method") == CLOSED_EVENT:
+            return None  # the browser is gone
+        if event.get("method") != "Fetch.requestPaused":
+            continue
+        params = event.get("params") or {}
+        location = _location(params)
+        if location.startswith(intercept.location_prefix):
+            await _answer(session, params["requestId"], intercept.done_page)
+            logger.info("[auth/intercept] captured the %s redirect", intercept.location_prefix)
+            return location, str((params.get("request") or {}).get("url", ""))
+        await session.post("Fetch.continueRequest", {"requestId": params["requestId"]})
