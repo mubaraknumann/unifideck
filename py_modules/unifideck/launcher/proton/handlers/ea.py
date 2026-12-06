@@ -129,7 +129,7 @@ async def _sidecar_resetting_lost_fingerprint(
     is dropped and the current fingerprint sent: EA counts one more PC, once.
     """
     try:
-        return await start_sidecar(cli, record.offer_id, exe, env)
+        return await start_sidecar(cli, record.offer_id, exe, env, record.locale)
     except SidecarError as e:
         if e.licence_refusal != _FINGERPRINT_CHANGED:
             raise
@@ -141,7 +141,7 @@ async def _sidecar_resetting_lost_fingerprint(
         "[EA] %s: its first machine fingerprint was lost with an older install, so the current one is sent; "
         "EA counts one more PC for it", record.game_id,
     )
-    return await start_sidecar(cli, record.offer_id, exe, env)
+    return await start_sidecar(cli, record.offer_id, exe, env, record.locale)
 
 
 async def _manifest_args(plan: ProtonLaunchPlan, record: InstallRecord) -> list[str]:

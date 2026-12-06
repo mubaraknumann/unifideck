@@ -97,14 +97,16 @@ class Sidecar:
 
 
 async def start_sidecar(
-    cli: Path, offer_id: str, game_exe: Path, env: dict[str, str],
+    cli: Path, offer_id: str, game_exe: Path, env: dict[str, str], locale: str = "",
 ) -> Sidecar:
     """Start ``launch-prepare`` and wait for its launch environment.
 
     ``env`` must carry ``maxima.base_env()`` and the game's ``prefix_env``.
+    ``locale`` is the install language (``zh_TW``); the game asks for it over
+    LSX and, told nothing, looks for English files a localized install lacks.
     Raises :class:`SidecarError` when it exits or stalls before ``ready``.
     """
-    proc, log_path = await _spawn(cli, offer_id, game_exe, env)
+    proc, log_path = await _spawn(cli, offer_id, game_exe, env, locale)
     try:
         ready = await asyncio.wait_for(_read_ready(proc), READY_TIMEOUT_S)
     except BaseException:
@@ -121,7 +123,7 @@ async def start_sidecar(
 
 
 async def _spawn(
-    cli: Path, offer_id: str, game_exe: Path, env: dict[str, str],
+    cli: Path, offer_id: str, game_exe: Path, env: dict[str, str], locale: str,
 ) -> tuple[asyncio.subprocess.Process, Path]:
     """Start ``launch-prepare`` in its own session, logging to its per-game file."""
     # Imported here: ``launcher.proton`` imports the EA handler, which imports this module.
@@ -133,9 +135,10 @@ async def _spawn(
         logger.warning("[EA] %s is present: the sidecar writes a debug log to %s", DEBUG_MARKER, log_path)
         env = {**env, "MAXIMA_LOG_LEVEL": "debug"}
     # It runs umu for the prefix registry step, which must not nest in Steam's container.
-    argv = escape_argv(
-        [str(cli), "launch-prepare", "--offer-id", offer_id, "--game-path", str(game_exe)], env, cwd=run_dir,
-    )
+    args = [str(cli), "launch-prepare", "--offer-id", offer_id, "--game-path", str(game_exe)]
+    if locale:
+        args += ["--locale", locale]
+    argv = escape_argv(args, env, cwd=run_dir)
     log = await asyncio.to_thread(log_path.open, "wb")
     try:
         proc = await asyncio.create_subprocess_exec(

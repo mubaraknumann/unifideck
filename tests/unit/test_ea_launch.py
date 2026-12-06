@@ -1,6 +1,7 @@
 """Tests for the EA launch: the ``launch-prepare`` sidecar and the umu handler."""
 from __future__ import annotations
 
+import json
 import stat
 import sys
 from pathlib import Path
@@ -56,6 +57,19 @@ async def test_sidecar_hands_over_its_env_and_stops_on_stdin_close(home: Path) -
     assert "licence requested" in (home / ".local/share/unifideck/ea/maxima/launch-prepare-OFB-EAST_59474.log").read_text()
 
 
+@pytest.mark.parametrize(("locale", "expected"), [("zh_TW", ["--locale", "zh_TW"]), ("", [])])
+async def test_sidecar_tells_maxima_the_install_language(home: Path, locale: str, expected: list[str]) -> None:
+    """The game asks for its language over LSX; told nothing, it runs in English."""
+    cli = _script(home, _FAKE_READY.replace("import json, sys", "import json, sys\nsys.stderr.write(json.dumps(sys.argv[1:]))"))
+    running = await sidecar_mod.start_sidecar(
+        cli, "OFB-EAST:59474", home / "Game.exe", {"PATH": "/usr/bin:/bin"}, locale,
+    )
+    await running.stop()
+    log = (home / ".local/share/unifideck/ea/maxima/launch-prepare-OFB-EAST_59474.log").read_text()
+    argv = json.loads(log[: log.index("]") + 1])
+    assert argv == ["launch-prepare", "--offer-id", "OFB-EAST:59474", "--game-path", str(home / "Game.exe"), *expected]
+
+
 async def test_sidecar_that_exits_early_reports_its_log(home: Path) -> None:
     cli = _script(home, _FAKE_FAILS)
     with pytest.raises(sidecar_mod.SidecarError) as err:
@@ -93,17 +107,17 @@ def _plan(home: Path) -> MagicMock:
     return plan
 
 
-def _install(home: Path) -> None:
+def _install(home: Path, locale: str = "") -> None:
     write_record(InstallRecord(
         game_id="OFB-EAST__59474", offer_id="OFB-EAST:59474", content_id="1", install_path=str(home),
-        exe=str(home / "Game.exe"), build_id="/b.zip", version="1",
+        exe=str(home / "Game.exe"), build_id="/b.zip", version="1", locale=locale,
     ))
 
 
 async def test_the_game_runs_with_the_sidecar_env_and_the_sidecar_always_stops(
     home: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _install(home)
+    _install(home, locale="zh_TW")
     running = MagicMock(
         env={"EALsxPort": "3216"}, stop=AsyncMock(), origin_standin=None, licence_refusal=AsyncMock(return_value=None),
     )
@@ -125,6 +139,7 @@ async def test_the_game_runs_with_the_sidecar_env_and_the_sidecar_always_stops(
     assert seen["env"]["EALsxPort"] == "3216" and seen["env"]["WINEPREFIX"] == str(home / "pfx")
     sidecar_env = handler.start_sidecar.await_args.args[3]
     assert sidecar_env["MAXIMA_WINE_PREFIX"] == str(home / "pfx")
+    assert handler.start_sidecar.await_args.args[4] == "zh_TW"
     running.stop.assert_awaited_once()
 
 
