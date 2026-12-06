@@ -121,6 +121,8 @@ export function heroChipCss(appid: number, store: StoreId): string {
     `${art}::after { content: "${name}"; position: absolute; left: 16px;` +
     ` bottom: 14px; ${icon} color: ${UI.text}; font-size: ${TEXT_MIN}px;` +
     ` font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;` +
+    // A 1px black outline, so the name stays legible on bright art.
+    ` text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;` +
     ` line-height: 1.2; border-radius: 2px; pointer-events: none; z-index: 2; }\n`
   );
 }
