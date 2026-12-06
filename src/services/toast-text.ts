@@ -3,7 +3,7 @@
  *
  * A Decky toast shows its title and body on one line each, cut with an
  * ellipsis at 276px. Toast strings are held to a budget well inside that:
- * 16 characters per field, or for Chinese, Japanese and Korean 22 width
+ * 22 characters per field, or for Chinese, Japanese and Korean 22 width
  * units (a CJK character is one unit, anything else 0.6). The budget holds
  * our own wording only: a value put into the string (a version, a game
  * title, a store name) is never cut, and only the template's ellipsis can
@@ -42,7 +42,7 @@ export type ToastHeader = string & { readonly __toastHeader: true };
 const WIDE_LOCALES = new Set(["ja-JP", "ko-KR", "zh-CN", "zh-TW"]);
 
 /** Characters per field in every other locale. */
-export const TOAST_FIELD_CHARS = 16;
+export const TOAST_FIELD_CHARS = 22;
 /** Width units per field in a wide locale. */
 export const TOAST_FIELD_UNITS = 22;
 /** Width of a narrow character in a wide locale. */

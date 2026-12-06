@@ -499,7 +499,7 @@
       "xboxPcVcRuntimeFailed": "VC++ failed",
       "launchingGame": "Launching…",
       "eacRuntimeMissing": "Needs EAC",
-      "antiCheatSteamOs": "Not on SteamOS",
+      "antiCheatSteamOs": "No SteamOS support",
       "antiCheatHostUnsupported": "PC unsupported"
     },
     "library": {
