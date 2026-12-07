@@ -151,6 +151,12 @@ async def test_enable_needs_the_notice_and_disable_deletes_nothing(tmp_path: Pat
 async def _wait_installed(facade: XboxPc) -> dict[str, Any]:
     # A wide deadline, polled often: it costs nothing when the install is
     # quick, and a parallel run (pytest -n auto) can starve it of CPU.
+    # The state alone can't tell: it still reads "missing" before the
+    # installer starts and after it ends, until the final probe. So wait for
+    # the install task itself to end first.
+    task = facade._install_task
+    if task is not None:
+        await asyncio.wait_for(asyncio.shield(task), timeout=60)
     deadline = asyncio.get_running_loop().time() + 60
     while asyncio.get_running_loop().time() < deadline:
         status = await facade.status()
