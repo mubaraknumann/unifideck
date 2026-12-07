@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from unifideck.core.sync_queue import sync_plan
 from unifideck.rpc import RpcError
 from unifideck.rpc.mixins.sync_cleanup import CleanupRPCMixin
 from unifideck.services.installed_disk_info import collect_installed_disk_info
@@ -37,46 +38,66 @@ class SyncRPCMixin(CleanupRPCMixin):
     sync_service: Any
     config: Any
 
-    async def sync_libraries(
-        self, fetch_artwork: bool = True, **kw: Any,
-    ) -> Any:
-        """Trigger a full library sync across every store.
+    # Every sync RPC queues its request and returns at once: the result
+    # carries ``restart_pending`` (it waits behind work in progress) and
+    # no games. Progress reaches the frontend through bus events and
+    # ``get_sync_progress``. The queue, and the per-store plan each
+    # request becomes, are ``core/sync_worker_mixin.py`` and
+    # ``core/sync_queue.py``.
+
+    async def sync_libraries(self, fetch_artwork: bool = True) -> Any:
+        """Library Sync → "Sync": every store, from each store's cache.
 
         Args:
-            fetch_artwork: when ``False``, skip the artwork
-                download phase entirely. Used by background /
-                scheduled syncs that only need a fresh game list.
-
-        The underlying service method is ``sync_all`` (an earlier
-        version called ``sync`` which doesn't exist on
-        :class:`SyncService` — the RPC raised ``AttributeError``).
+            fetch_artwork: when ``False``, download no artwork.
         """
-        return await self.sync_service.sync_all(
-            fetch_artwork=fetch_artwork, **kw,
+        return await self.sync_service.enqueue(
+            sync_plan(fetch_artwork=fetch_artwork),
         )
 
-    async def force_sync_libraries(
-        self, resync_artwork: bool = False, **kw: Any,
-    ) -> Any:
-        """Like ``sync_libraries`` but bypasses per-store cache TTLs.
-
-        Used for "force refresh" — when the cache hasn't
-        expired but the library is known to have changed.
+    async def force_sync_libraries(self, resync_artwork: bool = False) -> Any:
+        """Library Sync → "Force Sync": every store, bypassing their caches.
 
         Args:
-            resync_artwork: when ``True``, ArtworkService clears
-                its SGDB failure-cooldown cache and bypasses the
-                ``has_artwork`` on-disk skip so every game gets a
-                fresh download. Wired end-to-end via the
-                SYNC_COMPLETE event payload.
-            **kw: forwarded with ``force=True`` added.
-
-        Returns:
-            Sync-outcome dict.
+            resync_artwork: download every artwork kind again, replacing
+                what is on disk, including images the user set by hand.
+                ``False`` downloads only what is missing.
         """
-        return await self.sync_service.sync_all(
-            force=True, resync_artwork=resync_artwork, **kw,
+        return await self.sync_service.enqueue(
+            sync_plan(force=True, resync_artwork=resync_artwork),
         )
+
+    async def sync_store_libraries(
+        self, stores: Any = None, source: Any = "manual",
+    ) -> Any:
+        """Fetch ``stores``' libraries again: a row's "Sync games", or the
+        sync after a store page closes.
+
+        Bypasses each store's own library cache (a game bought a moment
+        ago is not in it), and fills in only missing metadata and artwork.
+
+        Args:
+            stores: list of store ids, or ``None`` for every store.
+            source: where the request came from, for the log
+                (``"manual"``, ``"storefront"``).
+        """
+        label = source if source in ("manual", "storefront") else "manual"
+        return await self.sync_service.sync_stores(stores, source=label)
+
+    async def resync_store_artwork(
+        self, stores: Any = None, replace: bool = False,
+    ) -> Any:
+        """A store row's "Sync images" / "Replace all images".
+
+        No library is fetched: the games come from the last sync.
+
+        Args:
+            stores: list of store ids, or ``None`` for every store.
+            replace: download every kind again, overwriting what is on
+                disk (the frontend asks first). ``False`` downloads only
+                the kinds a game lacks.
+        """
+        return await self.sync_service.resync_artwork(stores, replace=replace)
 
     async def get_sync_progress(self) -> Any:
         """Return the full sync snapshot: in-flight progress + status.
@@ -96,12 +117,10 @@ class SyncRPCMixin(CleanupRPCMixin):
     async def request_auth_sync(self, store: str) -> Any:
         """Frontend-callable trigger for post-login refresh.
 
-        Called by AuthDispatcher after a store login completes
-        (e.g. Ubisoft, which has no browser-callback auth). If a
-        sync is already running, the request is queued behind it
-        via ``SyncService._enqueue``; the response carries
-        ``restart_pending=True`` so the frontend knows to re-listen
-        for ``SYNC_STARTED``.
+        Called by AuthDispatcher after a store login completes. Queues a
+        sync of that store and returns at once; if a sync is running, the
+        request waits behind it and the response carries
+        ``restart_pending=True``.
         """
         return await self.sync_service.request_auth_sync(store)
 

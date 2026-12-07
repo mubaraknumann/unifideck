@@ -16,6 +16,7 @@
  * nothing is patched and `AppDetailsPatch` keeps the legacy custom UI.
  * Findings and evidence: docs/feasibility/native-app-details.md.
  */
+import { reportSurface } from "../../lib/steam-bridge/steam-modules/health";
 import {
   cloneElement,
   isValidElement,
@@ -47,6 +48,9 @@ import { GameInfoTabAddon } from "./GameInfoTabAddon";
 import { NativeStatusAndStats } from "./NativeStatusAndStats";
 
 const LOG = "[Unifideck NativeDetails]";
+const SURFACE = "native-app-details";
+const COST =
+  "Steam's own game page for our games (the legacy page is shown instead)";
 
 function childList(children: ReactNode): ReactNode[] {
   if (Array.isArray(children)) return children;
@@ -189,21 +193,18 @@ export function startNativeAppDetails(): (() => void) | null {
       />
     ));
     if (!unpatchButton) {
-      console.warn(
-        `${LOG} Steam's action button not found; using the legacy game page`,
-      );
+      reportSurface(SURFACE, "off", { detail: "action button", cost: COST });
       return null;
     }
     unpatchTabs = patchTabbedPage(decorateTabs);
     if (!unpatchTabs) {
-      console.warn(
-        `${LOG} Steam's tabbed page not found; using the legacy game page`,
-      );
+      reportSurface(SURFACE, "off", { detail: "tabbed page", cost: COST });
       unpatchButton();
       return null;
     }
   } catch (e) {
     console.error(`${LOG} install failed; using the legacy game page:`, e);
+    reportSurface(SURFACE, "off", { detail: String(e), cost: COST });
     unpatchTabs?.();
     unpatchButton?.();
     return null;
@@ -213,12 +214,24 @@ export function startNativeAppDetails(): (() => void) | null {
   let unpatchArtwork: (() => void) | null = null;
   try {
     unpatchArtwork = patchArtwork();
+    reportSurface(
+      "native-artwork",
+      unpatchArtwork ? "ok" : "off",
+      unpatchArtwork
+        ? {}
+        : { detail: "library asset store", cost: "Steam-game logo position" },
+    );
   } catch (e) {
     console.warn(`${LOG} artwork layout left stock:`, e);
+    reportSurface("native-artwork", "off", {
+      detail: String(e),
+      cost: "Steam-game logo position",
+    });
   }
   setActionRowDecorator(decorateRow);
   setPlaySectionDecorator(decoratePlaySection);
   setNativeAppDetailsActive(true);
+  reportSurface(SURFACE, "ok");
   console.log(`${LOG} active`);
   const button = unpatchButton;
   const tabs = unpatchTabs;

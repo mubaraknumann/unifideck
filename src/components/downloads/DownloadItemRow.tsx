@@ -2,89 +2,88 @@
  * DownloadItemRow — single row in the downloads queue.
  *
  * Three variants :
- *  - "current"  : shows progress bar + speed + ETA + cancel
- *  - "queued"   : title + position + cancel-from-queue
- *  - "finished" : title + outcome (success / cancelled /
- *                 error) + remove-from-history
+ *  - "current"  : progress bar + speed + ETA, Pause and Cancel
+ *  - "queued"   : title, Resume when held (paused), remove-from-queue
+ *  - "finished" : a failed download: why it failed, Retry and Dismiss.
+ *                 (Completed downloads are not listed; the game shows up
+ *                 under "Installed" instead.)
  *
  * The variant is passed by the parent (DownloadsTab) and
  * picks the appropriate rendering. All three variants share
  * the same StoreIcon + title prefix.
  */
-import { FC, useMemo } from "react";
-import { ButtonItem, DialogButton } from "@decky/ui";
+import { FC, useState } from "react";
+import { ButtonItem, DialogButton, Focusable } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { useGameActions } from "../../hooks/useGameActions";
 import { useCancelDownload } from "../../hooks/usePlayActions";
+import { useInstallFlow } from "../../hooks/useInstallFlow";
+import { useToast } from "../../hooks/useToast";
 import { SteamBridge } from "../../lib/steam-bridge";
-import {
-  resolveAppIdFromStoreGame,
-  getInstalledStatus,
-} from "../../lib/library-filters";
+import { downloadRpc } from "../../lib/steam-bridge/steam-downloads";
 import { StoreIcon } from "../shared/StoreIcon";
-import { friendlyDownloadError } from "../../lib/download-errors";
-import type { DownloadItem, DownloadStatus } from "../../types/downloads";
+import { describeDownloadFailure } from "../../lib/download-errors";
+import { toastText, headerText } from "../../services/toast-text";
+import { UI, TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
+import type { Game } from "../../types/api";
+import type { DownloadItem } from "../../types/downloads";
 import { DownloadProgressRow } from "./DownloadProgressRow";
-
-/** Map backend ``DownloadStatus`` to the i18n outcome key
- *  (kept stable across 16 locale files). Backend says
- *  ``"complete"``/``"failed"``/``"running"`` while the i18n
- *  bundle uses ``"completed"``/``"error"``/``"downloading"`` —
- *  the rename would touch every locale, so we adapt instead. */
-function outcomeKey(status: DownloadStatus): string {
-  if (status === "complete") return "completed";
-  if (status === "failed") return "error";
-  if (status === "running") return "downloading";
-  return status;
-}
-
-function outcomeColor(status: DownloadStatus): string {
-  // Complete is blue (the Play badge alongside it carries the green
-  // "go" accent); cancelled grey; failed red.
-  if (status === "complete") return "#1a9fff";
-  if (status === "cancelled") return "#94a3b8";
-  return "#ef4444";
-}
-
-/** Shared badge geometry so the status badge and the Play badge
- *  read as a matched pair. */
-const BADGE_STYLE = {
-  fontSize: 11,
-  padding: "2px 8px",
-  borderRadius: 3,
-  fontWeight: 600,
-  color: "#0f172a",
-  lineHeight: "1.4",
-} as const;
 
 /** Props. */
 interface Props {
   item: DownloadItem;
   variant: "current" | "queued" | "finished";
+  /** The library row for a failed download, so Retry can run the normal
+   *  install flow (storage, language, claims). Absent when the game is no
+   *  longer in the library; Retry is then hidden. */
+  game?: Game;
 }
 
 const bridge = new SteamBridge();
 
+const SMALL_BTN = {
+  height: TARGET_MIN_QAM,
+  padding: "0 12px",
+  fontSize: TEXT_MIN,
+  width: "auto",
+  minWidth: 0,
+  flex: "1 1 0",
+} as const;
+
 /**
- * One row of the downloads tab. Renders the artwork,
- * progress bar, status badge, action buttons. Variants
- * (`current` / `queued` / `finished`) tweak the layout
- * and which actions are exposed.
+ * One row of the downloads tab. Renders the title, progress, failure
+ * reason and the actions that apply to the variant.
  */
-export const DownloadItemRow: FC<Props> = ({ item, variant }) => {
+export const DownloadItemRow: FC<Props> = ({ item, variant, game }) => {
   const { t } = useTranslation();
   const actions = useGameActions(bridge);
   const cancelDownload = useCancelDownload(actions);
+  const installFlow = useInstallFlow(bridge);
+  const toast = useToast();
+  const [pending, setPending] = useState(false);
 
-  // Launchable appId for a finished row — only when the download
-  // completed AND the game still resolves to an installed shortcut.
-  const playAppId = useMemo(() => {
-    if (variant !== "finished" || item.status !== "complete") return null;
-    const id = resolveAppIdFromStoreGame(item.store, item.game_id);
-    // _appType is ignored once the appId is in the cache (which it
-    // is — resolveAppIdFromStoreGame read it from the same cache).
-    return id != null && getInstalledStatus(id, 0, false) ? id : null;
-  }, [variant, item.status, item.store, item.game_id]);
+  // Pause / resume / dismiss go through the same RPCs Steam's own
+  // Downloads page uses for our rows, so both surfaces agree.
+  const run = async (op: () => Promise<unknown>): Promise<void> => {
+    setPending(true);
+    try {
+      await op();
+    } catch (e) {
+      console.error("[DownloadItemRow] action failed:", e);
+      toast.error(
+        headerText("toasts.header.download"),
+        toastText("toasts.actionFailed"),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const failure =
+    variant === "finished" && item.status === "failed"
+      ? describeDownloadFailure(item.error_message, t)
+      : null;
+  const busy = pending || actions.isWorking || installFlow.isWorking;
 
   return (
     <div
@@ -96,9 +95,8 @@ export const DownloadItemRow: FC<Props> = ({ item, variant }) => {
       }}
     >
       {/* Title row — full width, never competes with badges or
-          status text. The QAM panel is narrow, so leaving room
-          for the title to lay out on one or two lines (instead of
-          wrapping around a sidebar badge) is the readability win. */}
+          status text. One line with an ellipsis: the progress row
+          below carries the detail. */}
       <div
         style={{
           display: "flex",
@@ -115,77 +113,100 @@ export const DownloadItemRow: FC<Props> = ({ item, variant }) => {
             minWidth: 0,
             overflow: "hidden",
             textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
           }}
         >
           {item.game_title}
         </span>
       </div>
 
-      {variant === "finished" &&
-        item.status === "failed" &&
-        item.error_message && (
-          // Surface WHY it failed — previously only the red badge showed,
-          // leaving the user with no explanation (e.g. not enough disk space).
+      {failure && (
+        <>
           <span
             style={{
-              fontSize: 11,
-              color: "#94a3b8",
-              lineHeight: "1.4",
+              fontSize: 13,
+              color: UI.dangerText,
+              lineHeight: 1.35,
               wordBreak: "break-word",
             }}
           >
-            {friendlyDownloadError(item.error_message, t)}
+            {failure.text}
           </span>
-        )}
-
-      {variant === "finished" && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span
-            style={{ ...BADGE_STYLE, background: outcomeColor(item.status) }}
-          >
-            {t(`downloads.outcome.${outcomeKey(item.status)}`)}
-          </span>
-          {playAppId != null && (
-            // Focusable green "Play" badge (replaces the old play icon
-            // button) — styled to match the status badge beside it.
-            <DialogButton
-              className="unifideck-download-play-btn"
+          {failure.detail && (
+            <span
               style={{
-                ...BADGE_STYLE,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "auto",
-                minWidth: 0,
-                height: "auto",
-                flex: "0 0 auto",
-                border: "none",
-                background: "#22c55e",
+                fontSize: TEXT_MIN,
+                color: UI.muted,
+                lineHeight: 1.35,
+                wordBreak: "break-word",
+                // Raw tool output can run long; two lines is enough to
+                // recognise it, Capture Logs has the rest.
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
               }}
-              onClick={() => actions.launch(playAppId)}
             >
-              {t("downloads.play")}
-            </DialogButton>
+              {failure.detail}
+            </span>
           )}
-        </div>
+          <Focusable flow-children="row" style={{ display: "flex", gap: 8 }}>
+            {game && (
+              <DialogButton
+                style={SMALL_BTN}
+                disabled={busy}
+                onClick={() => void installFlow.start(game)}
+              >
+                {t("downloads.retry")}
+              </DialogButton>
+            )}
+            <DialogButton
+              style={SMALL_BTN}
+              disabled={busy}
+              onClick={() => void run(() => downloadRpc.clearHistory(item))}
+            >
+              {t("downloads.dismiss")}
+            </DialogButton>
+          </Focusable>
+        </>
       )}
 
       {variant === "current" && (
         <>
           <DownloadProgressRow download={item} />
-          <ButtonItem
-            layout="below"
-            disabled={actions.isWorking}
-            onClick={() => cancelDownload(item)}
-          >
-            {t("downloads.cancel")}
-          </ButtonItem>
+          {/* Pause first: it is the non-destructive way to stop, and
+              Cancel (which discards partial files) asks before it acts. */}
+          <Focusable flow-children="row" style={{ display: "flex", gap: 8 }}>
+            <DialogButton
+              style={SMALL_BTN}
+              disabled={busy}
+              onClick={() => void run(() => downloadRpc.pause(item))}
+            >
+              {t("downloads.pause")}
+            </DialogButton>
+            <DialogButton
+              style={SMALL_BTN}
+              disabled={busy}
+              onClick={() => cancelDownload(item)}
+            >
+              {t("downloads.cancel")}
+            </DialogButton>
+          </Focusable>
         </>
+      )}
+      {variant === "queued" && item.status === "paused" && (
+        <ButtonItem
+          layout="below"
+          disabled={busy}
+          onClick={() => void run(() => downloadRpc.resume(item, true))}
+        >
+          {t("downloads.resume")}
+        </ButtonItem>
       )}
       {variant === "queued" && (
         <ButtonItem
           layout="below"
-          disabled={actions.isWorking}
+          disabled={busy}
           onClick={() => cancelDownload(item)}
         >
           {t("downloads.removeFromQueue")}

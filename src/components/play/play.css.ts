@@ -18,7 +18,8 @@
 import {
   playSectionClasses,
   basicAppDetailsSectionStylerClasses,
-} from "@decky/ui";
+} from "../../lib/steam-bridge/steam-modules/named-classes";
+import { UI, withAlpha } from "../../lib/ui-colors";
 
 const STYLE_ID = "unifideck-play-focus-styles";
 
@@ -61,10 +62,10 @@ export function nativeAppDetailsHideCss(): string {
     if (typeof v === "string" && v) classes.add(v);
   };
   // Native Play row (Gaming Mode + desktop variants).
-  add(basicAppDetailsSectionStylerClasses?.PlaySection);
-  add(playSectionClasses?.Container);
+  add(basicAppDetailsSectionStylerClasses().PlaySection);
+  add(playSectionClasses().Container);
   // Lower tabbed section (Activity / Community / Game Info + content).
-  add(basicAppDetailsSectionStylerClasses?.AppDetailsContainer);
+  add(basicAppDetailsSectionStylerClasses().AppDetailsContainer);
   return Array.from(classes)
     .map(
       (c) =>
@@ -115,13 +116,27 @@ export const PLAY_FOCUS_CSS = `
   transition: background 0.15s ease, filter 0.15s ease, transform 0.1s ease !important;
 }
 
+/* The primary action keeps its colour at rest, like Steam's own Play bar:
+ * once focus moves to the icon buttons, the coloured button still says
+ * which action is the main one. Focus adds a white ring on top. Cancel and
+ * the unsupported button are secondary, so they stay neutral at rest. */
 .unifideck-install-btn,
-.unifideck-play-btn,
 .unifideck-resume-btn,
+.unifideck-update-btn {
+  background: linear-gradient(135deg, ${UI.blue} 0%, ${
+  UI.blueDark
+} 100%) !important;
+  color: ${UI.white} !important;
+}
+.unifideck-play-btn {
+  background: linear-gradient(135deg, ${UI.green} 0%, ${
+  UI.greenDark
+} 100%) !important;
+  color: ${UI.white} !important;
+}
 .unifideck-cancel-btn,
-.unifideck-update-btn,
 .unifideck-unsupported-btn {
-  background: rgba(255, 255, 255, 0.10) !important;
+  background: ${UI.fillSoft} !important;
 }
 
 /* Square icon buttons declare no background and no border-radius here, so
@@ -169,7 +184,7 @@ export const PLAY_FOCUS_CSS = `
   width: 24px;
   height: 24px;
   flex-shrink: 0;
-  color: #ffffff;
+  color: ${UI.white};
 }
 /* The composed cloud-in-sync check badge keeps its own small size. */
 .unifideck-icon-btn svg.unifideck-cloud-badge {
@@ -177,39 +192,38 @@ export const PLAY_FOCUS_CSS = `
   height: 11px;
 }
 
-/* Focus accent matches Steam: Install / Resume blue, Play green,
- * Cancel red, Update amber. We match three focus signals so the
- * colour lands no matter where Steam attaches the focus marker:
- * the gamepad gpfocus class, native :focus, and :focus-within
- * (when the focusable node is a child of the element carrying our
- * class). */
+/* Focus: a solid white inner ring on the coloured primary buttons, matched
+ * on three signals so it lands wherever Steam attaches the focus marker:
+ * the gamepad gpfocus class, native :focus, and :focus-within (when the
+ * focusable node is a child of the element carrying our class). */
 .unifideck-install-btn:hover,
 .unifideck-install-btn:focus,
 .unifideck-install-btn:focus-within,
-.unifideck-install-btn.gpfocus {
-  background: linear-gradient(135deg, #1a9fff 0%, #1570b5 100%) !important;
-  box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.55) inset !important;
+.unifideck-install-btn.gpfocus,
+.unifideck-resume-btn:hover,
+.unifideck-resume-btn:focus,
+.unifideck-resume-btn:focus-within,
+.unifideck-resume-btn.gpfocus,
+.unifideck-update-btn:hover,
+.unifideck-update-btn:focus,
+.unifideck-update-btn:focus-within,
+.unifideck-update-btn.gpfocus,
+.unifideck-play-btn:hover,
+.unifideck-play-btn:focus,
+.unifideck-play-btn:focus-within,
+.unifideck-play-btn.gpfocus {
+  filter: brightness(1.12) !important;
+  box-shadow: 0 0 0 2px ${UI.white} inset !important;
 }
 .unifideck-cancel-btn:hover,
 .unifideck-cancel-btn:focus,
 .unifideck-cancel-btn:focus-within,
 .unifideck-cancel-btn.gpfocus {
-  background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
-  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.55) inset !important;
-}
-.unifideck-play-btn:hover,
-.unifideck-play-btn:focus,
-.unifideck-play-btn:focus-within,
-.unifideck-play-btn.gpfocus {
-  background: linear-gradient(135deg, #59bf40 0%, #459e31 100%) !important;
-  box-shadow: 0 0 0 2px rgba(89, 191, 64, 0.55) inset !important;
-}
-.unifideck-resume-btn:hover,
-.unifideck-resume-btn:focus,
-.unifideck-resume-btn:focus-within,
-.unifideck-resume-btn.gpfocus {
-  background: linear-gradient(135deg, #1a9fff 0%, #1570b5 100%) !important;
-  box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.55) inset !important;
+  background: linear-gradient(135deg, ${UI.danger} 0%, ${
+  UI.dangerDark
+} 100%) !important;
+  color: ${UI.white} !important;
+  box-shadow: 0 0 0 2px ${UI.white} inset !important;
 }
 .unifideck-stop-btn:hover,
 .unifideck-stop-btn:focus,
@@ -219,7 +233,7 @@ export const PLAY_FOCUS_CSS = `
 .unifideck-icon-btn:focus,
 .unifideck-icon-btn:focus-within,
 .unifideck-icon-btn.gpfocus {
-  background: #ffffff !important;
+  background: ${UI.white} !important;
   color: #1a1a1a !important;
 }
 .unifideck-stop-btn:hover svg,
@@ -240,15 +254,8 @@ export const PLAY_FOCUS_CSS = `
 .unifideck-unsupported-btn:focus,
 .unifideck-unsupported-btn:focus-within,
 .unifideck-unsupported-btn.gpfocus {
-  background: rgba(255, 255, 255, 0.18) !important;
-  box-shadow: 0 0 0 2px rgba(143, 152, 160, 0.55) inset !important;
-}
-.unifideck-update-btn:hover,
-.unifideck-update-btn:focus,
-.unifideck-update-btn:focus-within,
-.unifideck-update-btn.gpfocus {
-  background: linear-gradient(135deg, #f4b400 0%, #d09100 100%) !important;
-  box-shadow: 0 0 0 2px rgba(244, 180, 0, 0.55) inset !important;
+  background: ${UI.fillStrong} !important;
+  box-shadow: 0 0 0 2px ${withAlpha(UI.muted, 0.55)} inset !important;
 }
 
 .unifideck-install-btn:active,
@@ -262,78 +269,14 @@ export const PLAY_FOCUS_CSS = `
   transform: translateY(1px);
 }
 
-/* Two-column row : action(s) on the left, icons on the right. */
-.unifideck-play-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 16px;
-  background: rgba(14, 20, 27, 0.33);
-  border-radius: 6px;
-}
-.unifideck-action-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.unifideck-button-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.unifideck-icon-col {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-/* Metadata side-rail (Space Required, Last Played). */
-.unifideck-meta-strip {
-  display: flex;
-  gap: 16px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.65);
-  letter-spacing: 0.02em;
-}
-.unifideck-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.unifideck-meta-label {
-  text-transform: uppercase;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.45);
-}
-.unifideck-meta-value {
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 500;
-}
-
-/* Progress bar. */
-.unifideck-progress-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
-  overflow: hidden;
-  position: relative;
-}
-.unifideck-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #1a9fff 0%, #1570b5 100%);
-  transition: width 0.3s ease;
-  border-radius: 2px;
-}
+/* Indeterminate progress (extracting / verifying). */
 .unifideck-progress-indeterminate {
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent 0%, #1a9fff 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, ${
+    UI.blue
+  } 50%, transparent 100%);
   animation: unifideck-slide 1.5s linear infinite;
 }
 /* Decorative indeterminate shimmer: the sweep direction is purely
@@ -343,90 +286,51 @@ export const PLAY_FOCUS_CSS = `
   100% { transform: translateX(250%); } /* rtl-ignore */
 }
 
-.unifideck-status-label {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 500;
-}
-.unifideck-status-detail {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.55);
-  letter-spacing: 0.02em;
-}
-
-/* QuickAccess "Recently finished" → green Play badge. Solid green
- * base; brighten + ring on hover / focus / gamepad-focus so it
- * reads as the active "go" action next to the status badge. */
-.unifideck-download-play-btn {
-  background: #22c55e !important;
-  transition: filter 0.15s ease, box-shadow 0.15s ease !important;
-}
-/* Focus must be obvious at arm's length on a handheld. The previous
- * treatment (brightness 1.15 + a 2px 80%-opacity white ring) was nearly
- * invisible: a slightly brighter green is hard to judge without the unfocused
- * button beside it for reference, and a translucent thin ring disappears
- * against the panel. So: a solid white ring with a dark outer ring behind it
- * (guarantees contrast whatever is underneath), plus a small scale-up, which
- * reads instantly even in peripheral vision. */
-.unifideck-download-play-btn:hover,
-.unifideck-download-play-btn:focus,
-.unifideck-download-play-btn:focus-within,
-.unifideck-download-play-btn.gpfocus {
-  filter: brightness(1.25) !important;
-  box-shadow:
-    0 0 0 3px #ffffff,
-    0 0 0 6px rgba(0, 0, 0, 0.7) !important;
-  transform: scale(1.05);
-  /* position needed for z-index to apply, so the ring paints over the
-     neighbouring button instead of being clipped by it. */
-  position: relative;
-  z-index: 1;
-}
-
-/* Update REPLACES Play on a row with a pending update, and it was the only
- * one of the three buttons whose class had no rules behind it — so it alone
- * had no focus state, and gave the user nothing to see when the gamepad
- * reached it. It was focusable the whole time (same DialogButton, same nav
- * grid as Play and Uninstall), but with no visible change it reads as
- * disabled, and the trackpad becomes the only way to press it.
- *
- * The fill stays where it is: the row sets it inline and that works. Only the
- * focus treatment was missing, and it matches Play's so the two behave alike
- * under the thumbstick. */
+/* QAM Downloads → Installed: Play / Update / Uninstall share one focus
+ * treatment, so they behave alike under the thumbstick. Focus must be
+ * obvious at arm's length on a handheld: a solid white ring with a dark
+ * outer ring behind it (contrast whatever is underneath), plus a small
+ * scale-up, which reads instantly even in peripheral vision. The fills
+ * are set inline by the row. */
+.unifideck-download-play-btn,
 .unifideck-download-update-btn {
   transition: filter 0.15s ease, box-shadow 0.15s ease !important;
 }
+.unifideck-download-uninstall-btn {
+  transition: background 0.15s ease, box-shadow 0.15s ease !important;
+}
+.unifideck-download-play-btn:hover,
+.unifideck-download-play-btn:focus,
+.unifideck-download-play-btn:focus-within,
+.unifideck-download-play-btn.gpfocus,
 .unifideck-download-update-btn:hover,
 .unifideck-download-update-btn:focus,
 .unifideck-download-update-btn:focus-within,
 .unifideck-download-update-btn.gpfocus {
-  filter: brightness(1.25) !important;
-  box-shadow:
-    0 0 0 3px #ffffff,
-    0 0 0 6px rgba(0, 0, 0, 0.7) !important;
-  transform: scale(1.05);
-  /* position needed for z-index to apply, so the ring paints over the
-     neighbouring button instead of being clipped by it. */
-  position: relative;
-  z-index: 1;
-}
-
-/* Uninstall sits in the same nav grid, so it needs an equally clear focus
- * state — it had none at all, being a bare Secondary DialogButton. Steam's
- * own convention for a focused neutral button is an inverted fill, which
- * also keeps it visually distinct from the green Play beside it. */
-.unifideck-download-uninstall-btn {
-  transition: background 0.15s ease, box-shadow 0.15s ease !important;
+  filter: brightness(1.15) !important;
 }
 .unifideck-download-uninstall-btn:hover,
 .unifideck-download-uninstall-btn:focus,
 .unifideck-download-uninstall-btn:focus-within,
 .unifideck-download-uninstall-btn.gpfocus {
-  background: #ffffff !important;
+  background: ${UI.white} !important;
   color: #23262e !important;
+}
+.unifideck-download-play-btn:hover,
+.unifideck-download-play-btn:focus,
+.unifideck-download-play-btn:focus-within,
+.unifideck-download-play-btn.gpfocus,
+.unifideck-download-update-btn:hover,
+.unifideck-download-update-btn:focus,
+.unifideck-download-update-btn:focus-within,
+.unifideck-download-update-btn.gpfocus,
+.unifideck-download-uninstall-btn:hover,
+.unifideck-download-uninstall-btn:focus,
+.unifideck-download-uninstall-btn:focus-within,
+.unifideck-download-uninstall-btn.gpfocus {
   box-shadow:
-    0 0 0 3px #ffffff,
-    0 0 0 6px rgba(0, 0, 0, 0.7) !important;
+    0 0 0 3px ${UI.white},
+    0 0 0 6px ${UI.focusShadow} !important;
   transform: scale(1.05);
   /* position needed for z-index to apply, so the ring paints over the
      neighbouring button instead of being clipped by it. */
@@ -442,21 +346,53 @@ export const PLAY_FOCUS_CSS = `
   animation: unifideck-cloud-spin 1s linear infinite;
 }
 
-/* Breathing animation for save discrepancies. */
-@keyframes unifideck-breathe {
-  0%, 100% {
-    --unifideck-btn-bg: rgba(34, 197, 94, 0.08);
-    --unifideck-btn-shadow: 0 0 0 1.5px rgba(34, 197, 94, 0.35) inset, 0 0 0px rgba(34, 197, 94, 0);
-  }
-  50% {
-    --unifideck-btn-bg: rgba(34, 197, 94, 0.45);
-    --unifideck-btn-shadow: 0 0 0 2.5px rgba(34, 197, 94, 0.95) inset, 0 0 12px rgba(34, 197, 94, 0.75);
-  }
+/* Saves out of sync: an amber ring that pulses, drawn on a pseudo-element
+ * and animated through opacity. (Animating unregistered custom properties,
+ * as this used to, switches them in one step at 50%: it blinked.) Amber,
+ * not green: green is the in-sync ring, and this state needs attention. */
+.unifideck-breathe {
+  position: relative;
 }
-.unifideck-breathe:not(:hover):not(:focus):not(:focus-within):not(.gpfocus) {
-  background: var(--unifideck-btn-bg, rgba(34, 197, 94, 0.18)) !important;
-  box-shadow: var(--unifideck-btn-shadow, 0 0 0 2px rgba(34, 197, 94, 0.5) inset) !important;
-  animation: unifideck-breathe 1.5s ease-in-out infinite !important;
+.unifideck-breathe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: ${withAlpha(UI.amber, 0.22)};
+  box-shadow: 0 0 0 2px ${withAlpha(
+    UI.amber,
+    0.95,
+  )} inset, 0 0 10px ${withAlpha(UI.amber, 0.6)};
+  animation: unifideck-breathe 1.6s ease-in-out infinite;
+}
+.unifideck-breathe:hover::after,
+.unifideck-breathe:focus::after,
+.unifideck-breathe:focus-within::after,
+.unifideck-breathe.gpfocus::after {
+  display: none;
+}
+@keyframes unifideck-breathe {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 1; }
+}
+
+/* Reduced motion: every state change stays visible, only the movement
+ * stops. The indeterminate bar holds still at 40%, the cloud stops
+ * spinning (the sync icon alone still says "syncing"), and the
+ * out-of-sync ring stays fully drawn instead of pulsing. */
+@media (prefers-reduced-motion: reduce) {
+  .unifideck-progress-indeterminate {
+    animation: none;
+    transform: none;
+    background: ${UI.blue};
+    opacity: 0.6;
+  }
+  .unifideck-cloud-spin { animation: none; }
+  .unifideck-breathe::after { animation: none; opacity: 1; }
+  .unifideck-download-play-btn,
+  .unifideck-download-update-btn,
+  .unifideck-download-uninstall-btn { transform: none !important; }
 }
 `;
 

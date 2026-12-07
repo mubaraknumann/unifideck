@@ -145,6 +145,10 @@ async def test_install_lands_in_the_install_root(env: dict[str, Any]) -> None:
     assert progress and progress[-1]["percentage"] == 100.0
     # "Preparing download" from the very first step, never "Downloading 0%".
     assert progress[0] == {"phase": "starting"}
+    # The game folder goes out before the stream starts. No size: the CLI's
+    # total is what is left to fetch.
+    assert progress[1] == {"install_dir": str(root / "game")}
+    assert not any("install_total_bytes" in p for p in progress)
 
 
 async def test_a_row_id_other_than_the_product_id(env: dict[str, Any]) -> None:

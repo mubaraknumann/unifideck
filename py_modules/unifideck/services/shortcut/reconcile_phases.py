@@ -41,7 +41,7 @@ class _ReconcilePhasesMixin:
     """
 
     async def reconcile(
-        self: Any, games: list[Game], *, force: bool = False,
+        self: Any, games: list[Game], *, force: bool | frozenset[str] = False,
         valid_stores: SweepableStores | None = None,
     ) -> dict[str, int]:
         """Bulk-sync all shortcuts from a list of Games.
@@ -56,6 +56,7 @@ class _ReconcilePhasesMixin:
         ``icon`` fields updated to match current metadata, while
         preserving their ``appid`` so artwork and playtime survive
         the rewrite. Mirrors staging's ``force_update_games_batch``.
+        A set of store names forces only those stores' games.
 
         ``valid_stores`` overrides the store prefixes whose stale
         shortcuts may be swept; default (``None``) is the stores that
@@ -87,8 +88,8 @@ class _ReconcilePhasesMixin:
         return counts
 
     def _apply_reconcile_phases(
-        self: Any, games: list[Game], registry: dict[str, Any], *, force: bool,
-        valid_stores: SweepableStores | None = None,
+        self: Any, games: list[Game], registry: dict[str, Any], *,
+        force: bool | frozenset[str], valid_stores: SweepableStores | None = None,
     ) -> dict[str, int]:
         """Prune, sync, drop-stale, then dedup; return the counts dict."""
         launcher = getattr(self, "_launcher_path", "") or ""
@@ -194,7 +195,7 @@ class _ReconcilePhasesMixin:
         shortcuts_dict: dict[str, Any],
         registry: dict[str, Any],
         *,
-        force: bool = False,
+        force: bool | frozenset[str] = False,
     ) -> tuple[int, int, int]:
         """Phase 2: ensure each game has a map entry and a VDF entry.
 
@@ -228,7 +229,8 @@ class _ReconcilePhasesMixin:
         for game in games:
             outcome = self._sync_one_game(
                 game, shortcuts_dict, registry, launch_to_key,
-                launcher=launcher, force=force,
+                launcher=launcher,
+                force=force if isinstance(force, bool) else game.store in force,
             )
             if outcome == "added":
                 added += 1

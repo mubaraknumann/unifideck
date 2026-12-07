@@ -26,6 +26,9 @@ import { CompatBadge, asCategory } from "./CompatBadge";
 import { GameAchievementsModal } from "./GameAchievementsModal";
 import { useStoreCapability } from "../../hooks/useStoreCapability";
 import type { GameMetadata } from "../../types/api";
+import { queueRow } from "../../hooks/resolvePlaySection";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   appId: number;
@@ -40,8 +43,9 @@ interface Props {
  *  menu styling) — without ``flex: 0 0 auto`` the buttons stretch
  *  to fill their parent flex line. */
 const buttonStyle = {
-  padding: "4px 12px",
-  fontSize: 12,
+  padding: "0 12px",
+  height: 32,
+  fontSize: 13,
   minWidth: 0,
   width: "auto",
   flex: "0 0 auto",
@@ -72,14 +76,12 @@ export const GameInfoCompatRow: FC<Props> = ({
     "supports_achievements",
   );
 
+  // The play section's lookup, which skips finished rows: a stale
+  // complete/failed row left in the snapshot used to hide Uninstall here.
   const activeDownload = useMemo(() => {
-    if (!game || !downloads.queue) return null;
-    const all = [downloads.queue.current, ...downloads.queue.queued];
-    return (
-      all.find(
-        (d) => d != null && d.store === game.store && d.game_id === game.id,
-      ) ?? null
-    );
+    if (!game) return null;
+    const row = queueRow(downloads.queue, game.id);
+    return row && row.store === game.store ? row : null;
   }, [downloads.queue, game]);
 
   const isDownloading = activeDownload != null;
@@ -156,16 +158,22 @@ export const GameInfoCompatRow: FC<Props> = ({
         </DialogButton>
         {meta.description && (
           <DialogButton
-            className="unifideck-nav-button"
-            style={{
-              ...buttonStyle,
-              ...(synopsisOpen
-                ? { background: "#1a9fff", color: "#ffffff" }
-                : null),
-            }}
+            // The open state is a class, not an inline fill, so the focus
+            // style can still win while the synopsis is open; the chevron
+            // says open/closed without relying on the colour.
+            className={`unifideck-nav-button${
+              synopsisOpen ? " unifideck-toggle-open" : ""
+            }`}
+            style={{ ...buttonStyle, gap: 6 }}
+            aria-expanded={synopsisOpen}
             onClick={onToggleSynopsis}
           >
             {t("gameInfoPanel.buttons.synopsis")}
+            {synopsisOpen ? (
+              <FaChevronUp size={10} />
+            ) : (
+              <FaChevronDown size={10} />
+            )}
           </DialogButton>
         )}
         {supportsAchievements && (
@@ -189,7 +197,7 @@ export const GameInfoCompatRow: FC<Props> = ({
         )}
       </div>
       {meta.genres.length > 0 && (
-        <div style={{ color: "#8f98a0", fontSize: 13 }}>
+        <div style={{ color: UI.muted, fontSize: 13 }}>
           {meta.genres.join(" • ")}
         </div>
       )}

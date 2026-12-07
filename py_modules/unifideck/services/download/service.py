@@ -99,6 +99,10 @@ class DownloadService(_WorkerMixin):
         # finished and been made durable, so a cancel here abandons the setup
         # and leaves the install standing. See ``warmup_runner``.
         self._warmup_runner = PrefixWarmupRunner()
+        # Keys of ``_running`` items whose download is done and whose prefix
+        # is being set up. They do not hold a download slot, so the next
+        # queued game starts while they finish (see ``worker_warmup``).
+        self._warming: set[str] = set()
         # Recent finished items (capped FIFO). Populated by the
         # worker's ``_cleanup_running``; surfaced to the frontend
         # via ``get_queue()["finished"]`` so the Downloads page can
@@ -120,6 +124,11 @@ class DownloadService(_WorkerMixin):
 
         await self._load_queue()
         await self._load_history()
+        await self._load_control_state()
+        # Space a crash left reserved for an install that is no longer running.
+        reserver = self._disk_sampler().reserver
+        if reserver is not None:
+            await asyncio.to_thread(reserver.sweep_stale)
 
         # Emit queued event for all items restored from disk
         if self._bus:
@@ -147,6 +156,9 @@ class DownloadService(_WorkerMixin):
 
         await self._save_queue()
         await self._save_history()
+        reserver = self._disk_sampler().reserver
+        if reserver is not None:
+            await asyncio.to_thread(reserver.release_all)
 
     async def add(
         self,
@@ -205,6 +217,10 @@ class DownloadService(_WorkerMixin):
                 is_update=is_update,
                 language=language or "",
                 download_dir=download_dir,
+                # Known size up front, so a queued row shows it (Steam's
+                # Downloads page lists every queued game with its size). The
+                # store's own progress replaces it once the download starts.
+                total_bytes=max(0, int(required_bytes or 0)),
                 # Ubisoft is a launcher-driven (UPC) install with no real
                 # download — mark it "manual" from enqueue so the UI shows the
                 # indeterminate "Installing in <vendor client>" state instead
@@ -357,7 +373,14 @@ class DownloadService(_WorkerMixin):
             for item in self._running.values()
             if item.status not in _TERMINAL_STATUSES
         ]
-        current = running_items[0] if running_items else None
+        # The game still downloading is the headline row; a game that is only
+        # setting up its prefix is shown next to it via ``running``.
+        downloading = [
+            item for item in running_items
+            if f"{item.store}:{item.game_id}" not in self._warming
+        ]
+        active = downloading or running_items
+        current = active[0] if active else None
         # Newest-first: callers typically render the most recent
         # completion at the top of the Finished section.
         finished_items = list(reversed(self._finished))
@@ -367,6 +390,8 @@ class DownloadService(_WorkerMixin):
             "running": [item.to_dict() for item in running_items],
             "finished": [item.to_dict() for item in finished_items],
             "state": "running" if running_items else "idle",
+            # Pause-all (``queue_control``): nothing starts until resumed.
+            "suspended": self.suspended,
         }
 
     async def clear_history(self, item_id: str | None = None) -> int:

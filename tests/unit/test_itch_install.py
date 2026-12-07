@@ -147,6 +147,9 @@ async def test_install_success_reports_native_exe_and_writes_manifest(tmp_path: 
     assert manifest["store"] == "itch" and manifest["executable_relative"] == "linux64/nw"
     phases = [p.get("phase") for p in progress]
     assert phases[:2] == ["preparing", "downloading"]
+    # The folder butler picked goes out with the download phase. No size.
+    assert progress[1] == {"phase": "downloading", "install_dir": str(folder)}
+    assert not any("install_total_bytes" in p for p in progress)
     assert any(p.get("percentage") == 100.0 and p.get("speed_bps") for p in progress)
     queue = next(p for m, p in daemon.calls if m == "Install.Queue")
     assert queue["installLocationId"] == "loc-0" and queue["profileId"] == 42

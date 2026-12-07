@@ -65,6 +65,9 @@ _GAME_CLASSIFICATION = "game"
 _RUNNABLE_PLATFORMS = ("linux", "windows")
 #: itch.io answers bursts with 429; butler retries 503 on its own.
 _RATE_LIMIT_STATUSES = (429, 503)
+#: itch.io's answer about one game ("invalid game"), not a transient fault:
+#: asking again next sync would get the same answer.
+_GAME_REFUSED_STATUSES = (400, 404)
 _BACKOFF_S = (2.0, 5.0, 15.0)
 _PAGE_LIMIT = 100
 #: Parallel upload lookups for untagged games; butler throttles itself to
@@ -308,19 +311,47 @@ class ItchLibraryReader:
         filename names a Linux or Windows build. "web": only an HTML5
         build, which is launched in Edge rather than installed. Neither →
         left out.
+
+        One game itch.io will not list uploads for must not fail the whole
+        library: a ~1,700-key library held one ("invalid game", 400) and
+        lost every itch.io game on every sync. A 400/404 is that game's own
+        answer and is kept for this run; any other failure leaves the game
+        out of this read only, to be asked again next sync. A 403 is the
+        key, not the game, so it still fails the read (``key_rejected``).
         """
         gate = asyncio.Semaphore(_UNTAGGED_CONCURRENCY)
-
-        async def one(game: dict[str, Any]) -> None:
-            async with gate:
-                uploads = await self._uploads(game["id"])
-            if choose_upload(uploads) is not None:
-                self._kinds[game["id"]] = "download"
-            else:
-                self._kinds[game["id"]] = "web" if has_web_build(uploads) else None
-
-        await asyncio.gather(*(one(g) for g in games if g["id"] not in self._kinds))
+        skipped: list[int] = []
+        await asyncio.gather(*(
+            self._classify_one(g["id"], gate, skipped) for g in games if g["id"] not in self._kinds
+        ))
+        if skipped:
+            logger.info(
+                "[itch] left out %d games whose downloads itch.io would not list "
+                "(game ids %s)", len(skipped), ", ".join(map(str, sorted(skipped)[:10])),
+            )
         return {g["id"]: kind for g in games if (kind := self._kinds.get(g["id"]))}
+
+    async def _classify_one(self, game_id: int, gate: asyncio.Semaphore, skipped: list[int]) -> None:
+        """Record one untagged game's kind, or add it to ``skipped`` (see ``_classify_untagged``)."""
+        try:
+            async with gate:
+                uploads = await self._uploads(game_id)
+        except ButlerdError as e:
+            if e.api_status == 403:
+                raise
+            skipped.append(game_id)
+            if e.api_status in _GAME_REFUSED_STATUSES:
+                self._kinds[game_id] = None
+            logger.debug("[itch] uploads for game %s unreadable: %s", game_id, e)
+            return
+        except OSError as e:  # TimeoutError included
+            skipped.append(game_id)
+            logger.debug("[itch] uploads for game %s unreadable: %s", game_id, e)
+            return
+        if choose_upload(uploads) is not None:
+            self._kinds[game_id] = "download"
+        else:
+            self._kinds[game_id] = "web" if has_web_build(uploads) else None
 
     async def _uploads(self, game_id: int) -> list[dict[str, Any]]:
         """butler's cached uploads, fetched from itch.io only when stale."""

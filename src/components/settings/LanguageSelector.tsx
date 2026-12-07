@@ -19,7 +19,8 @@
  */
 
 import { FC, useMemo } from "react";
-import { PanelSection, PanelSectionRow, Dropdown } from "@decky/ui";
+import { Dropdown } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 
 import {

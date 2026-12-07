@@ -17,25 +17,13 @@ import { useTranslation } from "react-i18next";
 import { StoreIcon } from "../shared/StoreIcon";
 import { useGameSize } from "../../hooks/useGameSize";
 import type { Game, GameMetadata } from "../../types/api";
+import { UI, metacriticColor } from "../../lib/ui-colors";
+import { formatBytes } from "../../utils/format";
 
 interface Props {
   appId: number;
   game: Game;
   meta: GameMetadata;
-}
-
-function formatSize(bytes?: number): string | null {
-  if (!bytes) return null;
-  const gb = bytes / 1024 ** 3;
-  if (gb >= 1) return `${gb.toFixed(1)} GB`;
-  const mb = bytes / 1024 ** 2;
-  return `${mb.toFixed(0)} MB`;
-}
-
-function metacriticColor(score: number): string {
-  if (score >= 75) return "#66cc33";
-  if (score >= 50) return "#ffcc33";
-  return "#ff0000";
 }
 
 const Cell: FC<{ label: string; children: React.ReactNode }> = ({
@@ -50,8 +38,8 @@ const Cell: FC<{ label: string; children: React.ReactNode }> = ({
       fontSize: 13,
     }}
   >
-    <strong style={{ color: "#8f98a0", fontWeight: 600 }}>{label}</strong>
-    <span style={{ color: "#c7d5e0" }}>{children}</span>
+    <strong style={{ color: UI.muted, fontWeight: 600 }}>{label}</strong>
+    <span style={{ color: UI.text }}>{children}</span>
   </span>
 );
 
@@ -60,9 +48,9 @@ export const GameInfoInfoRow: FC<Props> = ({ appId, game, meta }) => {
   // Fetched out-of-band so it never blocks the panel; fall back to any
   // size already on the game record. See useGameSize.
   const fetchedSize = useGameSize(appId, Boolean(game.is_installed));
-  const size = formatSize(
-    fetchedSize && fetchedSize > 0 ? fetchedSize : game.size_bytes,
-  );
+  const sizeBytes =
+    fetchedSize && fetchedSize > 0 ? fetchedSize : game.size_bytes;
+  const size = sizeBytes ? formatBytes(sizeBytes) : null;
   return (
     <Focusable
       flow-children="row"
@@ -87,7 +75,7 @@ export const GameInfoInfoRow: FC<Props> = ({ appId, game, meta }) => {
     >
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
         <StoreIcon store={game.store} size={20} />
-        <span style={{ fontWeight: 600, color: "#c7d5e0", fontSize: 14 }}>
+        <span style={{ fontWeight: 600, color: UI.text, fontSize: 14 }}>
           {game.title}
         </span>
       </span>

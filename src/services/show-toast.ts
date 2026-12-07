@@ -16,6 +16,8 @@ import { getAchievementIcon } from "../lib/steam-bridge/native-app-details";
 import { StoreIcon } from "../components/shared/StoreIcon";
 import { STORE_VISUALS, type StoreId } from "../types/store";
 import { type ToastString, type ToastHeader } from "./toast-text";
+import { FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
+import { UI } from "../lib/ui-colors";
 
 export interface ToastOptions {
   title: ToastHeader;
@@ -24,6 +26,19 @@ export interface ToastOptions {
   subtext?: ToastString;
   duration: number;
   onClick?: () => void;
+  /** Adds a severity glyph, so an error does not look like a success: the
+   *  16-character budget leaves the words little room to say which it is. */
+  severity?: "success" | "error";
+}
+
+function severityIcon(severity: ToastOptions["severity"]): ReactNode {
+  if (severity === "success") {
+    return createElement(FiCheckCircle, { size: 18, color: UI.green });
+  }
+  if (severity === "error") {
+    return createElement(FiAlertTriangle, { size: 18, color: UI.dangerText });
+  }
+  return null;
 }
 
 /** Show a toast, its fields as the translate helpers made them. */
@@ -31,11 +46,13 @@ export function showToast(options: ToastOptions): void {
   const title: string = options.title;
   const body: string = options.body ?? "";
   const subtext: string = options.subtext ?? "";
+  const icon = severityIcon(options.severity);
   try {
     toaster.toast({
       title,
       body,
       duration: options.duration,
+      ...(icon ? { icon } : {}),
       ...(options.onClick ? { onClick: options.onClick } : {}),
       ...(subtext ? { subtext } : {}),
     });
@@ -67,7 +84,7 @@ export interface AchievementToastOptions {
 function achievementLogo(options: AchievementToastOptions): ReactNode {
   const store = options.store as StoreId;
   if (!options.icon) {
-    return createElement(StoreIcon, { store, size: "100%", color: "#fff" });
+    return createElement(StoreIcon, { store, size: "100%", color: UI.white });
   }
   const SteamIcon = getAchievementIcon();
   if (SteamIcon) {
@@ -108,7 +125,7 @@ export function showAchievementToast(options: AchievementToastOptions): void {
       title: header,
       body: bounded(options.name),
       logo: achievementLogo(options),
-      icon: createElement(StoreIcon, { store, size: 16, color: "#fff" }), // i18n-ignore: an icon colour, not text
+      icon: createElement(StoreIcon, { store, size: 16, color: UI.white }), // i18n-ignore: an icon colour, not text
       duration: options.duration,
     });
   } catch {

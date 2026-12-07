@@ -26,6 +26,9 @@
  *    `opacity:0` + a `:hover` rule). We pass that class (with
  *    `DeckCompat`) to `C.$o`, exactly as native does, so we inherit both.
  *
+ * DOWNLOADS PAGE: Steam's Downloads rows reuse this tile, one row per
+ * download, so there the badge shows only the row's own store.
+ *
  * GROUPED TILES: with "Group duplicates" on, a tile stands for every copy
  * of its game, so the badge shows every store's logo (up to
  * {@link MAX_BADGE_LOGOS}, then "+N"). That includes a native Steam tile
@@ -46,6 +49,18 @@ import {
   type ReactElement,
 } from "react";
 import { findInReactTree } from "./react-tree";
+import {
+  findClassMap,
+  findExportInModule,
+  getBackend,
+  getWebpackRequire,
+  isFn,
+  isMemo,
+  src,
+  viteModules,
+} from "./steam-modules";
+import { reportSurface } from "./steam-modules/health";
+import { gamepadMainWindow } from "./kit";
 import { StoreIcon } from "../../components/shared/StoreIcon";
 import { getGroupSiblings, getStoreForApp } from "../library-filters";
 import { isGroupDuplicatesEnabled } from "../group-duplicates-setting";
@@ -54,8 +69,8 @@ import { getFacet } from "../library-facets";
 import { activeCompatTrack } from "../device-type";
 import { overviewCompatCategory } from "./compat-packed";
 import type { StoreId } from "../../types/api";
-
-const REACT_MEMO = Symbol.for("react.memo");
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
+import { STORE_VISUALS } from "../../types/store";
 
 /** Minimal shape of a Steam library-tile overview we read. */
 interface TileOverview {
@@ -89,10 +104,9 @@ type DeckCompatBadgeFn = (props: {
   category: number;
   className: string;
 }) => ReactElement | null;
-interface WebpackRequire {
-  (id: string): unknown;
-  m: Record<string, unknown>;
-}
+
+const SURFACE = "tile-store-badges";
+const COST = "store logos on library tiles";
 
 // ── resolved-once singletons ──────────────────────────────
 let started = false;
@@ -111,65 +125,31 @@ function warnOnce(reason: string, extra?: unknown): void {
   console.warn(`[Unifideck TileBadge] ${reason}`, extra ?? "");
 }
 
-function getWebpackRequire(): WebpackRequire | null {
-  const w = window as unknown as { webpackChunksteamui?: unknown[] };
-  if (!Array.isArray(w.webpackChunksteamui)) return null;
-  let req: WebpackRequire | undefined;
-  try {
-    w.webpackChunksteamui.push([
-      [`unifideck_tilebadge_${Math.random()}`],
-      {},
-      (r: WebpackRequire) => {
-        req = r;
-      },
-    ] as never);
-  } catch {
-    return null;
+/**
+ * The library-tile memo.
+ *
+ * Webpack: the memo exported by the module whose factory source holds
+ * `LibraryItemIcons` + `BIsModOrShortcut` + `BIsMusicAlbum` (immune to
+ * runtime patching of instantiated exports).
+ * Vite: the tile is a MobX `observer` memo with no source of its own; it
+ * is the memo Steam renders with `app` + `bShowFriendsAsIcons` (verified
+ * live 2026-12-02: one memo).
+ */
+function findTileMemo(): ReactMemoObject | null {
+  if (getBackend() === "vite") {
+    const hit = viteModules.only(
+      viteModules.renderedWith(["app", "bShowFriendsAsIcons"], {
+        pick: isMemo,
+      }),
+    );
+    return isMemo(hit?.value)
+      ? (hit.value as unknown as ReactMemoObject)
+      : null;
   }
-  return req && req.m ? req : null;
-}
-
-/** Find the tile module by its factory source (immune to runtime
- *  patching of instantiated exports) and return its `React.memo`. */
-function findTileMemo(req: WebpackRequire): ReactMemoObject | null {
-  for (const id of Object.keys(req.m)) {
-    let src = "";
-    try {
-      src = String(req.m[id]);
-    } catch {
-      continue;
-    }
-    if (
-      !src.includes("LibraryItemIcons") ||
-      !src.includes("BIsModOrShortcut") ||
-      !src.includes("BIsMusicAlbum")
-    ) {
-      continue;
-    }
-    let exports: Record<string, unknown>;
-    try {
-      exports = req(id) as Record<string, unknown>;
-    } catch {
-      continue;
-    }
-    for (const key of Object.keys(exports)) {
-      let v: unknown;
-      try {
-        v = exports[key];
-      } catch {
-        continue;
-      }
-      const memo = v as ReactMemoObject | null;
-      if (
-        memo &&
-        memo.$$typeof === REACT_MEMO &&
-        typeof memo.type === "function"
-      ) {
-        return memo;
-      }
-    }
-  }
-  return null;
+  return findExportInModule(
+    ["LibraryItemIcons", "BIsModOrShortcut", "BIsMusicAlbum"],
+    (v): v is ReactMemoObject => isMemo(v),
+  );
 }
 
 function strProp(o: unknown, key: string): string | null {
@@ -181,8 +161,10 @@ function strProp(o: unknown, key: string): string | null {
   }
 }
 
-/** Resolve `C.$o` + the CSS classes in one pass over the bundle. */
-function resolveBadgeRefs(req: WebpackRequire): boolean {
+/** Webpack: `C.$o` + the CSS classes, in one pass over the bundle. */
+function resolveBadgeRefsWebpack(): boolean {
+  const req = getWebpackRequire();
+  if (!req) return false;
   let iconCls: string | null = null;
   let deckCompatCls: string | null = null;
   for (const id of Object.keys(req.m)) {
@@ -221,13 +203,8 @@ function resolveBadgeRefs(req: WebpackRequire): boolean {
           continue;
         }
         if (typeof v !== "function") continue;
-        let src = "";
-        try {
-          src = v.toString();
-        } catch {
-          continue;
-        }
-        if (src.includes("SteamDeckCompatInfo") && src.length < 500) {
+        const source = src(v);
+        if (source.includes("SteamDeckCompatInfo") && source.length < 500) {
           deckCompatBadge = v as DeckCompatBadgeFn;
           break;
         }
@@ -245,37 +222,109 @@ function resolveBadgeRefs(req: WebpackRequire): boolean {
 }
 
 /**
+ * Vite: Steam's native tile badge picks a per-device badge from readable
+ * fields (`display == 1` → `steam_deck_compat_category`) and renders it as
+ * `jsx(Badge, {className: join(DeckCompatClass, props.className),
+ * category})`. Both the Deck badge and the DeckCompat class constant are
+ * named in that branch and resolved in its chunk. The container class
+ * (SteamDeckCompatInfo on webpack) is the class the Deck badge renders
+ * itself with. Verified live 2026-12-02.
+ */
+function resolveBadgeRefsVite(): boolean {
+  const row = findClassMap(["LibraryItemIcons", "SteamDeckCompatIcon"]);
+  if (!row.LibraryItemIcons || !row.SteamDeckCompatIcon) return false;
+  rowClass = row.LibraryItemIcons;
+  const iconCls = row.SteamDeckCompatIcon;
+  const deckBranch =
+    /steam_deck_compat_category[\s\S]{0,200}?\.jsx\)\(([\w$]+),\{className:[\w$.]*\(([\w$]+),/;
+  for (const c of viteModules.findBySource(
+    ["steam_deck_compat_category", "steam_os_compat_category", "platforms"],
+    isFn,
+  )) {
+    const m = deckBranch.exec(viteModules.candidateSource(c.value));
+    if (!m) continue;
+    const badge = viteModules.lookupName(c.unit, m[1]);
+    const deckCompatCls = viteModules.lookupName(c.unit, m[2]);
+    if (typeof badge !== "function" || typeof deckCompatCls !== "string") {
+      continue;
+    }
+    deckCompatBadge = badge as DeckCompatBadgeFn;
+    deckClass = `${deckCompatCls} ${iconCls}`;
+    try {
+      const probe = deckCompatBadge({ category: 0, className: "" });
+      const cls = (probe?.props as { className?: unknown } | undefined)
+        ?.className;
+      infoClass = typeof cls === "string" ? cls.trim() : "";
+    } catch {
+      infoClass = "";
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Resolve the badge component + the CSS classes for this Steam build. */
+function resolveBadgeRefs(): boolean {
+  return getBackend() === "vite"
+    ? resolveBadgeRefsVite()
+    : resolveBadgeRefsWebpack();
+}
+
+/**
  * The injected badge. For shortcuts WITH compat data it reuses Steam's
  * own `C.$o` output (correct container + status icon) and swaps the
  * Deck-'D' (`children[0]`) for the store logo; for shortcuts without
  * compat it renders the store logo alone in a matching container. Any
  * failure returns `null` (no badge) so the tile/grid can't break.
  */
-const MAX_BADGE_LOGOS = 3;
+/** Two logos fit the badge box (sized by Steam for one icon) on small
+ *  portrait tiles; three crowded or clipped it. */
+const MAX_BADGE_LOGOS = 2;
+/** DOM marker on our badge (the stores it shows), for e2e checks. */
+const BADGE_ATTR = "data-unifideck-badge";
 
 /** One logo, or a row of them with "+N" past {@link MAX_BADGE_LOGOS}. */
 function storeLogos(stores: StoreId[]): ReactElement {
+  // The logos are the only thing that names the stores, so the group
+  // carries their names for screen readers.
+  const label = stores
+    .map((s) => STORE_VISUALS[s]?.display_name ?? s)
+    .join(", ");
   if (stores.length === 1) {
-    return createElement(StoreIcon, {
-      store: stores[0],
-      size: 16,
-      color: "#fff",
-    });
+    return createElement(
+      "span",
+      { "aria-label": label, role: "img", style: { display: "inline-flex" } },
+      createElement(StoreIcon, { store: stores[0], size: 16, color: UI.white }),
+    );
   }
   const shown = stores.slice(0, MAX_BADGE_LOGOS);
   const extra = stores.length - shown.length;
   return createElement(
     "span",
-    { style: { display: "inline-flex", alignItems: "center", gap: 4 } },
+    {
+      "aria-label": label,
+      role: "img",
+      style: { display: "inline-flex", alignItems: "center", gap: 4 },
+    },
     ...shown.map((store) =>
-      createElement(StoreIcon, { key: store, store, size: 16, color: "#fff" }),
+      createElement(StoreIcon, {
+        key: store,
+        store,
+        size: 16,
+        color: UI.white,
+      }),
     ),
     extra > 0
       ? createElement(
           "span",
           {
             key: "more",
-            style: { fontSize: 11, fontWeight: 600, color: "#fff" },
+            style: {
+              fontSize: TEXT_MIN,
+              fontWeight: 700,
+              color: UI.white,
+              textShadow: "0 0 2px rgba(0, 0, 0, 0.9)",
+            },
           },
           `+${extra}`,
         )
@@ -294,12 +343,20 @@ const StoreBadge: FC<{ category: number; stores: StoreId[] }> = ({
       if (base && base.props) {
         const kids = (base.props as { children?: unknown }).children;
         const status = Array.isArray(kids) ? kids[1] : null;
-        return cloneElement(base, undefined, logo, status);
+        return cloneElement(
+          base,
+          { [BADGE_ATTR]: stores.join(",") } as Record<string, unknown>,
+          logo,
+          status,
+        );
       }
     }
     return createElement(
       "div",
-      { className: `${infoClass} ${deckClass}` },
+      {
+        className: `${infoClass} ${deckClass}`,
+        [BADGE_ATTR]: stores.join(","),
+      } as Record<string, unknown>,
       logo,
     );
   } catch {
@@ -307,13 +364,47 @@ const StoreBadge: FC<{ category: number; stores: StoreId[] }> = ({
   }
 };
 
+/** Big Picture's current route is Steam's Downloads page. Read at render
+ *  time from the main window's history; false outside Big Picture. */
+function onDownloadsPage(): boolean {
+  try {
+    const history = (
+      gamepadMainWindow() as {
+        m_history?: { location?: { pathname?: string } };
+      } | null
+    )?.m_history;
+    return (history?.location?.pathname ?? "").startsWith(DOWNLOADS_ROUTE);
+  } catch {
+    return false;
+  }
+}
+
+const DOWNLOADS_ROUTE = "/library/downloads";
+
+/**
+ * On the Downloads page the badge also shows when the row has gamepad focus.
+ * Steam reveals it on `:hover` or when the capsule itself has `gpfocus`;
+ * a Downloads row puts focus on the row around the capsule, so with the
+ * D-pad the badge never appeared (read off the live client 2026-12-05).
+ * Keyed on our own attribute, so it never touches Steam's own badges.
+ * Only `.gpfocus`, not `gpfocuswithin`: the list holds that, and would
+ * show every row's badge at once.
+ */
+const DOWNLOADS_FOCUS_CSS = `.gpfocus [${BADGE_ATTR}]{opacity:1 !important}`;
+const DOWNLOADS_CSS_KEY = "unifideck-downloads-badge-css";
+
 /** Stores to badge on a tile: every store holding the game when grouping
  *  is on and it has 2+, else the tile's own store (`ownStore`, `null` for
  *  a native Steam tile, which then keeps Steam's own badge). */
 function badgeStores(
   appId: number,
   ownStore: StoreId | null,
+  downloadsRow: boolean,
 ): StoreId[] | null {
+  // Steam's Downloads page renders the same tile, one row per download.
+  // Each row is one store's copy, so it shows that store alone: with the
+  // group badge, two downloads of one game from two stores looked the same.
+  if (downloadsRow) return ownStore ? [ownStore] : null;
   if (isGroupDuplicatesEnabled()) {
     const stores = [
       ...new Set(getGroupSiblings(appId).map((s) => s.store as StoreId)),
@@ -391,7 +482,8 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
     ownStore = store as StoreId;
   }
   // A native tile is only decorated when it stands for copies elsewhere.
-  const stores = badgeStores(app.appid, ownStore);
+  const downloadsRow = onDownloadsPage();
+  const stores = badgeStores(app.appid, ownStore, downloadsRow);
   if (!stores) return orig.apply(this, args);
 
   let ret: ReactElement;
@@ -417,6 +509,28 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
         category,
         stores,
       });
+      if (downloadsRow) {
+        // Rendered in the row, so it lands in the Big Picture document
+        // the row lives in. One small rule per visible row.
+        const css = createElement(
+          "style",
+          { key: DOWNLOADS_CSS_KEY },
+          DOWNLOADS_FOCUS_CSS,
+        );
+        const current = row.props.children;
+        const list = Array.isArray(current)
+          ? current
+          : current != null
+          ? [current]
+          : [];
+        if (
+          !list.some(
+            (c) => (c as { key?: unknown } | null)?.key === DOWNLOADS_CSS_KEY,
+          )
+        ) {
+          row.props.children = [...list, css];
+        }
+      }
       const kids = row.props.children;
       if (!isShortcut && Array.isArray(kids)) {
         // Native tile: swap Steam's own Deck badge for ours, in place.
@@ -455,26 +569,16 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
 export function startTileStoreBadgePatch(): () => void {
   if (started) return stopTileStoreBadgePatch;
   started = true;
+  const off = (detail: string): (() => void) => {
+    reportSurface(SURFACE, "off", { detail, cost: COST });
+    started = false;
+    return () => {};
+  };
   try {
-    const req = getWebpackRequire();
-    if (!req) {
-      warnOnce("webpack require unavailable; tile badges disabled");
-      started = false;
-      return () => {};
-    }
-    const memo = findTileMemo(req);
-    if (!memo) {
-      warnOnce("library-tile memo not found; tile badges disabled");
-      started = false;
-      return () => {};
-    }
-    if (!resolveBadgeRefs(req)) {
-      warnOnce(
-        "deck-compat badge / classes not resolved; tile badges disabled",
-      );
-      started = false;
-      return () => {};
-    }
+    if (!getBackend()) return off("Steam module system");
+    const memo = findTileMemo();
+    if (!memo) return off("library tile component");
+    if (!resolveBadgeRefs()) return off("deck-compat badge / tile classes");
     memoObject = memo;
     // Recover the true original. `memo` is a webpack singleton that
     // survives plugin reload, so on re-inject a prior module instance's
@@ -501,11 +605,11 @@ export function startTileStoreBadgePatch(): () => void {
     wrapper.__unifideckWrapper = true;
     wrapper.__unifideckMemo = memo;
     memo.type = wrappedTileType;
+    reportSurface(SURFACE, "ok");
     console.log("[Unifideck] Tile store-badge patch active");
   } catch (e) {
     console.error("[Unifideck] tile store-badge patch install failed:", e);
-    started = false;
-    return () => {};
+    return off(`install threw: ${String(e)}`);
   }
   return stopTileStoreBadgePatch;
 }

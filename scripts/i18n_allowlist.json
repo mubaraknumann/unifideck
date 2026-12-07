@@ -143,6 +143,10 @@
     "locales": ["es-ES"],
     "reason": "'Error' is the Spanish word."
   },
+  "storeConnections.title": {
+    "locales": ["de-DE"],
+    "reason": "'Stores' is the loanword German uses for digital game stores."
+  },
   "downloads.title": {
     "locales": ["de-DE", "nl-NL", "pt-BR"],
     "reason": "'Downloads' is the established plural in German, Dutch and Brazilian Portuguese."
@@ -276,5 +280,37 @@
   "toasts.launcher.xboxPcAppRuntimeMissing": {
     "locales": ["it-IT"],
     "reason": "'No' + noun reads naturally as a short Italian label, and every fuller phrasing ('Senza App Runtime', 'Manca App Runtime') exceeds the 16-character toast budget."
+  },
+  "updater.devTag": {
+    "locales": "*",
+    "reason": "A release-channel tag shown beside a version number, like the version itself; the same short Latin tag in every language."
+  },
+  "xboxPc.section.title": {
+    "locales": "*",
+    "reason": "A product name (Xbox PC) as a capitalised section heading, like the other QAM headings; brand names are not translated."
+  },
+  "collectionSettings.sectionTitle": {
+    "locales": ["fr-FR"],
+    "reason": "French spells 'collections' the same as English."
+  },
+  "downloads.pause": {
+    "locales": ["fr-FR"],
+    "reason": "French spells 'pause' the same as English; it is the standard media-control label."
+  },
+  "antiCheatModal.checks.secureBoot": {
+    "locales": "*",
+    "reason": "A firmware setting the user must find in the UEFI menu, which shows it as 'Secure Boot' in English; a translated name would not match what they see."
+  },
+  "antiCheatModal.checks.tpm2": {
+    "locales": "*",
+    "reason": "A hardware standard name and version (TPM 2.0); written the same in every language."
+  },
+  "antiCheatModal.checks.iommu": {
+    "locales": "*",
+    "reason": "A technical acronym and firmware setting name; written the same in every language."
+  },
+  "dlcModal.title": {
+    "locales": ["de-DE"],
+    "reason": "German uses the English loanword 'Add-ons' for game add-ons, as the Xbox and Microsoft Store do."
   }
 }

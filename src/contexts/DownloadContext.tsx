@@ -27,6 +27,8 @@ import type { Result, StoreId } from "../types/api";
 /** Download context value. */
 interface DownloadContextValue {
   queue: DownloadQueueInfo | null;
+  /** The last queue read failed (see DownloadSnapshot.error). */
+  error: boolean;
   loading: boolean;
   /** Rejects with an `RpcError` when the backend refuses, so the caller
    *  can read the refusal code. `useGameActions` turns that back into a
@@ -55,7 +57,7 @@ const Ctx = createContext<DownloadContextValue | null>(null);
  * subscriptions happen here.
  */
 export const DownloadProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { queue, loading } = useSyncExternalStore(
+  const { queue, loading, error } = useSyncExternalStore(
     downloadStore.subscribe,
     downloadStore.getSnapshot,
   );
@@ -118,6 +120,7 @@ export const DownloadProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const value: DownloadContextValue = {
     queue,
     loading,
+    error: error === true,
     installGame,
     uninstallGame,
     cancelDownload,

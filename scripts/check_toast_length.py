@@ -7,7 +7,7 @@ A Decky toast shows its title and its body on one line each, cut with an
 ellipsis at 276px. Toast text is held to a budget well inside that, per
 field (title, body and action label are counted separately):
 
-* 16 characters in every locale but Chinese, Japanese and Korean;
+* 22 characters in every locale but Chinese, Japanese and Korean;
 * 22 width units in those, where a CJK character is one unit and anything
   else 0.6. A CJK glyph is about twice as wide as a Latin one, so the
   budget is a width, not a count.
@@ -65,7 +65,7 @@ BACKEND_ROOT = REPO_ROOT / "py_modules" / "unifideck"
 SOURCE_LOCALE = "en-US"
 NAMESPACE = "toasts."
 
-FIELD_CHARS = 16
+FIELD_CHARS = 22
 FIELD_UNITS = 22.0
 NARROW_UNIT = 0.6
 #: Room an unbounded placeholder keeps: five characters and the ellipsis.

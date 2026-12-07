@@ -14,15 +14,16 @@
  * from non-React code, confirmed safe by Decky's `@decky/ui`
  * implementation (showModal resolves the SP window via findSP()).
  */
-import { showModal, Navigation } from "@decky/ui";
+import { navigate } from "../lib/steam-bridge/kit";
 import { EventBusClient } from "../api/event-bus-client";
 import { type ToastActionPayload } from "../types/events";
-import { CloudSaveConflictModal } from "../components/modals/CloudSaveConflictModal";
+import { showCloudSaveConflict } from "./cloud-conflict-modal";
 import { resolveToastDuration } from "./toast-duration";
 import { isConflictAction } from "./toast-action";
 import { showStageToast } from "./stage-toast";
 import { toastText, headerText, type ToastKey } from "./toast-text";
 import { showToast } from "./show-toast";
+import { continueDlcAfterInstall } from "./store/xbox-pc-dlc";
 
 /**
  * `SYNC_SKIPPED.reason` → the toast body explaining the skip, under the
@@ -75,39 +76,8 @@ export function startBootEventListener(): () => void {
       // alone would open a pick modal with two empty sides on every dropped
       // Wi-Fi (audit register item 4b).
       if (isConflictAction(p)) {
-        const [store, gameId, phase] = p.action?.args ?? [];
-        showModal(
-          <CloudSaveConflictModal
-            gameTitle={String(
-              (payload as Record<string, unknown>).game_title ?? gameId,
-            )}
-            local={
-              ((payload as Record<string, unknown>).local_snapshot ??
-                {}) as never
-            }
-            remote={
-              ((payload as Record<string, unknown>).remote_snapshot ??
-                {}) as never
-            }
-            onKeepLocal={() => {
-              void EventBusClient.dispatchAction(
-                "retry-sync",
-                store,
-                gameId,
-                "sync_up",
-              );
-            }}
-            onKeepRemote={() => {
-              void EventBusClient.dispatchAction(
-                "retry-sync",
-                store,
-                gameId,
-                phase,
-              );
-            }}
-            onCancel={() => {}}
-            closeModal={() => {}}
-          />,
+        showCloudSaveConflict(
+          p as ToastActionPayload & Record<string, unknown>,
         );
         return;
       }
@@ -129,11 +99,20 @@ export function startBootEventListener(): () => void {
     }),
   );
 
+  // ── DOWNLOAD_COMPLETE ─────────────────────────────────
+  // An Xbox PC install ends with the base game; its chosen DLC follows as
+  // its own Update job, so cancelling the DLC never undoes the install.
+  unsubs.push(
+    EventBusClient.subscribe("download_complete", (payload) => {
+      void continueDlcAfterInstall(payload);
+    }),
+  );
+
   // ── STORE_AUTH_COMPLETE ───────────────────────────────
   unsubs.push(
     EventBusClient.subscribe("store_auth_complete", () => {
       try {
-        Navigation.Navigate("/library/home");
+        navigate("/library/home");
       } catch (e) {
         console.error("[BootEventListener] post-auth navigation failed:", e);
       }

@@ -29,7 +29,13 @@ import {
   overviewCompatCategory,
 } from "../steam-bridge/compat-packed";
 import { invalidateGameSize } from "../game-size-cache";
-import { STORE_PRIORITY, indexOfFirstNonXboxOneTagged } from "../game-grouping";
+import {
+  STORE_PRIORITY,
+  firstByDefaultRank,
+  nonXboxOneTagged,
+  readDefaultRank,
+} from "../game-grouping";
+import { readDisambiguators } from "../variant-labels";
 import { isGroupDuplicatesEnabled } from "../group-duplicates-setting";
 import { bumpGameStateVersion } from "../game-state-version";
 import type { SteamAppOverview } from "../../types/steam";
@@ -43,7 +49,8 @@ export type StoreSlug =
   | "battlenet"
   | "microsoft"
   | "gamevault"
-  | "itch";
+  | "itch"
+  | "ea";
 
 export type FilterType =
   | "installed"
@@ -77,6 +84,12 @@ interface UnifideckCacheEntry {
   title?: string;
   dedupeGroupId?: string;
   editionLabel?: string;
+  /** Strings that tell this copy apart from same-store siblings
+   *  (`metadata.disambiguators`). */
+  disambiguators?: string[];
+  /** The store's preference among its own copies (`metadata.default_rank`,
+   *  lower wins). */
+  defaultRank?: number;
   /** Real Steam AppID of a native copy of this title the user already
    *  owns — NOT the same as `steamAppId` above (that's a metadata-
    *  spoofing match to the Steam *store catalog*, unrelated to whether
@@ -114,6 +127,8 @@ export interface GroupSibling {
   store: StoreSlug;
   title: string;
   editionLabel?: string;
+  disambiguators?: string[];
+  defaultRank?: number;
 }
 
 /** Reverse index: ``dedupe_group_id`` → every sibling appId in that
@@ -182,6 +197,8 @@ export function getGroupSiblings(appId: number): GroupSibling[] {
             store: entry.store,
             title: entry.title ?? "",
             editionLabel: entry.editionLabel,
+            disambiguators: entry.disambiguators,
+            defaultRank: entry.defaultRank,
           },
         ];
   return [...ownCopies, ...steamEntries];
@@ -262,7 +279,7 @@ export function isHiddenSteamVersion(appId: number): boolean {
  *  Populated alongside ``unifideckGameCache`` — unconditionally,
  *  regardless of the "Group duplicates" setting, since membership here
  *  answers "is this a duplicate", not "should it be hidden right now".
- *  Steam's native tile renderer (unlike our own `GameGrid`) can't show a
+ *  Steam's native tile renderer can't show a
  *  multi-store badge cluster, so grouping is a plain hide rather than a
  *  merge — the detail-page store switcher (`GameStoreSwitcher`) is how
  *  the other stores (Steam included) stay reachable regardless of the
@@ -333,13 +350,19 @@ function hideAsDuplicateOnInstalledTab(appId: number): boolean {
 function pickGroupPrimary(
   candidates: UnifideckGameInput[],
 ): UnifideckGameInput {
-  const installed = candidates.find((c) => c.isInstalled);
-  if (installed) return installed;
+  const firstInstalled = candidates.find((c) => c.isInstalled);
+  if (firstInstalled) {
+    return firstByDefaultRank(
+      candidates.filter(
+        (c) => c.isInstalled && c.store === firstInstalled.store,
+      ),
+    )!;
+  }
   for (const store of STORE_PRIORITY) {
     const matches = candidates.filter((c) => c.store === store);
     if (matches.length > 0) {
-      const index = indexOfFirstNonXboxOneTagged(matches.map((c) => c.title));
-      return index === -1 ? matches[0] : matches[index];
+      const untagged = nonXboxOneTagged(matches);
+      return firstByDefaultRank(untagged.length > 0 ? untagged : matches)!;
     }
   }
   return candidates[0];
@@ -404,6 +427,8 @@ export interface UnifideckGameInput {
   title?: string;
   dedupeGroupId?: string;
   editionLabel?: string;
+  disambiguators?: string[];
+  defaultRank?: number;
   steamOwnedAppId?: number;
   steamOwnedEditionLabel?: string;
   steamVersions?: SteamVersion[];
@@ -505,6 +530,8 @@ export function updateUnifideckCache(games: UnifideckGameInput[]): void {
       title: g.title,
       dedupeGroupId: g.dedupeGroupId,
       editionLabel: g.editionLabel,
+      disambiguators: g.disambiguators,
+      defaultRank: g.defaultRank,
       steamOwnedAppId: g.steamOwnedAppId,
       steamOwnedEditionLabel: g.steamOwnedEditionLabel,
       steamVersions: g.steamVersions,
@@ -526,6 +553,8 @@ export function updateUnifideckCache(games: UnifideckGameInput[]): void {
         store: g.store,
         title: g.title ?? "",
         editionLabel: g.editionLabel,
+        disambiguators: g.disambiguators,
+        defaultRank: g.defaultRank,
       });
       groupBuilders.set(g.dedupeGroupId, siblings);
 
@@ -550,6 +579,8 @@ export function updateSingleGameStatus(g: UnifideckGameInput): void {
     title: existing?.title ?? g.title,
     dedupeGroupId: existing?.dedupeGroupId ?? g.dedupeGroupId,
     editionLabel: existing?.editionLabel ?? g.editionLabel,
+    disambiguators: existing?.disambiguators ?? g.disambiguators,
+    defaultRank: existing?.defaultRank ?? g.defaultRank,
     steamOwnedAppId: existing?.steamOwnedAppId ?? g.steamOwnedAppId,
     steamOwnedEditionLabel:
       existing?.steamOwnedEditionLabel ?? g.steamOwnedEditionLabel,
@@ -884,6 +915,8 @@ function _switcherSignature(g: UnifideckGameInput): string {
   return [
     g.dedupeGroupId ?? "",
     g.editionLabel ?? "",
+    (g.disambiguators ?? []).join("\u0001"),
+    g.defaultRank ?? "",
     g.steamOwnedAppId ?? "",
     g.steamOwnedEditionLabel ?? "",
     (g.steamVersions ?? []).map((v) => v.appId).join(","),
@@ -907,14 +940,34 @@ let lastSwitcherSignatures: Map<number, string> = new Map();
  *  no-op sync (identical signatures), which is the common case per
  *  `_chain_is_redundant`'s reconcile-only fast path on the backend. */
 function _bumpDetailPageVersionsOnChange(inputs: UnifideckGameInput[]): void {
+  // Every member's switcher lists the whole group, so a change to any member
+  // must refresh all of them, and any Steam page shown beside them.
+  const ownSignatures = inputs.map(_switcherSignature);
+  const groupSignatures = new Map<string, string[]>();
+  inputs.forEach((g, i) => {
+    if (g.dedupeGroupId === undefined) return;
+    const members = groupSignatures.get(g.dedupeGroupId) ?? [];
+    members.push(`${g.appId}\u0002${ownSignatures[i]}`);
+    groupSignatures.set(g.dedupeGroupId, members);
+  });
+
   const nextSignatures = new Map<number, string>();
-  for (const g of inputs) {
-    const signature = _switcherSignature(g);
+  inputs.forEach((g, i) => {
+    const members =
+      g.dedupeGroupId === undefined
+        ? []
+        : groupSignatures.get(g.dedupeGroupId)!;
+    const signature = `${ownSignatures[i]}\u0003${[...members]
+      .sort()
+      .join("\u0004")}`;
     nextSignatures.set(g.appId, signature);
     if (lastSwitcherSignatures.get(g.appId) !== signature) {
       bumpGameStateVersion(g.appId);
+      if (g.steamOwnedAppId !== undefined)
+        bumpGameStateVersion(g.steamOwnedAppId);
+      for (const v of g.steamVersions ?? []) bumpGameStateVersion(v.appId);
     }
-  }
+  });
   // An appId that dropped out of the library entirely (uninstalled +
   // swept) has nothing left to bump, so only forward-changes matter —
   // no action needed for keys present in the old map but not the new
@@ -940,6 +993,7 @@ export async function loadUnifideckCache(): Promise<void> {
       microsoft: 0,
       gamevault: 0,
       itch: 0,
+      ea: 0,
     };
     for (const g of games ?? []) {
       if (g.app_id == null) continue;
@@ -957,6 +1011,8 @@ export async function loadUnifideckCache(): Promise<void> {
         title: g.title,
         dedupeGroupId: g.dedupe_group_id ?? undefined,
         editionLabel: g.edition_label ?? undefined,
+        disambiguators: readDisambiguators(g.metadata),
+        defaultRank: readDefaultRank(g.metadata),
         steamOwnedAppId: g.steam_owned_app_id ?? undefined,
         steamOwnedEditionLabel: g.steam_owned_edition_label ?? undefined,
         steamVersions: _steamVersionsFromRow(g),

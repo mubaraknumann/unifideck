@@ -27,6 +27,7 @@ import { StoreIcon } from "../shared/StoreIcon";
 import { UninstallConfirmModal } from "../modals/UninstallConfirmModal";
 import { UpdateAvailableModal } from "../modals/UpdateAvailableModal";
 import { formatBytes } from "../../utils";
+import { UI, TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
 import type { Game } from "../../types/api";
 import type { InstalledDiskInfo } from "../../types/downloads";
 
@@ -43,31 +44,38 @@ interface Props {
 
 const bridge = new SteamBridge();
 
+/** 28px tall with 8px between buttons: WCAG 2.5.8 target size and spacing
+ *  on the Deck's touchscreen. */
 const ACTION_BTN_STYLE = {
-  fontSize: 11,
-  padding: "2px 10px",
+  fontSize: TEXT_MIN,
+  padding: "0 12px",
   borderRadius: 3,
   fontWeight: 600,
   width: "auto",
   minWidth: 0,
-  height: "auto",
+  height: TARGET_MIN_QAM,
   flex: "0 0 auto",
   border: "none",
 } as const;
 
-/** Dimmed sub-line under the title. ~10px is the smallest size that stays
- *  legible on a Deck screen at arm's length; the grey is Steam's own
- *  secondary-text tone so it reads as metadata, not as a second title. */
+/** Dimmed sub-line under the title, in Steam's secondary-text grey so it
+ *  reads as metadata, not as a second title. */
 const META_STYLE = {
-  fontSize: 10,
-  lineHeight: 1.2,
-  color: "#8b949e",
+  fontSize: TEXT_MIN,
+  lineHeight: 1.25,
+  color: UI.muted,
   marginTop: 2,
 } as const;
 
 export const InstalledGameRow: FC<Props> = ({ game, disk, onUninstalled }) => {
   const { t } = useTranslation();
-  const actions = useGameActions(bridge);
+  // The shortcut cache is keyed by STORE_GAME_ID (see `updateUnifideckCache`),
+  // which is not always the same string as `Game.id`.
+  const appId = useMemo(
+    () => resolveAppIdFromStoreGame(game.store, game.store_game_id),
+    [game.store, game.store_game_id],
+  );
+  const actions = useGameActions(bridge, appId);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -88,13 +96,6 @@ export const InstalledGameRow: FC<Props> = ({ game, disk, onUninstalled }) => {
     }
     return parts.join(" · ");
   }, [disk, t]);
-
-  // The shortcut cache is keyed by STORE_GAME_ID (see `updateUnifideckCache`),
-  // which is not always the same string as `Game.id`.
-  const appId = useMemo(
-    () => resolveAppIdFromStoreGame(game.store, game.store_game_id),
-    [game.store, game.store_game_id],
-  );
 
   // Same source of truth as the App-Details Play section, so the two can
   // never disagree about whether a game is out of date.
@@ -218,7 +219,7 @@ export const InstalledGameRow: FC<Props> = ({ game, disk, onUninstalled }) => {
         // divs are transparent to the nav tree, so every Play/Uninstall button
         // becomes a direct child of the one grid — which is what makes DOWN
         // from Uninstall land on the next Uninstall instead of jumping column.
-        <div style={{ display: "flex", gap: 6, flex: "0 0 auto" }}>
+        <div style={{ display: "flex", gap: 8, flex: "0 0 auto" }}>
           {/* Update REPLACES Play when one is pending — the same rule the
               App-Details Play section follows, so a game reads the same way
               wherever the user meets it. Blue rather than the Play green:
@@ -231,10 +232,12 @@ export const InstalledGameRow: FC<Props> = ({ game, disk, onUninstalled }) => {
             }
             style={{
               ...ACTION_BTN_STYLE,
-              background: hasUpdate ? "#3b82f6" : "#22c55e",
-              color: hasUpdate ? "#f8fafc" : "#0f172a",
+              background: hasUpdate ? UI.blue : UI.green,
+              color: UI.onAccent,
             }}
             disabled={busy || actions.isWorking}
+            // Update means "update now"; only Play asks "update or play
+            // anyway" (onPlay), as the game page does.
             onClick={hasUpdate ? queueUpdate : onPlay}
           >
             {hasUpdate ? t("downloads.update") : t("downloads.play")}

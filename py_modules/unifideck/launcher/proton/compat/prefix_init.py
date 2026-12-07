@@ -57,6 +57,7 @@ from unifideck.launcher.proton.infrastructure.umu_runtime import (
     ensure_umu_runtime_ready,
     repair_incomplete_umu_runtime,
 )
+from unifideck.launcher.types.errors import ProtonUnavailableError
 from unifideck.launcher.wrapper_stores import (
     prefix_owns_game_install,
 )
@@ -158,6 +159,8 @@ async def ensure_prefix_initialized(plan: ProtonLaunchPlan) -> None:
         current = plan.state.proton_tool_id or "default"
         _handle_proton_change(plan, prefix_root, current)
         await _ensure_created(plan, prefix_root)
+    except ProtonUnavailableError:
+        raise  # the user's chosen Proton could not create the prefix: stop
     except Exception:
         logger.exception("[prefix_init] prefix init/reset failed (non-fatal)")
 

@@ -37,7 +37,7 @@ _LOGS: tuple[SourceSpec, ...] = (
         key="decky_session_logs",
         what="Decky Loader plugin log — one file per plugin_loader session",
         root="decky_logs", pattern="*.log", arch_dir="decky",
-        policy="tail", max_bytes=CAP_DECKY_SESSION, scrub="text",
+        policy="head_tail", max_bytes=CAP_DECKY_SESSION, scrub="text",
         priority=10, newest_n=MAX_DECKY_FILES, expect="always",
         writer="Decky Loader captures the plugin process stdout/stderr",
         note="Filenames contain spaces; sanitised in the archive.",
@@ -54,7 +54,7 @@ _LOGS: tuple[SourceSpec, ...] = (
         key="launch_game_logs",
         what="Per-launch umu / Proton / game stdout+stderr",
         root="launches", pattern="*.game.log", arch_dir="launches",
-        policy="tail", max_bytes=CAP_GAME_LOG, scrub="text",
+        policy="head_tail", max_bytes=CAP_GAME_LOG, scrub="text",
         priority=30, newest_n=MAX_GAME_LOGS, expect="launch",
         writer="launcher/proton/infrastructure/game_log.py::open_game_log",
         note="Install-time prefix warmup runs outside a launch id, so a "
@@ -64,7 +64,7 @@ _LOGS: tuple[SourceSpec, ...] = (
         key="vendor_client_logs",
         what="A wrapper store's own client logs, salvaged before its prefix was deleted",
         root="launches", pattern="*.vendor.txt", arch_dir="launches",
-        policy="tail", max_bytes=CAP_GAME_LOG, scrub="text",
+        policy="head_tail", max_bytes=CAP_GAME_LOG, scrub="text",
         priority=25, newest_n=MAX_LAUNCH_LOGS, expect="optional",
         writer="stores/shared/prefix_forensics.py::preserve_vendor_logs",
         note="For a wrapper store the prefix IS the install, so a failed "
@@ -143,6 +143,25 @@ _LOGS: tuple[SourceSpec, ...] = (
         note="The canonical Proton debug log. Only present when someone "
              "turned it on, which usually means they were already "
              "debugging the exact failure being reported.",
+    ),
+    SourceSpec(
+        key="ea_sidecar_logs",
+        what="maxima-cli launch-prepare log per EA game (licence, LSX, sign-in codes)",
+        root="data", pattern="ea/maxima/launch-prepare-*.log", arch_dir="ea",
+        policy="tail", max_bytes=CAP_GAME_LOG, scrub="text_ea",
+        priority=21, newest_n=MAX_LAUNCH_LOGS, expect="ea",
+        writer="launcher/ea/sidecar.py (maxima-cli stderr)",
+        note="One file per game, overwritten by its next launch. With the "
+             "debug-log switch on it holds every LSX message; maxima-cli "
+             "redacts tokens itself and the EA scrub profile runs again.",
+    ),
+    SourceSpec(
+        key="ea_proton_logs",
+        what="PROTON_LOG output of EA games, written when the debug-log switch is on",
+        root="data", pattern="ea/maxima/steam-*.log", arch_dir="ea/proton",
+        policy="tail", max_bytes=CAP_GAME_LOG, scrub="text_ea",
+        priority=24, newest_n=MAX_PROTON_LOGS, expect="optional",
+        writer="launcher/proton/handlers/ea.py (PROTON_LOG_DIR)",
     ),
     SourceSpec(
         key="edge_auth_log",
@@ -247,6 +266,20 @@ _STATE_MEDIUM: tuple[SourceSpec, ...] = (
         root="data", pattern="ubisoft_visible_games.json", arch_dir="data",
         max_bytes=CAP_SMALL_JSON, scrub="json", priority=55, expect="ubisoft",
         writer="stores/ubisoft/config.py",
+    ),
+    SourceSpec(
+        key="xbox_pc_install_records",
+        what="Xbox PC install records: product, title id, version, exe, install state",
+        root="data", pattern="xbox_pc/installed/*.json", arch_dir="data/xbox_pc/installed",
+        max_bytes=CAP_SMALL_JSON, scrub="json", priority=55, expect="optional",
+        writer="launcher/xbox_pc (install worker)",
+    ),
+    SourceSpec(
+        key="ea_install_records",
+        what="EA install records: offer, build, exe, Touchup and fingerprint state",
+        root="data", pattern="ea/installed/*.json", arch_dir="ea/installed",
+        max_bytes=CAP_SMALL_JSON, scrub="json", priority=55, expect="ea",
+        writer="launcher/ea/records.py",
     ),
     SourceSpec(
         key="battlenet_id_map",

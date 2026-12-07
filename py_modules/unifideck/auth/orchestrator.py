@@ -36,6 +36,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from unifideck.auth.sign_in_cookies import clear_sign_in_cookies, sign_in_sites
 from unifideck.auth.url_file import write_url_file_atomically
 from unifideck.core.types import AuthResult, Events
 
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from unifideck.event_bus.event_bus import EventBus
 
     from .browser import OAuthBrowserMonitor
-    from .browser_types import ContentCapture
+    from .browser_types import ContentCapture, RedirectIntercept
     # Type aliases for the store-specific callbacks. Keeping them
     # explicit makes the contract between the orchestrator and its
     # callers obvious at the type level.
@@ -115,6 +116,7 @@ class AuthOrchestrator:
         write_url_file: str | None = None,
         background: bool = False,
         content: ContentCapture | None = None,
+        intercept: RedirectIntercept | None = None,
     ) -> AuthResult:
         """Execute the CDP OAuth flow (blocking or background).
 
@@ -145,6 +147,12 @@ class AuthOrchestrator:
             return url_or_failure
         url = url_or_failure
 
+        # A window left from an earlier attempt would swallow the new one, and
+        # a running browser rewrites the cookies cleared next.
+        await self._close_sign_in_browser_safely()
+        # A fresh login form, whatever the store: its sites come from the flow itself.
+        await clear_sign_in_cookies(sign_in_sites(url, allowed_uris, content, intercept))
+
         # Step 2: optionally persist the URL for the shell launcher.
         if write_url_file:
             persist_failure = await self._persist_url_if_needed(
@@ -161,6 +169,7 @@ class AuthOrchestrator:
                 exchange_code=exchange_code,
                 deadline=deadline,
                 content=content,
+                intercept=intercept,
             )
         return await self._await_redirect_and_exchange(
             url=url,
@@ -168,6 +177,7 @@ class AuthOrchestrator:
             exchange_code=exchange_code,
             deadline=deadline,
             content=content,
+            intercept=intercept,
         )
 
     async def _acquire_auth_url(
@@ -252,6 +262,7 @@ class AuthOrchestrator:
         deadline: float,
         *,
         content: ContentCapture | None = None,
+        intercept: RedirectIntercept | None = None,
     ) -> AuthResult:
         """Wait for the CDP redirect and exchange the code.
 
@@ -275,6 +286,7 @@ class AuthOrchestrator:
                 allowed_uris=allowed_uris,
                 timeout=deadline,
                 content=content,
+                intercept=intercept,
             )
         except asyncio.CancelledError:
             logger.info(
@@ -286,6 +298,7 @@ class AuthOrchestrator:
             return await self._emit_failed("monitor_crashed", str(e))
 
         if not capture.success:
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 capture.error or "capture_failed",
                 f"browser capture failed after "
@@ -307,6 +320,7 @@ class AuthOrchestrator:
                 self._store, len(code),
             )
         if not code:
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 "no_code",
                 f"redirect to {capture.redirect_url} carried no "
@@ -315,7 +329,7 @@ class AuthOrchestrator:
             )
         # Close the OAuth tab before the exchange so the user
         # sees the browser disappear quickly on success.
-        await self._close_tab_safely(capture.redirect_url)
+        await self._close_tab_safely(capture.page_url or capture.redirect_url)
         return await self._finalize_auth_exchange(
             code, url, exchange_code,
         )
@@ -337,6 +351,7 @@ class AuthOrchestrator:
             result = await exchange_code(code)
         except Exception as e:
             logger.exception("[AuthOrchestrator/%s] exchange_code failed", self._store)
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 "exchange_failed", str(e), url=url,
             )
@@ -350,6 +365,7 @@ class AuthOrchestrator:
                 self._store, getattr(result, "tokens_cached", "n/a"),
             )
         else:
+            await self._close_sign_in_browser_safely()
             await self._bus.emit(
                 Events.STORE_AUTH_FAILED,
                 store=self._store,
@@ -373,6 +389,7 @@ class AuthOrchestrator:
         deadline: float,
         *,
         content: ContentCapture | None = None,
+        intercept: RedirectIntercept | None = None,
     ) -> AuthResult:
         """Create the asyncio task for background mode and return.
 
@@ -393,6 +410,7 @@ class AuthOrchestrator:
                     exchange_code=exchange_code,
                     deadline=deadline,
                     content=content,
+                    intercept=intercept,
                 )
             except asyncio.CancelledError:
                 # task cancelled mid-flight; swallow to let shutdown proceed
@@ -444,6 +462,13 @@ class AuthOrchestrator:
             store=self._store,
             url=url,
         )
+
+    async def _close_sign_in_browser_safely(self) -> None:
+        """Close the sign-in browser; never raise. A failed sign-in must not leave it open."""
+        try:
+            await self._monitor.close_sign_in_browser()
+        except Exception as e:
+            logger.debug("[AuthOrchestrator/%s] close_sign_in_browser failed (ignored): %s", self._store, e)
 
     async def _close_tab_safely(self, url_substring: str | None) -> None:
         """Attempt to close the OAuth tab; never raise on failure.

@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any, NoReturn
 
+from unifideck.launcher.anticheat.runtime import installed_eac_runtime
 from unifideck.launcher.proton.infrastructure.prefix_layout import game_prefix_root
 from unifideck.launcher.steam_offline import steam_offline_mode
 from unifideck.launcher.types.context import LaunchContext
@@ -47,6 +48,7 @@ from unifideck.launcher.types.context import LaunchContext
 from .argv import build_env, run_argv, validate_market
 from .backend import BackendPaths
 from .component_locks import ComponentsBusyError, game_lock, reading_components
+from .dlc_records import launch_dlc
 from .environment import build_game_env, clean_env, pick_locale
 from .errors import (
     INITIALIZING_PREFIX_KEY,
@@ -59,7 +61,7 @@ from .game_manifest import GameInfo, inspect_game
 from .layout import ActiveComponents, credential_dir, license_cache_dir, validate_pid
 from .output import OutputSink, classify_failure, game_crashed
 from .prefix import prepare_prefix, proton_env
-from .prefix_checks import installed_battleye_runtime, installed_eac_runtime
+from .prefix_checks import installed_battleye_runtime
 from .prefix_vcredist import (
     STEAM_REDIST_DIR,
     VC_ARCHES,
@@ -134,6 +136,7 @@ class _Plan:
     game_dir: Path
     steam_root: Path
     credentials: Path
+    dlc_roots: tuple[Path, ...] = ()  # installed DLC, the game's content roots
 
 
 class XboxPcLaunch:
@@ -199,6 +202,9 @@ class XboxPcLaunch:
         if record is None or record.get("state") != "installed":
             state = record.get("state") if record else "no record"
             raise XboxPcLaunchError("not_downloaded", f"install state: {state}")
+        pending, dlc_roots = launch_dlc(record)
+        if pending:  # never without the chosen DLC; the toast queues it (``toast_action``)
+            raise XboxPcLaunchError("dlc_pending", ", ".join(pending))
         game_dir = str(record.get("gameDir") or "")
         if not os.path.isabs(game_dir):
             raise XboxPcLaunchError("not_downloaded", "the record has no absolute gameDir")
@@ -210,7 +216,7 @@ class XboxPcLaunch:
         if not (credentials / USER_SESSION_FILE).is_file():
             raise XboxPcLaunchError("sign_in_required", "no stored Xbox PC session")
         pid = validate_pid(str(record["productId"]))
-        return _Plan(pid, market, Path(game_dir), steam_root, credentials)
+        return _Plan(pid, market, Path(game_dir), steam_root, credentials, dlc_roots)
 
     # ── 2. locks and components ──────────────────────────────────────
 
@@ -373,11 +379,14 @@ class XboxPcLaunch:
             backend.service, build_env(clean_env(base), plan.credentials), self._sink, pid=plan.pid,
         )
         await self._service.start()
-        extra = title_env(game.store_id or plan.pid, backcompat=game.backcompat)
+        extra = title_env(game.store_id or plan.pid, backcompat=game.backcompat, package=game.package)
         if extra:
             logger.info("[xbox_pc] runtime features for this title: %s", ", ".join(f"{k}={v}" for k, v in extra.items()))
+        if plan.dlc_roots:
+            logger.info("[xbox_pc] %d installed DLC handed to the game", len(plan.dlc_roots))
         env = build_game_env(
             base, credential_dir=plan.credentials, locale=self._locale,
+            content_roots=plan.dlc_roots,
             window_env=self._deps.window_env, service_env=self._service.env(),
             title_env=extra, overrides=self._ctx.env_overrides,
         )

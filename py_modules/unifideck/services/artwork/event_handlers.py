@@ -22,9 +22,12 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-from unifideck.core.sync_generation import run_id_of
+from unifideck.core.sync_generation import is_stale_trigger, run_id_of
+from unifideck.core.sync_scope import scope_of, scoped_games
 from unifideck.core.types import Events
 from unifideck.event_bus.event_bus_devex import subscribe
+
+from .batch_report import batch_results, log_batch_result
 
 if TYPE_CHECKING:
     from unifideck.core.types import Game
@@ -51,62 +54,6 @@ def _sync_progress(bus: Any) -> Any:
     return bus.get_sync_progress()
 
 
-def _batch_results(future: asyncio.Future[list[Any]]) -> list[Any] | None:
-    """The gather's results, or ``None`` when the batch was cancelled.
-
-    A cancelled batch shows up in two states and only one answers ``True``
-    to ``future.cancelled()``: cancelling a ``gather(...,
-    return_exceptions=True)`` usually leaves the gathering future *finished*
-    carrying a ``CancelledError``. The old ``if future.cancelled(): return``
-    guard therefore fell through and ``future.result()`` raised inside the
-    done-callback, killing it before it could emit the artwork phase-done —
-    stranding ``"artwork"`` in ``_post_sync_pending`` until the 1800s
-    watchdog. That is why cancelling a sync mid-artwork stuck the bar.
-    """
-    if future.cancelled():
-        return None
-    try:
-        return future.result()
-    except asyncio.CancelledError:
-        return None
-
-
-def _log_batch_result(
-    future: asyncio.Future[list[Any]], label: str,
-) -> None:
-    """Log a completion summary for a batch artwork / metadata gather."""
-    results = _batch_results(future)
-    if results is None:
-        logger.info("%s batch was cancelled", label)
-        return
-    downloaded = sum(1 for r in results if r == "cover-saved")
-    existing = sum(1 for r in results if r == "cover-exists")
-    no_match = sum(1 for r in results if r == "no-cover-found")
-    skipped = sum(1 for r in results if r == "skipped")
-    # Cancelled children are counted apart from real errors. ``gather``
-    # runs with ``return_exceptions=True``, so cancelling the batch does
-    # not cancel the gathering future — each child's CancelledError comes
-    # back as a *result*. Lumping those in with errors meant one
-    # superseded 1242-game batch logged 1242 "artwork fetch error:
-    # CancelledError" warnings describing nothing wrong.
-    cancelled = sum(1 for r in results if isinstance(r, asyncio.CancelledError))
-    errors = [
-        r for r in results
-        if isinstance(r, BaseException)
-        and not isinstance(r, asyncio.CancelledError)
-    ]
-    logger.info(
-        "%s artwork batch finished: %d covers saved, %d already on disk, "
-        "%d no match, %d skipped, %d cancelled, %d errors — %d total",
-        label, downloaded, existing, no_match, skipped, cancelled,
-        len(errors), len(results),
-    )
-    for r in errors:
-        logger.warning(
-            "%s artwork fetch error: %s: %s", label, type(r).__name__, r,
-        )
-
-
 def _emit_artwork_phase_done(
     bus: Any, total: int, sync_kwargs: dict[str, Any] | None = None,
 ) -> None:
@@ -114,8 +61,8 @@ def _emit_artwork_phase_done(
 
     Reused from the batch's done-callback (success path) *and*
     from every early-return path in ``_on_sync_complete`` (skip
-    paths). Without an emit on skip, ``SyncService._post_sync_pending``
-    keeps ``"artwork"`` forever — ``mark_complete()`` never fires
+    paths). Without an emit on skip, the run tracker keeps
+    ``"artwork"`` pending until its watchdog — ``mark_complete()`` never fires
     and the progress bar stalls below 100%.
 
     Forwards ``sync_kwargs`` so the downstream phase listener
@@ -145,18 +92,17 @@ def _on_artwork_batch_done(
     """Done callback: log the batch result + emit POST_SYNC_PHASE_CHANGED.
 
     The phase-done emit is unconditional — including for a cancelled batch.
-    A user-cancelled sync must still drain ``"artwork"`` from
-    ``_post_sync_pending`` or the progress bar never completes. (A batch
+    A cancelled batch still announces the phase; the run tracker has
+    usually ended a cancelled run already and ignores it. (A batch
     cancelled by *replacement* never reaches here: its finisher returns
     early, because the replacing batch owns the phase.)
     """
-    _log_batch_result(future, "[ArtworkService]")
-    total = len(_batch_results(future) or [])
+    log_batch_result(future, "[ArtworkService]")
+    total = len(batch_results(future) or [])
     _emit_artwork_phase_done(bus, total, sync_kwargs)
 
-# Store id → SteamGridDB title for auth shortcuts. SGDB has art for
-# "Amazon Games", not for "amazon" or "Amazon Games Sign-In". Kept as
-# data so the auth-shortcut handler stays short and the table greppable.
+# Store id → SteamGridDB title for auth shortcuts (SGDB has art for "Amazon Games", not for
+# "amazon" or "Amazon Games Sign-In"). Data, so the handler stays short and the table greppable.
 _AUTH_TITLE_FOR_LOOKUP: dict[str, str] = {
     "amazon": "Amazon Games",
     "epic": "Epic Games",
@@ -165,6 +111,7 @@ _AUTH_TITLE_FOR_LOOKUP: dict[str, str] = {
     "ubisoft": "Ubisoft Connect",
     "battlenet": "Battle.net",
     "itch": "itch.io",
+    "ea": "EA",
 }
 
 
@@ -258,23 +205,47 @@ class _EventHandlersMixin:
 
         Payload contract: ``sync_kwargs`` carries the original
         SYNC_COMPLETE payload (``games``, ``fetch_artwork``,
-        ``resync_artwork``) — MetadataService forwards it through
-        its phase emit so we keep the same downstream contract.
-        Falls back to ``kwargs`` directly for compatibility with
-        any code path that hasn't been migrated yet.
+        ``artwork_stores``, ``replace_art_stores``) — MetadataService
+        forwards it through its phase emit.
+
+        A trigger from a run that is no longer live (superseded or
+        cancelled) is dropped: starting artwork for it would cancel the
+        live run's batch or download art nobody is waiting for.
         """
         if kwargs.get("phase") != "metadata" or kwargs.get("active") is not False:
             return
         # Same dead fallback as CompatibilityService carried; no emitter has
         # ever sent a flat ``games``. Audit register item 41.
         sync_kwargs = kwargs.get("sync_kwargs") or {}
-        games = sync_kwargs.get("games") or []
         bus = getattr(self, "_bus", None)
+        if is_stale_trigger(sync_kwargs, bus):
+            logger.info(
+                "[ArtworkService] metadata done for run %s, which is no "
+                "longer live — not starting artwork",
+                run_id_of(sync_kwargs),
+            )
+            return
+        # Only the stores whose artwork this run downloads.
+        games = scoped_games(
+            sync_kwargs.get("games") or [], sync_kwargs, "artwork_stores",
+        )
         grid_dir = getattr(self, "_grid_dir", None)
+        if self._artwork_phase_has_no_work(games, grid_dir, bus, sync_kwargs):
+            return
+        self._start_artwork_batch(games, grid_dir, bus, sync_kwargs)
+
+    def _artwork_phase_has_no_work(
+        self: Any,
+        games: list[Any],
+        grid_dir: Any,
+        bus: Any,
+        sync_kwargs: dict[str, Any],
+    ) -> bool:
+        """Announce the phase done and return ``True`` when there is nothing to do."""
         if not bool(sync_kwargs.get("fetch_artwork", True)):
             logger.info("[ArtworkService] fetch_artwork=False — skipping phase")
             _emit_artwork_phase_done(bus, 0, sync_kwargs)
-            return
+            return True
         if bool(sync_kwargs.get("skip_chain")):
             # SyncService determined this run covers exactly the store set
             # and game count of the last completed chain, so every game's
@@ -285,47 +256,46 @@ class _EventHandlersMixin:
             )
             self._cancel_prior_batch()
             _emit_artwork_phase_done(bus, 0, sync_kwargs)
-            return
+            return True
         if not games or not grid_dir:
             if not grid_dir:
                 logger.warning(
                     "[ArtworkService] _grid_dir unset — cannot save covers",
                 )
             _emit_artwork_phase_done(bus, 0, sync_kwargs)
-            return
-        resync_artwork = bool(sync_kwargs.get("resync_artwork", False))
-        if resync_artwork:
+            return True
+        return False
+
+    def _start_artwork_batch(
+        self: Any,
+        games: list[Any],
+        grid_dir: Any,
+        bus: Any,
+        sync_kwargs: dict[str, Any],
+    ) -> None:
+        """Start the artwork batch for ``games`` (the run's artwork stores).
+
+        Stores in ``replace_art_stores`` get every artwork kind downloaded
+        again, replacing what is on disk; every other store gets only the
+        kinds its games lack.
+        """
+        replace = scope_of(sync_kwargs, "replace_art_stores") or frozenset()
+        # Forget the "attempted, nothing found" records only when every
+        # store in this batch is being replaced. ``force`` already bypasses
+        # them for the replaced games; clearing them for a partial replace
+        # would make every other store retry its genuinely-absent art.
+        if replace and {getattr(g, "store", None) for g in games} <= replace:
             self._clear_resync_cache()
+        progress = _sync_progress(bus)
+        if progress is not None:
+            progress.begin_store_phase("artwork", games)
         logger.info(
             "[ArtworkService] phase=metadata done → checking artwork "
-            "for %d games (grid_dir=%s, resync=%s)",
-            len(games), grid_dir, resync_artwork,
+            "for %d games (grid_dir=%s, replace=%s)",
+            len(games), grid_dir, sorted(replace),
         )
         self._dispatch_artwork_batch(
-            games, grid_dir, bus, sync_kwargs, resync=resync_artwork,
-        )
-
-    def _clear_resync_cache(self: Any) -> None:
-        """Clear the SGDB attempt caches so resync refetches all games.
-
-        Without this, games whose missing-kind set is unchanged are
-        skipped; the ``force`` fetch below also bypasses the per-kind
-        on-disk check so every game gets a fresh download. Also clears
-        the legacy ``sgdb_fetch`` namespace so old installs upgrading
-        from the timestamp-cooldown era don't keep stale entries.
-        """
-        cache = getattr(self, "_cache", None)
-        if cache is None:
-            return
-        for namespace in ("artwork_attempts", "sgdb_fetch"):
-            try:
-                cache.clear(namespace)
-            except Exception:
-                logger.exception(
-                    "[ArtworkService] failed to clear %s cache", namespace,
-                )
-        logger.info(
-            "[ArtworkService] resync_artwork=True — cleared SGDB attempt caches",
+            games, grid_dir, bus, sync_kwargs, resync=replace,
         )
 
     def _dispatch_artwork_batch(
@@ -335,9 +305,12 @@ class _EventHandlersMixin:
         bus: Any,
         sync_kwargs: dict[str, Any],
         *,
-        resync: bool,
+        resync: bool | frozenset[str],
     ) -> None:
         """Fan out per-game artwork fetches and wire the completion callback.
+
+        ``resync`` replaces every artwork kind: for every game when
+        ``True``, or for the games of the stores in the set.
 
         Single-flight with replace, mirroring
         ``MetadataService._on_sync_complete``: a batch still running when a
@@ -364,9 +337,8 @@ class _EventHandlersMixin:
         # ``superseded`` is flipped by ``_cancel_prior_batch`` on the run
         # that replaces this one. A batch cancelled that way must NOT
         # announce the artwork phase — the replacing batch owns it now.
-        # A batch cancelled by *user* cancel still announces, or
-        # ``_post_sync_pending`` keeps "artwork" forever and the progress
-        # bar never completes. Same distinction MetadataService draws with
+        # A batch cancelled by *user* cancel still announces; the run
+        # tracker has already ended that run and ignores it. Same distinction MetadataService draws with
         # ``cancelled_by_replace``.
         state: dict[str, bool] = {"superseded": False}
         fut = self._spawn_batch(games, grid_dir, bus, resync=resync)
@@ -380,7 +352,12 @@ class _EventHandlersMixin:
         self._batch_state = state
 
     def _spawn_batch(
-        self: Any, games: list[Any], grid_dir: Any, bus: Any, *, resync: bool,
+        self: Any,
+        games: list[Any],
+        grid_dir: Any,
+        bus: Any,
+        *,
+        resync: bool | frozenset[str],
     ) -> Any:
         """Gather every game's artwork pass under a concurrency gate.
 
@@ -397,8 +374,12 @@ class _EventHandlersMixin:
 
         async def _one(game: Any) -> Any:
             async with gate:
+                force = (
+                    resync if isinstance(resync, bool)
+                    else getattr(game, "store", None) in resync
+                )
                 return await self._process_one_game(
-                    game, grid_dir, bus, force=resync,
+                    game, grid_dir, bus, force=force,
                 )
 
         return asyncio.ensure_future(
@@ -519,7 +500,7 @@ class _EventHandlersMixin:
         # Cancel checkpoint — SyncService.cancel() flips progress.status
         # to "cancelled". Queued tasks short-circuit here instead of doing
         # network work the user no longer cares about. The phase-done event
-        # in the batch's finally still fires, so _post_sync_pending clears.
+        # in the batch's finally still fires.
         progress = _sync_progress(bus)
         if progress is not None and progress.status == "cancelled":
             return "cancelled"
@@ -541,7 +522,7 @@ class _EventHandlersMixin:
         # in _setup_sync and clears it on completion.
         progress = _sync_progress(bus)
         if progress is not None:
-            await progress.increment_artwork(game.title)
+            await progress.increment_artwork(game.title, game.store)
         # "saved" only when a kind we were actually after got filled —
         # pre-existing covers (True in result but not in `missing`) don't
         # count, so the batch summary stays meaningful for backfills.

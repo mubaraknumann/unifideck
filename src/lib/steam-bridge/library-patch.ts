@@ -19,7 +19,7 @@ import {
   replacePatch,
   wrapReactType,
   type Patch,
-} from "@decky/ui";
+} from "./kit";
 import { ReactElement, useEffect, useState } from "react";
 import {
   tabManager,

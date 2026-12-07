@@ -289,6 +289,38 @@ def _isolate_launcher_bridge(tmp_path, monkeypatch):
         "EVENTS_FILE",
         tmp_path / "launcher_events.jsonl",
     )
+    # Same leak class: an audit test that repairs a tree records the repair,
+    # and the real record would stop the user's next automatic repair.
+    from unifideck.launcher.proton.infrastructure import ge_repair
+
+    monkeypatch.setattr(ge_repair, "REPAIRS_FILE", tmp_path / "ge_repairs.json")
+
+
+@pytest.fixture(autouse=True)
+def _isolate_ge_install(tmp_path_factory, monkeypatch):
+    """Keep every test away from the real GE-Proton installs.
+
+    The Proton selector's default tier installs the latest GE on demand. A
+    test that reached it without stubbing the selector downloaded a real
+    release and rewrote the live ``compatibilitytools.d/GE-Proton*`` tree's
+    manifest (2026-11-17). So by default the install dir, the lock and the
+    latest-tag record live in a scratch dir of their own (not the test's
+    ``tmp_path``, which some tests list or populate themselves). A test that
+    patches any of these explicitly still wins.
+    """
+    from unifideck.launcher.proton.infrastructure import (
+        ge_install_lock,
+        ge_installer,
+        ge_marker,
+        ge_selection_ledger,
+    )
+
+    scratch = tmp_path_factory.mktemp("ge-isolation")
+    monkeypatch.setattr(ge_installer, "COMPAT_TOOLS_DIR", scratch / "compatibilitytools.d")
+    monkeypatch.setattr(ge_install_lock, "INSTALL_LOCK", scratch / "ge_install.lock")
+    monkeypatch.setattr(ge_marker, "_MARKER", scratch / "proton_ge_latest.json")
+    # Every launch test stamps the Proton it chose into this ledger.
+    monkeypatch.setattr(ge_selection_ledger, "LEDGER", scratch / "ge_selection_seen.json")
 
 
 @pytest.fixture(autouse=True)
@@ -337,3 +369,17 @@ def _never_clear_a_real_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
         return real(store)  # type: ignore[arg-type]
 
     monkeypatch.setattr(credential_reset, "clear_plain_files", guarded)
+
+
+@pytest.fixture(autouse=True)
+def _never_clear_real_sign_in_cookies(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every ``run_flow`` clears its store's cookies (``auth/sign_in_cookies``).
+
+    ``edge.PROFILE_DIR`` is resolved when the module is imported, before
+    ``HOME`` is redirected, so a test's sign-in flow would delete cookies from
+    the developer's real sign-in browser. Tests that check the clearing patch
+    ``clear_sign_in_cookies`` themselves.
+    """
+    from unifideck.auth.edge_browser.edge import EdgeBrowser
+
+    monkeypatch.setattr(EdgeBrowser, "clear_site_cookies", staticmethod(lambda site: None))

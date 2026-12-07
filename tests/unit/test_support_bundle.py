@@ -296,6 +296,69 @@ def test_read_capped_keeps_content_when_the_window_has_no_newline() -> None:
     assert b"NEEDLE" in data
 
 
+def test_read_head_tail_keeps_the_start_and_the_end(tmp_path: Path) -> None:
+    """A traced game log's startup (DLC lookup, sign-in) is at the head."""
+    body = b"STARTUP_MARKER\n" + (b"middle line\n" * 400) + b"FAILURE_MARKER\n"
+    path = tmp_path / "trace.game.log"
+    path.write_bytes(body)
+    data, source_size, truncated = collect._read_head_tail(path, 1024)
+    assert truncated is True
+    assert source_size == len(body)
+    assert data.startswith(b"...[TRUNCATED by Capture Logs: kept the first ")
+    assert b"STARTUP_MARKER" in data
+    assert b"FAILURE_MARKER" in data
+    assert data.count(b"CUT by Capture Logs") == 1
+    notes = data.split(b"\n", 1)[0] + data.split(b"\n...[CUT", 1)[1].split(b"\n", 1)[0]
+    assert len(data) - len(notes) <= 1024 + 3  # the cap, plus the marker's line breaks
+
+
+def test_read_head_tail_cuts_only_at_line_breaks(tmp_path: Path) -> None:
+    """Neither side of the cut may leave half a line."""
+    lines = [f"line {index:04d} " + "y" * 40 for index in range(300)]
+    path = tmp_path / "lines.game.log"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    data, _size, truncated = collect._read_head_tail(path, 2048)
+    assert truncated is True
+    whole = set(lines)
+    kept = [raw for raw in data.decode("utf-8").splitlines() if raw and not raw.startswith("...")]
+    assert kept and all(raw in whole for raw in kept)
+    assert kept[0] == lines[0] and kept[-1] == lines[-1]
+
+
+def test_read_head_tail_reports_the_cut_size(tmp_path: Path) -> None:
+    path = tmp_path / "sized.game.log"
+    path.write_bytes(b"a\n" * 2000)
+    data, size, _truncated = collect._read_head_tail(path, 400)
+    text = data.decode("utf-8")
+    head = int(text.split("kept the first ", 1)[1].split(" ", 1)[0])
+    tail = int(text.split("and the last ", 1)[1].split(" ", 1)[0])
+    cut = int(text.split("CUT by Capture Logs: ", 1)[1].split(" ", 1)[0])
+    assert head + tail + cut == size
+
+
+def test_read_head_tail_returns_whole_file_under_the_cap(tmp_path: Path) -> None:
+    path = tmp_path / "small.game.log"
+    path.write_bytes(b"all of it\n")
+    assert collect._read_head_tail(path, 1024) == (b"all of it\n", 10, False)
+
+
+def test_read_head_tail_keeps_content_when_there_is_no_newline(tmp_path: Path) -> None:
+    path = tmp_path / "one-long-line.game.log"
+    path.write_bytes(b"HEAD" + b"x" * 4096 + b"TAIL")
+    data, _size, truncated = collect._read_head_tail(path, 512)
+    assert truncated is True
+    assert b"HEAD" in data and b"TAIL" in data
+
+
+def test_logs_whose_start_matters_keep_head_and_tail() -> None:
+    """Game, vendor and Decky session logs: startup is evidence too."""
+    from unifideck.services.support_bundle.sources import COLLECTED
+    policies = {spec.key: spec.policy for spec in COLLECTED}
+    for key in ("launch_game_logs", "vendor_client_logs", "decky_session_logs"):
+        assert policies[key] == "head_tail", key
+    assert collect._truncation(next(s for s in COLLECTED if s.key == "launch_game_logs")) == "head_tail"
+
+
 def test_a_realistic_device_is_captured_whole(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:

@@ -16,7 +16,8 @@
  */
 import { useCallback, useState } from "react";
 import { call } from "@decky/api";
-import { showModal } from "@decky/ui";
+import { ConfirmModal, showModal } from "@decky/ui";
+import i18n from "i18next";
 import { rpcRoutes } from "../api/rpc-routes";
 import { prepareForSync } from "../lib/steam-bridge/prepare-sync";
 import { useAuth } from "../contexts/AuthContext";
@@ -225,14 +226,33 @@ export function useStoreAuth(store: StoreId): UseStoreAuthResult {
     }
   }, [store, storeName, toast, auth]);
 
-  const disconnect = useCallback(async () => {
+  // Signing out costs a fresh sign-in (for Microsoft, a new device on the
+  // account), and the button sits one D-pad step from the shop button, so
+  // it asks first. The result is reported either way.
+  const signOut = useCallback(async () => {
     setBusy(true);
     try {
-      await auth.logout(store);
+      const ok = await auth.logout(store);
+      const header = headerText("toasts.header.store", { storeName });
+      if (ok) toast.success(header, toastText("toasts.auth.signedOut"));
+      else toast.error(header, toastText("toasts.auth.signOutFailed"));
     } finally {
       setBusy(false);
     }
-  }, [auth, store]);
+  }, [auth, store, storeName, toast]);
+
+  const disconnect = useCallback(async () => {
+    showModal(
+      <ConfirmModal
+        strTitle={i18n.t("storeConnections.signOutTitle", { store: storeName })}
+        strDescription={i18n.t("storeConnections.signOutBody")}
+        strOKButtonText={i18n.t("storeConnections.signOut")}
+        strCancelButtonText={i18n.t("common.cancel")}
+        bDestructiveWarning
+        onOK={() => void signOut()}
+      />,
+    );
+  }, [signOut, storeName]);
 
   return { info, status, busy, connect, disconnect };
 }

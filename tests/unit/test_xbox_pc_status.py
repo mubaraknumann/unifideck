@@ -151,6 +151,12 @@ async def test_enable_needs_the_notice_and_disable_deletes_nothing(tmp_path: Pat
 async def _wait_installed(facade: XboxPc) -> dict[str, Any]:
     # A wide deadline, polled often: it costs nothing when the install is
     # quick, and a parallel run (pytest -n auto) can starve it of CPU.
+    # The state alone can't tell: it still reads "missing" before the
+    # installer starts and after it ends, until the final probe. So wait for
+    # the install task itself to end first.
+    task = facade._install_task
+    if task is not None:
+        await asyncio.wait_for(asyncio.shield(task), timeout=60)
     deadline = asyncio.get_running_loop().time() + 60
     while asyncio.get_running_loop().time() < deadline:
         status = await facade.status()
@@ -184,7 +190,12 @@ async def test_install_runs_in_background_and_reports_degraded(tmp_path: Path) -
     assert status["runtime"]["state"] == "installed"
     assert status["runtime"]["version"] == "0.1.0"
     assert status["runtime"]["degraded"] == ["cloud_saves", "xbox_sign_in_in_game"]
-    await asyncio.sleep(0.7)
+    # Events are throttled; wait for the last one instead of a fixed sleep.
+    deadline = asyncio.get_running_loop().time() + 30
+    while asyncio.get_running_loop().time() < deadline:
+        if bus.events and bus.events[-1]["runtime"]["state"] == "installed":
+            break
+        await asyncio.sleep(0.05)
     assert bus.events and set(bus.events[-1]) == STATUS_KEYS
     assert bus.events[-1]["runtime"]["state"] == "installed"
     await facade.shutdown()

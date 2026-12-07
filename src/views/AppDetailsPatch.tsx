@@ -21,8 +21,8 @@
  * metadata re-injection run either way.
  *
  * Notes on robustness :
- *  - Anchors via CSS class names (`appDetailsClasses?.InnerContainer`,
- *    `playSectionClasses?.Container`), NOT React `displayName`
+ *  - Anchors via CSS class names (`appDetailsClasses().InnerContainer`,
+ *    `playSectionClasses().Container`), NOT React `displayName`
  *    which Steam mangles in production builds.
  *  - `__unifideckPatched` marker on `renderFunc` prevents
  *    double-patching when ProtonDB/HLTB co-patch the same
@@ -33,13 +33,12 @@
  *  - Non-Steam-game gate (`appId > 2_000_000_000`) so we
  *    only override shortcuts, never first-party Steam games.
  */
+import { afterPatch, createReactTreePatcher } from "../lib/steam-bridge/kit";
 import {
-  afterPatch,
-  createReactTreePatcher,
   appDetailsClasses,
   appDetailsHeaderClasses,
   playSectionClasses,
-} from "@decky/ui";
+} from "../lib/steam-bridge/steam-modules/named-classes";
 import { SteamBridge, type RouterPatchHandle } from "../lib/steam-bridge";
 import { findInReactTree } from "../lib/steam-bridge/react-tree";
 import {
@@ -160,8 +159,8 @@ function injectIntoTree(ret: unknown): void {
     return (
       Array.isArray(n?.props?.children) &&
       typeof n?.props?.className === "string" &&
-      appDetailsClasses?.InnerContainer != null &&
-      n.props.className.includes(appDetailsClasses.InnerContainer)
+      appDetailsClasses().InnerContainer != null &&
+      n.props.className.includes(appDetailsClasses().InnerContainer!)
     );
   });
 
@@ -426,9 +425,9 @@ function injectGameInfoPanel(
  *  plants the wrapper there.
  */
 function findPlaySectionInsertIndex(children: unknown[]): number {
-  if (playSectionClasses?.Container) {
+  if (playSectionClasses().Container) {
     const idx = children.findIndex((c) =>
-      classOf(c).includes(playSectionClasses.Container),
+      classOf(c).includes(playSectionClasses().Container),
     );
     if (idx >= 0) return idx + 1;
   }
@@ -436,9 +435,9 @@ function findPlaySectionInsertIndex(children: unknown[]): number {
   const headerIdx = children.findIndex((c) => {
     const cn = classOf(c);
     return (
-      (appDetailsHeaderClasses?.TopCapsule &&
-        cn.includes(appDetailsHeaderClasses.TopCapsule)) ||
-      (appDetailsClasses?.Header && cn.includes(appDetailsClasses.Header))
+      (appDetailsHeaderClasses().TopCapsule &&
+        cn.includes(appDetailsHeaderClasses().TopCapsule)) ||
+      (appDetailsClasses().Header && cn.includes(appDetailsClasses().Header))
     );
   });
   if (headerIdx >= 0) return headerIdx + 1;

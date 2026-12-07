@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { useCircuitState, type CircuitState } from "./useCircuitState";
 import { useGameMetadata } from "./useGameMetadata";
-import { useGamePlaytime } from "./useGamePlaytime";
+import { useGamePlaytimeState } from "./useGamePlaytime";
 import { useGameSize } from "./useGameSize";
 import { useStoreCapability } from "./useStoreCapability";
 
@@ -43,6 +43,9 @@ export interface PlayStats {
    *  syncs saves (installed games have the live cloud button instead). */
   cloudSaves: boolean | null | undefined | "hidden";
   circuit: CircuitState;
+  /** The playtime read is still in flight: show a placeholder, not
+   *  "Never played". */
+  playtimePending: boolean;
 }
 
 function useSteamLastPlayed(
@@ -86,7 +89,7 @@ export function usePlayStats(input: PlayStatsInput): PlayStats {
   const supportsCloudSaves = useStoreCapability(store, "supports_cloud_saves");
   const circuit = useCircuitState(store, gameId);
   const fetchedSize = useGameSize(appId ?? null, installed);
-  const playtime = useGamePlaytime(
+  const { entry: playtime, settled: playtimeSettled } = useGamePlaytimeState(
     withPlaytime ? store : null,
     withPlaytime ? gameId : null,
   );
@@ -104,5 +107,6 @@ export function usePlayStats(input: PlayStatsInput): PlayStats {
     steamLastPlayed,
     cloudSaves: showCloud ? metadata.data?.cloud_saves : "hidden",
     circuit,
+    playtimePending: !playtimeSettled,
   };
 }

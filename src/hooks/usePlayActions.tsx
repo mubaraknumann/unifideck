@@ -10,13 +10,13 @@
  * Needs `<DownloadProvider>` above it, like `useGameActions`.
  */
 import { useCallback, useMemo } from "react";
-import { ConfirmModal, showModal } from "@decky/ui";
-import i18n from "i18next";
+import { showModal } from "@decky/ui";
 import { useGameInfo } from "./useGameInfo";
 import { useGameActions, type UseGameActionsResult } from "./useGameActions";
 import { useGameUpdate } from "./useGameUpdate";
 import { useInstallFlow } from "./useInstallFlow";
 import { useToast } from "./useToast";
+import { confirmCancelDownload } from "../components/modals/cancel-download-confirm";
 import { useDownloads } from "../contexts/DownloadContext";
 import { downloadErrorToast } from "../lib/download-errors";
 import { toastText, headerText } from "../services/toast-text";
@@ -24,6 +24,7 @@ import { SteamBridge } from "../lib/steam-bridge";
 import { launchAppWithControllerLayout } from "../utils/controllerConfig";
 import { UninstallConfirmModal } from "../components/modals/UninstallConfirmModal";
 import { UpdateAvailableModal } from "../components/modals/UpdateAvailableModal";
+import { hasPendingDlc, useXboxPcDlc } from "./useXboxPcDlc";
 import type { DownloadItem } from "../types/downloads";
 
 export interface CancelProgress {
@@ -110,37 +111,9 @@ export function useCancelDownload(
           toastText("toasts.cancelFailed"),
         );
       };
-      // A queued game has not started, so it gets its own wording.
-      const queued = download.status === "queued";
-      const title = download.game_title;
-      showModal(
-        <ConfirmModal
-          strTitle={
-            queued
-              ? i18n.t("play.removeConfirmTitle")
-              : i18n.t("play.cancelConfirmTitle")
-          }
-          strDescription={
-            queued
-              ? i18n.t("play.removeConfirmBody", { title })
-              : i18n.t("play.cancelConfirmBody", { title })
-          }
-          strOKButtonText={
-            queued
-              ? i18n.t("downloads.removeFromQueue")
-              : i18n.t("play.cancelConfirmConfirm")
-          }
-          strCancelButtonText={
-            queued
-              ? i18n.t("play.removeConfirmCancel")
-              : i18n.t("play.cancelConfirmCancel")
-          }
-          bDestructiveWarning
-          onOK={() => {
-            void doCancel();
-          }}
-        />,
-      );
+      void confirmCancelDownload(download).then((ok) => {
+        if (ok) void doCancel();
+      });
     },
     [actions, downloads, toast],
   );
@@ -151,10 +124,11 @@ export function usePlayActions(
   bridge: SteamBridge = defaultBridge,
 ): PlayActions {
   const { data: game } = useGameInfo(appId);
-  const actions = useGameActions(bridge);
+  const actions = useGameActions(bridge, appId);
   const installFlow = useInstallFlow(bridge);
   const toast = useToast();
   const hasUpdate = useGameUpdate(game?.store, game?.id);
+  const dlc = useXboxPcDlc(game);
 
   const update = useCallback(async () => {
     if (!game) return;
@@ -188,6 +162,12 @@ export function usePlayActions(
       actions.launch(appId);
       return;
     }
+    // An Xbox PC game waiting for DLC the user chose never starts without
+    // it: the Update downloads the DLC, with no "Play anyway".
+    if (hasPendingDlc(dlc.list)) {
+      void update();
+      return;
+    }
     showModal(
       <UpdateAvailableModal
         gameTitle={game.title}
@@ -196,7 +176,7 @@ export function usePlayActions(
         closeModal={() => {}}
       />,
     );
-  }, [actions, appId, game, hasUpdate, update]);
+  }, [actions, appId, game, hasUpdate, update, dlc.list]);
 
   const install = useCallback(async () => {
     if (!game || installFlow.isWorking) return;

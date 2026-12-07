@@ -193,7 +193,10 @@ class XboxPc:
 
     def _runtime_view(self) -> dict[str, Any]:
         view = dict(self._runtime or {"state": "missing", "version": None, "source_dir": "", "degraded": []})
-        if self._installer.running:
+        # The task, not only the installer: between the installer ending and
+        # the final probe the stored state still reads the old "missing".
+        install_alive = self._install_task is not None and not self._install_task.done()
+        if self._installer.running or install_alive:
             view["state"] = "installing"
             if self._progress is not None:
                 view["progress"] = dict(self._progress)

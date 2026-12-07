@@ -41,14 +41,15 @@
  * `Tabs` is also laid out for a full page: side padding on the
  * header and on the content pane, and spacers around the tab
  * row. In the 300px QAM that cost the content 48px of width and
- * clipped the second tab. `TABS_CSS` puts the geometry back to
+ * clipped the second tab. `tabsCss()` puts the geometry back to
  * what the hand-rolled row had: 4px/8px header padding, two
  * half-width tabs 6px apart, a 12px gap above full-width
  * content. The L1/R1 glyphs stay: Steam shows them only while
  * the tab row has focus, and the tabs share what is left.
  */
 import { FC, useLayoutEffect, useRef, useState } from "react";
-import { Tabs, findClassModule } from "@decky/ui";
+import { Tabs } from "@decky/ui";
+import { gamepadTabbedPageClasses } from "../lib/steam-bridge/steam-modules/named-classes";
 import { useTranslation } from "react-i18next";
 import {
   StoreConnections,
@@ -81,9 +82,10 @@ const ROOT_CLASS = "unifideck-qam-tabs";
  * Steam's tabbed-page CSS module, the one `Tabs` renders with. Its class
  * names are hashed per build, so they are looked up at runtime.
  */
-const tabClasses = findClassModule(
-  (m) => m.TabContentsScroll && m.TabRowTabs,
-) as Record<string, string> | undefined;
+function tabClasses(): Record<string, string> | undefined {
+  const c = gamepadTabbedPageClasses();
+  return c.TabContentsScroll ? c : undefined;
+}
 
 /**
  * Pre-`Tabs` QAM geometry, applied over Steam's full-page layout.
@@ -93,10 +95,15 @@ const tabClasses = findClassModule(
  * Empty if Steam ever renames the module: the panel then keeps Steam's
  * own (wider) spacing rather than breaking.
  */
-const TABS_CSS = ((c) => {
+let tabsCssCache: string | null = null;
+
+/** Resolved on first render (after Steam's modules are readable), then kept. */
+function tabsCss(): string {
+  if (tabsCssCache) return tabsCssCache;
+  const c = tabClasses();
   if (!c) return "";
   const s = `.${ROOT_CLASS}`;
-  return `
+  tabsCssCache = `
     ${s} .${c.TabHeaderRowWrapper} { padding: 4px 8px 0 !important; }
     ${s} .${c.TabRowSpacer} { display: none !important; }
     ${s} .${c.TabRow}, ${s} .${c.TabRowTabs}, ${s} .${c.TabsRowScroll} { width: 100%; }
@@ -111,7 +118,8 @@ const TABS_CSS = ((c) => {
     ${s} .${c.TabTitle} { flex: 1; min-width: 0; overflow: hidden; }
     ${s} .${c.TabContentsScroll} { padding: 58px 0 40px !important; }
   `;
-})(tabClasses);
+  return tabsCssCache;
+}
 
 /**
  * Root component of the Decky Loader Quick Access menu.
@@ -173,7 +181,7 @@ export const QuickAccessPanel: FC = () => {
       className={ROOT_CLASS}
       style={{ position: "relative", height }}
     >
-      {TABS_CSS && <style>{TABS_CSS}</style>}
+      {tabsCss() && <style>{tabsCss()}</style>}
       <Tabs
         activeTab={tab}
         onShowTab={(next: string) => setTab(next as ActiveTab)}
@@ -184,16 +192,19 @@ export const QuickAccessPanel: FC = () => {
             bTitleAlreadyLocalized: true,
             content: (
               <>
+                {/* Most used first. Cleanup (irreversible) goes last, below
+                    Capture Logs: users sent to Capture Logs for support no
+                    longer pass the delete button on the way. */}
                 <StoreConnections />
-                <XboxPcSection />
                 <LibrarySync />
+                <XboxPcSection />
                 <LanguageSelector />
                 <GameDetailsViewModeToggle />
                 <CollectionsToggle />
                 <StoreOwnershipToggle />
                 <PluginUpdater />
-                <CleanupSection />
                 <CaptureLogsSection />
+                <CleanupSection />
               </>
             ),
           },

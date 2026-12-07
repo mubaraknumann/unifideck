@@ -25,6 +25,8 @@ import { EventBusClient } from "../api/event-bus-client";
 import { setSyncCooldownMs } from "../hooks/useSyncCooldown";
 import type { SyncProgress } from "../types/syncProgress";
 import { SteamRestartModal } from "../components/modals/SteamRestartModal";
+import { showToast } from "../services/show-toast";
+import { headerText, toastText } from "../services/toast-text";
 
 const PROGRESS_POLL_MS = 500;
 
@@ -52,6 +54,10 @@ export interface SyncSnapshot {
   progress: SyncProgress | null;
   isSyncing: boolean;
   isCancelling: boolean;
+  /** Stores whose sync failed in the current (or last) run. Kept after the
+   *  run ends, so the QAM can say which stores did not sync instead of a
+   *  failed run looking like a successful one. Cleared by the next run. */
+  failedStores: string[];
 }
 
 // ── Store implementation ────────────────────────────────
@@ -63,6 +69,7 @@ class SyncStoreImpl {
     progress: null,
     isSyncing: false,
     isCancelling: false,
+    failedStores: [],
   };
   private _listeners = new Set<Listener>();
   private _unsubs: (() => void)[] = [];
@@ -70,6 +77,10 @@ class SyncStoreImpl {
   private _pendingPhases = new Set<string>();
   private _observedActiveSync = false;
   private _pendingRestart = false;
+  // A restart one run earned while another run was queued behind it. The
+  // prompt waits for the last queued run instead of interrupting between
+  // runs; see the drain below.
+  private _carryRestart = false;
   // Generation of the sync we are currently draining phases for, latched
   // from `sync_started`. `_pendingPhases` is a single mutable set that
   // `sync_started` replaces wholesale, so without a run id a phase-done
@@ -108,9 +119,16 @@ class SyncStoreImpl {
         this._currentRunId = readRunId(payload);
         // A new generation supersedes any restart armed by the previous
         // one — that reconcile's counters described a library state this
-        // run is about to replace.
-        this._pendingRestart = false;
-        this._update({ isSyncing: true, isCancelling: false });
+        // run is about to replace. A restart *carried* from a run that
+        // finished just before this queued one still stands: those
+        // shortcuts were written and Steam has not seen them yet.
+        this._pendingRestart = this._carryRestart;
+        this._carryRestart = false;
+        this._update({
+          isSyncing: true,
+          isCancelling: false,
+          failedStores: [],
+        });
         EventBusClient.bumpToFast();
         this._startPolling();
       }),
@@ -118,13 +136,34 @@ class SyncStoreImpl {
 
     this._unsubs.push(
       EventBusClient.subscribe("sync_progress", (payload) => {
-        this._update({ progress: payload as unknown as SyncProgress });
+        // Merge, don't replace. The event carries only the run's headline
+        // fields; the per-store rows, the idle `store_summary` and the
+        // `queued` request arrive only with the `get_sync_progress` poll.
+        // Replacing the block dropped them until the next poll, so every
+        // row flickered to "Not synced yet" / its idle line each time a
+        // store's fetch started.
+        this._update({
+          progress: {
+            ...this._snapshot.progress,
+            ...(payload as unknown as SyncProgress),
+          },
+        });
       }),
     );
 
     this._unsubs.push(
       EventBusClient.subscribe("sync_complete", () => {
         this._update({ isCancelling: false });
+        // One toast per run, when the run had failures; the per-store line
+        // stays in the Library Sync section.
+        if (this._snapshot.failedStores.length > 0) {
+          showToast({
+            title: headerText("toasts.header.librarySync"),
+            body: toastText("toasts.syncIncomplete"),
+            duration: 8000,
+            severity: "error",
+          });
+        }
         // Do NOT set isSyncing=false here — wait for post-sync phases.
         window.dispatchEvent(new CustomEvent("unifideck-sync-completed"));
       }),
@@ -142,26 +181,21 @@ class SyncStoreImpl {
         this._pendingPhases.delete(phase);
         if (this._pendingPhases.size === 0) {
           this._update({ isSyncing: false, isCancelling: false });
-          // Poll once more instead of stopping cold. Post-sync counters
-          // reach the frontend only through this poll, and the backend
-          // marks the run complete in the same step that emits this
-          // event, so the last poll before it can be one tick behind
-          // (measured: compat stuck at 1304/1305 after a finished sync).
-          // `_pollOnce` stops the loop itself once the backend reports
-          // `syncing: false`.
+          // Poll once more instead of stopping cold: the store rows pick up
+          // their final state, new per-store game counts / sync times, and
+          // the post-sync counters. `_pollOnce` stops the loop itself once
+          // the backend reports `syncing: false`.
           void this._pollOnce();
-          if (this._pendingRestart && this._observedActiveSync) {
+          // Another store's sync is queued and starts next: hold the
+          // prompt for the end of the queue rather than asking for a
+          // restart between runs.
+          const queuedNext = this._snapshot.progress?.queued != null;
+          if (this._pendingRestart && this._observedActiveSync && queuedNext) {
             this._pendingRestart = false;
-            try {
-              showModal(
-                <SteamRestartModal reason="sync" closeModal={() => {}} />,
-              );
-            } catch (e) {
-              console.error(
-                "[SyncStore] showModal(SteamRestartModal) failed",
-                e,
-              );
-            }
+            this._carryRestart = true;
+          } else if (this._pendingRestart && this._observedActiveSync) {
+            this._pendingRestart = false;
+            this._showRestartModal();
           } else if (this._pendingRestart) {
             // Replay path: clear flag so a later sync can re-arm.
             this._pendingRestart = false;
@@ -184,23 +218,41 @@ class SyncStoreImpl {
         // modal after metadata — before artwork and compat had run. Leave
         // the phase set alone; the drain and the 1800s backend watchdog
         // both still terminate the run.
+        const store = (payload as Record<string, unknown>)?.store;
         console.warn(
           "[SyncStore] store failed during sync:",
-          (payload as Record<string, unknown>)?.store,
+          store,
           (payload as Record<string, unknown>)?.error,
         );
+        if (typeof store === "string" && store) {
+          const failed = this._snapshot.failedStores;
+          if (!failed.includes(store)) {
+            this._update({ failedStores: [...failed, store] });
+          }
+        }
       }),
     );
 
     this._unsubs.push(
       EventBusClient.subscribe("sync_cancelled", () => {
+        // Shortcuts the cancelled run (or one before it, if its restart was
+        // carried) already wrote still need a Steam restart. Cancel drops
+        // the queue, so the prompt is due now. Both flags are cleared, so
+        // a phase-done arriving after the cancel cannot prompt again.
+        const due =
+          this._carryRestart ||
+          (this._pendingRestart && this._observedActiveSync);
+        this._carryRestart = false;
+        this._pendingRestart = false;
+        if (due) this._showRestartModal();
         this._pendingPhases.clear();
+        // Progress is refreshed, not cleared — see `notifySyncStarted`.
         this._update({
           isSyncing: false,
           isCancelling: false,
-          progress: null,
         });
         this._stopPolling();
+        void this._pollOnce();
       }),
     );
 
@@ -234,19 +286,38 @@ class SyncStoreImpl {
    *  (called from SyncContext before the RPC). */
   notifySyncStarted(): void {
     this._observedActiveSync = true;
+    // `progress` is kept rather than cleared: it also carries the idle
+    // per-store summary the store rows render, and clearing it made every
+    // row flash "not synced" until the poll below landed.
     this._update({
       isSyncing: true,
       isCancelling: false,
-      progress: null,
     });
     EventBusClient.bumpToFast();
     this._startPolling();
     void this._pollOnce();
   }
 
+  /**
+   * Read the backend status once, now. Used when the store rows mount
+   * and right after a row queues a request, so its "Queued" state and
+   * the idle game counts are current without waiting for an event.
+   */
+  refresh(): Promise<void> {
+    return this._pollOnce();
+  }
+
+  private _showRestartModal(): void {
+    try {
+      showModal(<SteamRestartModal reason="sync" closeModal={() => {}} />);
+    } catch (e) {
+      console.error("[SyncStore] showModal(SteamRestartModal) failed", e);
+    }
+  }
+
   /** Notify the store that a cancel was requested. */
   notifyCancelRequested(): void {
-    this._update({ isCancelling: true, progress: null });
+    this._update({ isCancelling: true });
   }
 
   /**
@@ -300,6 +371,12 @@ class SyncStoreImpl {
         } else {
           partial.isCancelling = false;
           this._stopPolling();
+          // A restart carried to a queued run that never started (its
+          // stores became unavailable) is due once nothing is left.
+          if (this._carryRestart && !data.queued) {
+            this._carryRestart = false;
+            this._showRestartModal();
+          }
         }
       }
       if (typeof data.cooldown_ms === "number" && data.cooldown_ms >= 0) {

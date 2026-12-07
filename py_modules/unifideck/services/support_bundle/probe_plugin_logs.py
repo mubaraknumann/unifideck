@@ -31,6 +31,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from .truncate import _read_capped
+
 logger = logging.getLogger(__name__)
 
 #: Per-plugin tail cap. Whatever broke is at the end of the file, and 14
@@ -69,10 +71,8 @@ def _tail(path: Path, limit: int) -> str:
     Delegates to the collector's own reader rather than repeating its
     tail-and-align logic: that one already carries the truncation banner
     format every other artifact uses, and the fix for a window containing no
-    newline at all. Imported lazily — ``collect`` imports this module.
+    newline at all.
     """
-    from .collect import _read_capped
-
     try:
         data, _size, _truncated = _read_capped(path, limit, tail=True)
     except OSError as err:

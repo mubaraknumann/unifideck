@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@decky/api", () => ({ call: vi.fn() }));
 const dialog = vi.fn();
-vi.mock("@decky/ui", () => ({
-  findModuleExport: (filter: (e: unknown) => boolean) => {
+vi.mock("./steam-modules", () => ({
+  findExportInModule: (_needles: readonly string[], pick: (e: unknown) => boolean) => {
     const fake = Object.assign((...args: unknown[]) => dialog(...args), {
-      toString: () => 'console.log("showing launch options",E.appid)',
+      toString: () => "console.log(`showing launch options`,E.appid)",
     });
-    return filter(fake) ? fake : undefined;
+    return pick(fake) ? fake : null;
   },
 }));
 vi.mock("../library-filters", () => ({ getUnifideckGame: vi.fn() }));

@@ -66,6 +66,19 @@ TRUNCATION_BANNER = (
     "See manifest.json]\n"
 )
 
+# Head-and-tail truncation: a top banner, then the head, a marker where
+# the middle was cut, then the tail. A traced game log keeps both the
+# startup (where a title looks up its DLC, signs in, loads its config)
+# and the failure at the end.
+HEAD_TAIL_BANNER = (
+    "...[TRUNCATED by Capture Logs: kept the first {head} and the last "
+    "{tail} of {total} bytes; the middle is cut out at the marker below. "
+    "See manifest.json]\n"
+)
+HEAD_TAIL_MARKER = (
+    "\n...[CUT by Capture Logs: {cut} bytes removed here]...\n"
+)
+
 # ── Vocabularies ──────────────────────────────────────────────────
 # Where a source's path comes from. ``generated`` sources have no
 # path at all — they are built in memory by the probes. ``paths``
@@ -80,14 +93,16 @@ Root = Literal[
 # What we do with a source once it is found.
 #   include        — whole file, subject to max_bytes
 #   tail           — last max_bytes, newline-aligned
+#   head_tail      — first and last half of max_bytes, newline-aligned,
+#                    for logs whose start matters as much as their end
 #   presence_only  — stat() it, never read one byte (credentials)
 #   bulk           — directory we only summarise (prefixes, profiles)
 #   static         — shipped reference data, identical for every user
 #   skip           — deliberately excluded, recorded with a reason
-Policy = Literal["include", "tail", "presence_only", "bulk", "static", "skip"]
+Policy = Literal["include", "tail", "head_tail", "presence_only", "bulk", "static", "skip"]
 
 # Redaction profile applied to a collected byte stream.
-Scrub = Literal["none", "text", "text_aggressive", "json", "jsonl"]
+Scrub = Literal["none", "text", "text_aggressive", "text_ea", "json", "jsonl"]
 
 # Whether a missing file is suspicious. This is what makes the audit
 # readable: absent Amazon state on a device with no Amazon account is
@@ -134,7 +149,7 @@ class SourceSpec:
     @property
     def collected(self) -> bool:
         """True when this row contributes file bytes to the archive."""
-        return self.policy in ("include", "tail")
+        return self.policy in ("include", "tail", "head_tail")
 
 
 @dataclass
@@ -171,6 +186,8 @@ class EntryRecord:
     scrub: Scrub
     redactions: int = 0
     lines_dropped: int = 0
+    #: How a truncated file was cut: ``tail``, ``head`` or ``head_tail``; "" when whole.
+    truncation: str = ""
 
 
 @dataclass

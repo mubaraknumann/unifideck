@@ -32,6 +32,7 @@ from typing import (
     Any,
 )
 
+from .install_size import parse_size_info
 from .languages import smart_match_language
 
 if TYPE_CHECKING:
@@ -45,11 +46,14 @@ class _InstallHelpers:
         """Initialize the instance."""
         self._parent = parent
 
-    async def probe_game_info(self, game_id: str) -> tuple[str, str | None, list[str]]:
-        """Probe game info."""
+    async def probe_game_info(
+        self, game_id: str,
+    ) -> tuple[str, str | None, list[str], dict[str, Any]]:
+        """Probe the platform, folder name, languages and per-language sizes."""
         platform = "linux"
         folder_name: str | None = None
         languages: list[str] = []
+        size_info: dict[str, Any] = {}
         for trial_platform in ("linux", "windows"):
             env, creds_path, _gogdl_cleanup = await self._parent._tokens.acquire_gogdl_creds()
             cmd = [
@@ -94,9 +98,9 @@ class _InstallHelpers:
                 )
                 continue
             platform = trial_platform
-            folder_name, languages = self.parse_info_output(
-                stdout.decode(errors="replace"),
-            )
+            text = stdout.decode(errors="replace")
+            folder_name, languages = self.parse_info_output(text)
+            size_info = parse_size_info(text)
             break
         if folder_name:
             logger.info(
@@ -105,7 +109,7 @@ class _InstallHelpers:
                 folder_name,
                 languages,
             )
-        return platform, folder_name, languages
+        return platform, folder_name, languages, size_info
 
     @staticmethod
     def parse_info_output(stdout: str) -> tuple[str | None, list[str]]:

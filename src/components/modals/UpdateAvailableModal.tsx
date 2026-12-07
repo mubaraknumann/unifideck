@@ -13,9 +13,10 @@
  * update pending (in that case this never renders at all).
  */
 import { FC } from "react";
-import { ConfirmModal, DialogButton } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { FaPlay, FaSyncAlt } from "react-icons/fa";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   gameTitle: string;
@@ -33,64 +34,58 @@ export const UpdateAvailableModal: FC<Props> = ({
   closeModal,
 }) => {
   const { t } = useTranslation();
+  // Footer-less ModalRoot: see UninstallConfirmModal for why a global
+  // ".DialogFooter" hide is not used.
   return (
-    <>
-      <style>{`
-        .unifideck-update-modal + div { display: none !important; }
-        .DialogFooter { display: none !important; }
-      `}</style>
-      <ConfirmModal
-        strTitle={t("updateModal.title")}
-        strDescription=""
-        bHideCloseIcon={false}
-        onOK={closeModal}
-        onCancel={closeModal}
+    <ModalRoot onCancel={closeModal} closeModal={closeModal}>
+      <div style={{ fontSize: 22, fontWeight: 500, marginBottom: 12 }}>
+        {t("updateModal.title")}
+      </div>
+      <div
+        style={{
+          marginBottom: 16,
+          color: UI.text,
+          fontSize: 14,
+          lineHeight: 1.5,
+        }}
       >
-        <div className="unifideck-update-modal" style={{ padding: "10px 0" }}>
-          <div
-            style={{
-              marginBottom: 16,
-              color: "#ccc",
-              fontSize: 14,
-              lineHeight: 1.5,
-            }}
-          >
-            {t("updateModal.description", { title: gameTitle })}
-          </div>
-          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-            <DialogButton
-              onClick={() => {
-                closeModal();
-                onPlayAnyway();
-              }}
-              style={{
-                minWidth: 120,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-              }}
-            >
-              <FaPlay /> {t("updateModal.playAnyway")}
-            </DialogButton>
-            <DialogButton
-              onClick={async () => {
-                closeModal();
-                await onUpdate();
-              }}
-              style={{
-                minWidth: 120,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-              }}
-            >
-              <FaSyncAlt /> {t("updateModal.updateNow")}
-            </DialogButton>
-          </div>
-        </div>
-      </ConfirmModal>
-    </>
+        {t("updateModal.description", { title: gameTitle })}
+      </div>
+      <Focusable
+        flow-children="row"
+        style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}
+      >
+        <DialogButton
+          onClick={() => {
+            closeModal();
+            onPlayAnyway();
+          }}
+          style={{
+            minWidth: 120,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+          }}
+        >
+          <FaPlay /> {t("updateModal.playAnyway")}
+        </DialogButton>
+        <DialogButton
+          onClick={async () => {
+            closeModal();
+            await onUpdate();
+          }}
+          style={{
+            minWidth: 120,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+          }}
+        >
+          <FaSyncAlt /> {t("updateModal.updateNow")}
+        </DialogButton>
+      </Focusable>
+    </ModalRoot>
   );
 };

@@ -30,12 +30,8 @@
  * outright so nothing can subscribe to it again.
  */
 import { FC, useCallback, useEffect, useMemo, useRef } from "react";
-import {
-  ButtonItem,
-  Focusable,
-  PanelSection,
-  PanelSectionRow,
-} from "@decky/ui";
+import { ButtonItem, Focusable } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useDownloads } from "../../contexts/DownloadContext";
 import { useRPCQuery, useRPCMutation } from "../../api/useRPC";
@@ -45,6 +41,10 @@ import { Events } from "../../types/events";
 import { DownloadItemRow } from "./DownloadItemRow";
 import { InstalledGameRow } from "./InstalledGameRow";
 import { PLAY_FOCUS_CSS } from "../play/play.css";
+import { StatusRow } from "../shared/StatusRow";
+import { useToast } from "../../hooks/useToast";
+import { toastText, headerText } from "../../services/toast-text";
+import { UI } from "../../lib/ui-colors";
 import type { Game } from "../../types/api";
 import type { InstalledDiskInfoMap } from "../../types/downloads";
 
@@ -61,7 +61,8 @@ const REFETCH_DEBOUNCE_MS = 300;
  */
 export const DownloadsTab: FC = () => {
   const { t } = useTranslation();
-  const { queue, loading, refresh } = useDownloads();
+  const { queue, loading, error, refresh } = useDownloads();
+  const toast = useToast();
   const games = useRPCQuery<[], Game[]>(rpcRoutes.getAllUnifideckGames, []);
   // Size + Internal/External per installed game. One bulk call rather than a
   // per-row `get_game_size_bytes`, because an installed size is an uncached
@@ -117,24 +118,44 @@ export const DownloadsTab: FC = () => {
     return [...rows].sort((a, b) => a.title.localeCompare(b.title));
   }, [games.data]);
 
-  if (loading || !queue) return null;
+  // Never a blank tab: while loading, and after a failed read, the user
+  // gets a row to see and (on failure) a Retry to press.
+  if (!queue) {
+    return (
+      <PanelSection title={t("downloads.title")}>
+        {loading && !error ? (
+          <StatusRow kind="loading" label={t("downloadsTab.loadingMessage")} />
+        ) : (
+          <StatusRow
+            kind="error"
+            label={t("downloadsTab.loadFailed")}
+            onRetry={() => void refresh()}
+          />
+        )}
+      </PanelSection>
+    );
+  }
   // Defensive : backend may omit any of these keys on early
   // boot or partial-failure responses. Treat missing as empty.
-  const current = queue.current ?? null;
+  const active = queue.active ?? (queue.current ? [queue.current] : []);
   const queued = queue.queued ?? [];
   // Only failures survive in the history view now — completions are
   // represented by the game appearing in "Installed".
   const failed = (queue.finished ?? []).filter((i) => i.status === "failed");
 
+  // A failed game-list read is not an empty library: say it failed.
+  const gamesFailed = games.error != null && games.data == null;
+
   const empty =
-    !current &&
+    !gamesFailed &&
+    active.length === 0 &&
     queued.length === 0 &&
     failed.length === 0 &&
     installed.length === 0;
   if (empty) {
     return (
       <PanelSection title={t("downloads.title")}>
-        <div style={{ padding: 16, textAlign: "center", color: "#94a3b8" }}>
+        <div style={{ padding: 16, textAlign: "center", color: UI.muted }}>
           {t("downloads.empty")}
         </div>
       </PanelSection>
@@ -145,9 +166,11 @@ export const DownloadsTab: FC = () => {
       {/* Inline so the button/badge focus rules land in the QuickAccess
           CEF document (separate from the App-Details one). */}
       <style>{PLAY_FOCUS_CSS}</style>
-      {current && (
+      {active.length > 0 && (
         <PanelSection title={t("downloads.current")}>
-          <DownloadItemRow item={current} variant="current" />
+          {active.map((item) => (
+            <DownloadItemRow key={item.id} item={item} variant="current" />
+          ))}
         </PanelSection>
       )}
       {queued.length > 0 && (
@@ -155,6 +178,15 @@ export const DownloadsTab: FC = () => {
           {queued.map((item) => (
             <DownloadItemRow key={item.id} item={item} variant="queued" />
           ))}
+        </PanelSection>
+      )}
+      {gamesFailed && (
+        <PanelSection title={t("downloads.installed")}>
+          <StatusRow
+            kind="error"
+            label={t("downloadsTab.installedLoadFailed")}
+            onRetry={refetchGames}
+          />
         </PanelSection>
       )}
       {installed.length > 0 && (
@@ -186,7 +218,15 @@ export const DownloadsTab: FC = () => {
       {failed.length > 0 && (
         <PanelSection title={t("downloads.failed")}>
           {failed.map((item) => (
-            <DownloadItemRow key={item.id} item={item} variant="finished" />
+            <DownloadItemRow
+              key={item.id}
+              item={item}
+              variant="finished"
+              game={(games.data ?? []).find(
+                (g) =>
+                  g.store === item.store && g.store_game_id === item.game_id,
+              )}
+            />
           ))}
           <PanelSectionRow>
             <ButtonItem
@@ -196,7 +236,17 @@ export const DownloadsTab: FC = () => {
               // snapshot back explicitly or the rows linger until the next
               // poll.
               onClick={() => {
-                void clearHistory.mutate(null).then(refresh);
+                void clearHistory.mutate(null).then((r) => {
+                  // A mutation resolves null on failure; say so rather than
+                  // leaving the rows in place with no explanation.
+                  if (r === null) {
+                    toast.error(
+                      headerText("toasts.header.download"),
+                      toastText("toasts.clearFailed"),
+                    );
+                  }
+                  return refresh();
+                });
               }}
             >
               {t("downloads.clearFailed")}

@@ -9,7 +9,7 @@
  * know which tabs to inject.
  */
 import React, { ReactElement } from "react";
-import { gamepadTabbedPageClasses } from "@decky/ui";
+import { gamepadTabbedPageClasses } from "./steam-modules/named-classes";
 import i18n from "i18next";
 import {
   runFilters,
@@ -108,11 +108,17 @@ export function getUnifideckTabs(): UnifideckTab[] {
       filters: [{ type: "store", params: { store: "itch" } }],
     },
     {
+      id: "unifideck-ea",
+      title: t("deckTabs.ea"),
+      position: 12,
+      filters: [{ type: "store", params: { store: "ea" } }],
+    },
+    {
       // Stays last: "Non-Steam" is the catch-all, so a store tab inserted
       // before it takes its number and this one moves down.
       id: "unifideck-nonsteam",
       title: t("deckTabs.nonSteam"),
-      position: 12,
+      position: 13,
       filters: [{ type: "nonSteam", params: {} }],
     },
   ];
@@ -377,7 +383,7 @@ export class UnifideckTabContainer {
         }
         return React.createElement(
           "span",
-          { className: gamepadTabbedPageClasses?.TabCount ?? "" },
+          { className: gamepadTabbedPageClasses().TabCount ?? "" },
           count,
         );
       },
@@ -393,7 +399,8 @@ type ConnectableStore =
   | "battlenet"
   | "microsoft"
   | "gamevault"
-  | "itch";
+  | "itch"
+  | "ea";
 
 class TabManager {
   private tabs: UnifideckTabContainer[] = [];
@@ -407,6 +414,7 @@ class TabManager {
     microsoft: 0,
     gamevault: 0,
     itch: 0,
+    ea: 0,
   };
   private signedOut = new Set<string>();
   private version = 0;
@@ -476,6 +484,7 @@ class TabManager {
       "unifideck-microsoft": "microsoft",
       "unifideck-gamevault": "gamevault",
       "unifideck-itch": "itch",
+      "unifideck-ea": "ea",
     };
     const store = m[id];
     if (!store) return true;

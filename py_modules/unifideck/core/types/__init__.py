@@ -24,7 +24,6 @@ from .domain import (
     CLITool,
     Game,
     StoreInfo,
-    SyncRequest,
 )
 from .enums import (
     ErrorCode,
@@ -76,6 +75,5 @@ __all__ = [
     "StoreStatus",
     "StoreSyncError",
     "SubscriptionTier",
-    "SyncRequest",
     "SyncResult",
 ]

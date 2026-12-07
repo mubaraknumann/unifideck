@@ -36,7 +36,7 @@
  * appid live did navigate correctly. Convert once here so no caller has
  * to know which form its appid happens to be in.
  */
-import { Router } from "@decky/ui";
+import { gamepadMainWindow } from "./kit";
 import { toUnsignedAppId } from "./appid";
 
 interface NavigatorWithApp {
@@ -79,11 +79,7 @@ export function navigateToApp(
   }
 
   if (!win?.Navigator) {
-    win = (
-      Router as unknown as {
-        WindowStore?: { GamepadUIMainWindowInstance?: WindowWithNavigator };
-      }
-    ).WindowStore?.GamepadUIMainWindowInstance;
+    win = (gamepadMainWindow() ?? undefined) as WindowWithNavigator | undefined;
   }
 
   if (!win?.Navigator) {

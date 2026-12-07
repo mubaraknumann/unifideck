@@ -152,3 +152,28 @@ class SyncGeneration:
         "nothing changed" conclusion no longer holds.
         """
         self._last_chain_covered = None
+
+
+def is_stale_trigger(payload: dict[str, Any] | None, bus: Any) -> bool:
+    """Whether a post-sync trigger belongs to a run that is no longer live.
+
+    Artwork starts on metadata's phase-done and compat on artwork's. A
+    trigger from a superseded or cancelled run used to start (or cancel)
+    the live run's phase. A trigger is stale when it is tagged with a
+    run id and the live progress tracker is gone (the run ended) or
+    describes another run. An untagged trigger is never stale, for the
+    reason :data:`UNTAGGED_RUN_ID` gives.
+
+    Args:
+        payload: the ``sync_kwargs`` the trigger carries.
+        bus: the event bus; ``bus.get_sync_progress()`` is the live run.
+    """
+    run_id = run_id_of(payload)
+    get_progress = getattr(bus, "get_sync_progress", None)
+    if run_id == UNTAGGED_RUN_ID or not callable(get_progress):
+        return False
+    progress = get_progress()
+    if progress is None:
+        return True
+    live = getattr(progress, "run_id", None)
+    return isinstance(live, int) and live != run_id

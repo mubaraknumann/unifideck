@@ -5,7 +5,9 @@ Carries two related surfaces:
 * per-game lifecycle — ``install_game`` / ``uninstall_game`` /
   ``update_game``;
 * download-queue management — ``cancel_download`` /
-  ``get_download_queue``.
+  ``get_download_queue`` and the Steam-Downloads-page controls
+  ``pause_download`` / ``resume_download`` / ``set_download_paused`` /
+  ``set_download_queue_index``.
 
 Storage-location RPCs (``get_storage_locations``,
 ``set_default_storage_location``, ``set_custom_install_path``)
@@ -29,6 +31,7 @@ from typing import Any
 
 from unifideck.core import marker_sweep
 from unifideck.core.safe_delete import delete_game_prefix
+from unifideck.core.store_capabilities import LANGUAGE_PICKER_STORES
 from unifideck.core.types import Result
 from unifideck.core.types.identifiers import (
     InvalidIdentifierError,
@@ -180,6 +183,27 @@ class DownloadRPCMixin:
         store, game_id = self._validate_pair(store, game_id)
         claimed = await self._require_store(store).finish_claim(game_id)
         return {"success": True, "claimed": bool(claimed)}
+
+    async def get_anticheat_status(self, store: str, game_id: str) -> Any:
+        """Whether this machine can run a game that needs EAC Linux v2.
+
+        Asked by the install flow before a download starts. ``applies`` is
+        False for every game outside ``anticheat/games.EAC_V2_GAMES``; for
+        those, the host checks (``anticheat/host.py``) and Epic's setup guide.
+        """
+        from unifideck.launcher.anticheat.games import SETUP_GUIDE_URL, needs_eac_v2_host
+        from unifideck.launcher.anticheat.host import host_status
+
+        store, game_id = self._validate_pair(store, game_id)
+        if not needs_eac_v2_host(store, game_id):
+            return {"success": True, "applies": False}
+        status = await asyncio.to_thread(host_status)
+        return {
+            "success": True,
+            "applies": True,
+            "guide_url": SETUP_GUIDE_URL,
+            **status.to_dict(),
+        }
 
     async def _resolve_required_bytes(
         self, store: str, game_id: str,
@@ -383,33 +407,32 @@ class DownloadRPCMixin:
             logger.exception("[download] get_gog_game_languages(%s) failed", game_id)
             return {"success": False, "error": str(e), "languages": ["en-US"]}
 
-    async def get_epic_game_languages(self, game_id: str) -> Any:
-        """Return the install languages available for an Epic game.
+    async def get_install_languages(self, store: str, game_id: str) -> Any:
+        """Return the install languages a store offers for one game.
 
-        Drives the same language-select modal as GOG. Non-empty only for
-        legendary's Selective Downloads titles (Fallout 3 GOTY, Hogwarts
-        Legacy, Cyberpunk 2077, …), where the optional language packs are
-        separate downloads; every other Epic title returns an empty list
-        and the frontend skips the picker.
-
-        ``languages`` are legendary's own SDL option keys and ``labels``
-        maps each to legendary's display name, which is richer than the
-        bare locale codes GOG reports. Fails open to an empty list — a
-        lookup failure must never block an install, since the backend
-        falls back to installing the base game only.
+        Drives the language-select modal (``useInstallFlow``) for every store
+        whose ``get_install_language_options`` returns ``{code: label}``:
+        Epic (legendary's Selective Downloads titles, the language packs are
+        separate downloads) and EA (the build's locales, read from its
+        manifest; claims an EA Play game first). An empty label leaves the
+        name to the modal. ``follow_ui``: with one option or none, install in
+        the UI language rather than the store's default (a store whose empty
+        list means "base game only", like Epic, leaves it False). Fails open
+        to an empty list: a lookup failure must never block an install.
         """
         try:
-            store = self.registry.get_store("epic")
-            if store is None:
-                return {"success": False, "error": "store_not_found", "languages": []}
-            options = await store.get_install_language_options(game_id)
+            target = self.registry.get_store(store) if store in LANGUAGE_PICKER_STORES else None
+            if target is None or not hasattr(target, "get_install_language_options"):
+                return {"success": False, "error": "no_language_options", "languages": []}
+            options = await target.get_install_language_options(game_id)
             return {
                 "success": True,
                 "languages": list(options.keys()),
-                "labels": options,
+                "labels": {code: label for code, label in options.items() if label},
+                "follow_ui": getattr(target, "install_language_follows_ui", False) is True,
             }
         except Exception as e:
-            logger.exception("[download] get_epic_game_languages(%s) failed", game_id)
+            logger.exception("[download] get_install_languages(%s, %s) failed", store, game_id)
             return {"success": False, "error": str(e), "languages": []}
 
     async def cancel_download(self, store: str, game_id: str) -> Any:
@@ -423,6 +446,34 @@ class DownloadRPCMixin:
         """
         store, game_id = self._validate_pair(store, game_id)
         return await self._require_download().cancel(store, game_id)
+
+    async def pause_download(self, store: str, game_id: str) -> Any:
+        """Pause one download (Steam Downloads page: pause on a row)."""
+        store, game_id = self._validate_pair(store, game_id)
+        return await self._require_download().pause(store, game_id)
+
+    async def resume_download(
+        self, store: str, game_id: str, start_now: bool = False,
+    ) -> Any:
+        """Resume a paused download; ``start_now`` also moves it to the front."""
+        store, game_id = self._validate_pair(store, game_id)
+        return await self._require_download().resume(
+            store, game_id, start_now=bool(start_now),
+        )
+
+    async def set_download_paused(self, paused: bool) -> Any:
+        """Pause or resume the whole queue (Steam's hero pause button)."""
+        service = self._require_download()
+        return await (service.pause_all() if paused else service.resume_all())
+
+    async def set_download_queue_index(
+        self, store: str, game_id: str, index: int,
+    ) -> Any:
+        """Move a pending download to ``index`` among the pending ones."""
+        store, game_id = self._validate_pair(store, game_id)
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise RpcError("invalid_identifier", reason="index must be an int")
+        return await self._require_download().move(store, game_id, index)
 
     async def get_download_queue(self) -> Any:
         """Return the current download queue (sync method, no await)."""

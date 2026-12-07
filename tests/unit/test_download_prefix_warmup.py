@@ -150,19 +150,47 @@ async def test_warmup_timeout_is_best_effort(tmp_path):
 async def test_make_prefix_warmup_passes_item_fields(monkeypatch):
     captured = {}
 
-    async def _fake(store, game_id, install_path, *, cloud_svc=None):
+    async def _fake(store, game_id, install_path, *, cloud_svc=None, proton_tool=None, steam_app_id=0):
         captured.update(
             store=store, game_id=game_id,
-            install_path=install_path, cloud_svc=cloud_svc,
+            install_path=install_path, cloud_svc=cloud_svc, proton_tool=proton_tool,
+            steam_app_id=steam_app_id,
         )
 
     monkeypatch.setattr(warmup_mod, "warmup_install_prefix", _fake)
     sentinel_cloud = object()
     hook = warmup_mod.make_prefix_warmup(sentinel_cloud)
 
-    await hook(_item("gog"))
+    item = _item("gog")
+    item.proton_tool = "GE-Proton11-12"
+    item.steam_app_id = 4184012976
+    await hook(item)
 
     assert captured == {
         "store": "gog", "game_id": "g1",
         "install_path": "/data/install/g1", "cloud_svc": sentinel_cloud,
+        "proton_tool": "GE-Proton11-12", "steam_app_id": 4184012976,
     }
+
+
+@pytest.mark.asyncio
+async def test_warmup_reaches_prefix_setup_with_the_install_proton(tmp_path, monkeypatch):
+    """The real (frozen) LaunchContext must carry the fresh install's Proton.
+
+    Assigning it after construction raised FrozenInstanceError on the first
+    line, so no store got its prefix set up at install time.
+    """
+    seen = {}
+
+    async def _setup(ctx, state, key):
+        seen["proton_tool"] = ctx.proton_tool
+
+    monkeypatch.setattr(warmup_mod, "_setup_prefix_with_ge_retry", _setup)
+    monkeypatch.setattr(warmup_mod, "_reap_stale_prefix_wineserver", lambda game_id: None)
+    monkeypatch.setattr(
+        "unifideck.launcher.proton.store_setup.run_store_prefix_setup", AsyncMock(return_value=True),
+    )
+
+    await warmup_mod.warmup_install_prefix("gog", "g1", str(tmp_path), proton_tool="GE-Proton11-12")
+
+    assert seen == {"proton_tool": "GE-Proton11-12"}

@@ -35,6 +35,7 @@ game to it and defeat that policy. ``ProtonToolsManager`` in
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import TYPE_CHECKING
 
@@ -68,9 +69,32 @@ class ProtonService:
         self._ge_task = asyncio.create_task(self._maintain_ge())
 
     async def _maintain_ge(self) -> None:
-        """Install the latest GE, then audit the GE trees in use."""
+        """Install the latest GE, audit the GE trees in use, then prune old ones."""
         await self._ensure_latest_ge()
         await self._audit_in_use_ges()
+        await self._prune_old_ges()
+
+    async def _prune_old_ges(self) -> None:
+        """Record every game's Proton choice, then remove old GE versions we installed.
+
+        The rules live in ``ge_prune``; a game's own Compatibility choice
+        always keeps its Proton.
+        """
+        try:
+            from unifideck.core import compat_tool_bridge
+            from unifideck.launcher.proton.infrastructure import (
+                ge_prune,
+                ge_selection_ledger,
+                selector,
+            )
+
+            mapped = await asyncio.to_thread(selector.steam_mapped_tools)
+            await asyncio.to_thread(ge_selection_ledger.stamp, mapped)
+            removed = await asyncio.to_thread(ge_prune.prune_old_ges)
+            if removed:
+                await asyncio.to_thread(compat_tool_bridge.prune_dead_links)
+        except Exception:
+            logger.exception("[ProtonService] removing old GE-Proton versions failed")
 
     async def _audit_in_use_ges(self) -> None:
         """Re-download any in-use GE-Proton whose files no longer match GE's release.
@@ -78,7 +102,8 @@ class ProtonService:
         Sequential and off the event loop: each audit hashes a ~1.6 GB tree
         (~4-8 s) and a repair downloads ~600 MB. A tree with no manifest yet
         gets one download to build it. Never deletes a Proton; only our own
-        download leftovers are swept afterwards.
+        download leftovers are swept afterwards. Old versions are
+        ``_prune_old_ges``'s job.
         """
         try:
             from unifideck.launcher.proton.infrastructure import ge_repair
@@ -86,7 +111,8 @@ class ProtonService:
             loop = asyncio.get_running_loop()
 
             def _announce(tag: str, _problem: str) -> None:
-                asyncio.run_coroutine_threadsafe(
+                # Wait for the toast so the "ready" toast can never overtake it.
+                sent = asyncio.run_coroutine_threadsafe(
                     self._emit_proton_toast(
                         "toasts.header.proton",
                         "toasts.launcher.attemptingInstall",
@@ -94,6 +120,8 @@ class ProtonService:
                     ),
                     loop,
                 )
+                with contextlib.suppress(Exception):
+                    sent.result(timeout=10)
 
             for tag in await asyncio.to_thread(ge_repair.ge_trees_in_use):
                 result = await asyncio.to_thread(ge_repair.audit_ge, tag, on_repair=_announce)
@@ -111,6 +139,19 @@ class ProtonService:
             await self._emit_proton_toast(
                 "toasts.header.proton",
                 "toasts.launcher.protonReadyBody",
+                result.tag,
+            )
+        elif result.status == "held":
+            # Already re-downloaded once in this plugin version and damaged
+            # again: say so instead of downloading on every start.
+            logger.error(
+                "[ProtonService] %s damaged again after its repair (%s); "
+                "not re-downloading, see ge_repairs.json",
+                result.tag, result.problem,
+            )
+            await self._emit_proton_toast(
+                "toasts.header.proton",
+                "toasts.launcher.protonRepairHeld",
                 result.tag,
             )
         elif result.status == "failed":

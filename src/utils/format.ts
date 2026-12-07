@@ -1,36 +1,41 @@
 /**
- * Pure formatting helpers used across the downloads UI.
+ * Pure formatting helpers shared by the whole frontend.
  *
- * Both functions are total: they return a non-empty string
- * for every numeric input including 0 and negatives, so
- * callers don't need defensive null/empty handling around
- * them.
+ * One copy of each: these used to be redefined per component (two
+ * `formatTs`, three `formatBytes`, three `formatSize`), with small
+ * disagreements about rounding and about what an empty value prints.
  */
 
-/** Format a byte count to a human-readable size with up to
- *  two fractional digits. `1024` → "1 KB", `1500` → "1.46 KB". */
-export function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+/** Binary byte count, e.g. `1536` → "1.5 KB", `250 * 1024**3` → "250 GB".
+ *  Missing or non-positive input prints "—". */
+export function formatBytes(bytes: number | undefined | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  let v = bytes;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-/** Format a duration in seconds to "M:SS" or "H:MM:SS".
- *  Non-positive inputs return "--:--" (used by the downloads
- *  list when an ETA hasn't been computed yet). */
-export function formatETA(seconds: number): string {
-  if (seconds <= 0) return "--:--";
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  if (hrs > 0) {
-    return `${hrs}:${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}`;
-  }
+/** Decimal size in GB/MB, matching what storage pickers report for free
+ *  space (disk vendors and Steam use decimal units there). */
+export function formatDecimalSize(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+  if (bytes <= 0) return "0 MB";
+  return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
 
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
+/** Unix seconds → short local date and time. Missing input prints "—". */
+export function formatTimestamp(ts: number | undefined | null): string {
+  if (!ts) return "—";
+  return new Date(ts * 1000).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }

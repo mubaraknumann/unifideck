@@ -95,18 +95,32 @@ def test_achievement_set_matches_the_stores_defining_the_method() -> None:
 
 
 def test_language_picker_set_matches_the_exposed_rpcs() -> None:
-    """One ``get_<store>_game_languages`` RPC per listed store."""
+    """Each listed store answers a language RPC: GOG its own, the others
+    ``get_install_languages`` through their store's ``get_install_language_options``."""
+    import importlib
+    import pkgutil
+
+    import unifideck.stores as stores_pkg
     from unifideck.rpc.mixins.download import DownloadRPCMixin
+    from unifideck.stores.shared.store_base import StoreBase
+
+    for module in pkgutil.walk_packages(stores_pkg.__path__, "unifideck.stores."):
+        if module.name.endswith(("store", "_store")) and ".shared." not in module.name:
+            importlib.import_module(module.name)
+    classes = {cls.store_info.name: cls for cls in StoreBase.__subclasses__()}
+    assert {"gog", "epic", "ea"} <= set(classes)
 
     exposed = {
         store
         for store in ALL_STORES
         if hasattr(DownloadRPCMixin, f"get_{store}_game_languages")
+        or hasattr(classes.get(store), "get_install_language_options")
     }
     assert exposed == set(LANGUAGE_PICKER_STORES), (
         f"LANGUAGE_PICKER_STORES={sorted(LANGUAGE_PICKER_STORES)} but the "
         f"exposed RPCs cover {sorted(exposed)}"
     )
+    assert hasattr(DownloadRPCMixin, "get_install_languages")
 
 
 def test_browser_and_wrapper_storefronts_do_not_overlap() -> None:
@@ -135,6 +149,7 @@ def test_capability_flags_covers_every_set() -> None:
         "supports_cloud_saves": True,
         "has_language_picker": True,
         "has_browser_storefront": True,
+        "supports_exe_override": True,
     }
 
 
@@ -142,6 +157,11 @@ def test_capability_flags_are_all_false_for_an_unknown_store() -> None:
     """A payload must render without buttons, not fail the request."""
     flags = capability_flags("not_a_store")
     assert flags and not any(flags.values())
+
+
+def test_ea_opens_its_shop_in_the_browser() -> None:
+    """EA signs in on accounts.ea.com in the shared profile, so its shop is web."""
+    assert capability_flags("ea")["has_browser_storefront"] is True
 
 
 def test_a_wrapper_store_gets_no_browser_storefront_flag() -> None:
@@ -180,3 +200,15 @@ def _store_class(store: str):
             ):
                 return attr
     return None
+
+
+def test_exe_override_has_one_list_shared_by_the_rpc_and_the_menu() -> None:
+    """The menu reads ``supports_exe_override``; the RPC routes by the same direct-launch set."""
+    from unifideck.core import store_capabilities as caps
+    from unifideck.rpc.mixins import executable
+
+    assert executable._DIRECT_LAUNCH_STORES is caps.EXE_OVERRIDE_DIRECT_STORES
+    assert "ea" in caps.EXE_OVERRIDE_DIRECT_STORES  # launches the games.map exe through umu
+    for store in ("gog", "amazon", "gamevault", "itch", "ea", "epic"):
+        assert caps.capability_flags(store)["supports_exe_override"]
+    assert not caps.capability_flags("ubisoft")["supports_exe_override"]

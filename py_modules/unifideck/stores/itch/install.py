@@ -30,6 +30,7 @@ from typing import Any
 from unifideck.core.manifest import write_manifest
 from unifideck.core.safe_delete import foreign_installs_under, safe_rmtree
 from unifideck.core.types import InstallResult, Result
+from unifideck.stores.shared.install_target import install_target
 
 from .butlerd import ButlerDaemon, ButlerdConnection, ButlerdError
 from .exe import resolve_launch_target, upload_platform
@@ -279,7 +280,8 @@ class ItchInstaller:
             await self._abandon(queued, folder, existed=True)
             return _fail(job.game_id, f"itch_folder_in_use: {folder} already holds "
                                       "a game from another store")
-        await tracker.phase("downloading")
+        # No size: butler reports only a fraction, never the bytes on disk.
+        await tracker.phase("downloading", install_target(folder))
         perform = conn.call("Install.Perform", {
             "id": queued["id"], "stagingFolder": queued["stagingFolder"],
         }, timeout=None)

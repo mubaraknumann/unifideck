@@ -30,6 +30,7 @@ vi.mock("../api/event-bus-client", () => ({
 }));
 
 import { call } from "@decky/api";
+import { showModal } from "@decky/ui";
 import { syncStore } from "./sync-store";
 
 const callMock = vi.mocked(call);
@@ -114,5 +115,90 @@ describe("sync-store final post-sync phase", () => {
     const snap = syncStore.getSnapshot();
     expect(snap.progress?.status).toBe("complete");
     expect(snap.isSyncing).toBe(false);
+  });
+});
+
+describe("sync-store progress events", () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    callMock.mockReset();
+    callMock.mockResolvedValue(status({ status: "idle", syncing: false }));
+    syncStore.start();
+    await flush();
+  });
+
+  afterEach(() => {
+    syncStore.stop();
+    handlers.clear();
+    vi.useRealTimers();
+  });
+
+  it("keeps the store rows and idle summary when a sync_progress event lands", async () => {
+    callMock.mockResolvedValue(
+      status({
+        status: "syncing",
+        syncing: true,
+        stores: { gog: { state: "active", phase: "games", done: 0, total: 0, error: null } },
+        store_summary: { epic: { count: 456, synced_at: null } },
+        queued: null,
+      }),
+    );
+    emit("sync_started", { registered_phases: [], run_id: 1 });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(syncStore.getSnapshot().progress?.store_summary?.epic?.count).toBe(456);
+
+    // The event's payload has no stores / store_summary / queued.
+    emit("sync_progress", { store: "gog", progress_percent: 10, status: "syncing" });
+
+    const progress = syncStore.getSnapshot().progress;
+    expect(progress?.progress_percent).toBe(10);
+    expect(progress?.store_summary?.epic?.count).toBe(456);
+    expect(progress?.stores?.gog?.state).toBe("active");
+  });
+});
+
+describe("sync-store restart prompt", () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    callMock.mockReset();
+    vi.mocked(showModal).mockClear();
+    callMock.mockResolvedValue(status({ status: "idle", syncing: false }));
+    syncStore.start();
+    await flush();
+    emit("sync_started", { registered_phases: ["proton_meta"], run_id: 3 });
+    // The reconcile wrote shortcuts, so Steam needs a restart.
+    emit("shortcut_reconcile_complete", { added: 2, removed: 0, run_id: 3 });
+  });
+
+  afterEach(() => {
+    syncStore.stop();
+    handlers.clear();
+    vi.useRealTimers();
+  });
+
+  it("asks for the restart when the run is cancelled after writing shortcuts", async () => {
+    emit("sync_cancelled");
+    await flush();
+    expect(showModal).toHaveBeenCalledTimes(1);
+
+    // A phase that still reports after the cancel must not ask again.
+    emit("post_sync_phase_changed", { phase: "proton_meta", active: false, run_id: 3 });
+    await flush();
+    expect(showModal).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a carried restart once a queued run turns out never to start", async () => {
+    callMock.mockResolvedValue(
+      status({ status: "proton_meta", syncing: true, queued: { kind: "force", stores: ["gog"] } }),
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    emit("post_sync_phase_changed", { phase: "proton_meta", active: false, run_id: 3 });
+    await flush();
+    expect(showModal).not.toHaveBeenCalled(); // held for the queued run
+
+    // The queued store was unavailable: nothing started, nothing is queued.
+    callMock.mockResolvedValue(status({ status: "complete", syncing: false, queued: null }));
+    await syncStore.refresh();
+    expect(showModal).toHaveBeenCalledTimes(1);
   });
 });

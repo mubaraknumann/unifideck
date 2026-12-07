@@ -7,6 +7,7 @@
  * Steam build has moved one of the parts or the game is in no collection.
  */
 import { FC, useId } from "react";
+import { useTranslation } from "react-i18next";
 import { Focusable } from "@decky/ui";
 import {
   getCollectionsParts,
@@ -22,6 +23,7 @@ const Collections: FC<{ appId: number; parts: CollectionsParts }> = ({
   appId,
   parts,
 }) => {
+  const { t } = useTranslation();
   const headerId = useId();
   const scroll = parts.useScrollContainer();
   const list = parts.listFor(appId);
@@ -44,7 +46,7 @@ const Collections: FC<{ appId: number; parts: CollectionsParts }> = ({
         <div id={headerId} className={c.CollectionsHeader}>
           {steamText(
             "#AppDetails_GameInfo_CollectionsHeader",
-            "Found in these collections",
+            t("gameInfoPanel.collectionsHeader"),
           )}
         </div>
         <div className={c.CollectionsHeaderHR} />

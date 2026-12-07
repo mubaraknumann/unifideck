@@ -26,6 +26,7 @@
 import { FC, useSyncExternalStore } from "react";
 import { FaGamepad } from "react-icons/fa";
 import { getUpdatePending, subscribeUpdatePending } from "../lib/plugin-update";
+import { UI } from "../lib/ui-colors";
 
 /** Subscribe to the pending-update store in `lib/plugin-update.ts`.
  *  The hook lives here, not there, so that module stays free of any
@@ -50,7 +51,7 @@ const UpdateDot: FC = () => (
       width: 8,
       height: 8,
       borderRadius: "50%",
-      background: "#58be5b",
+      background: UI.green,
       boxShadow: "0 0 0 2px rgba(0, 0, 0, 0.55)",
       pointerEvents: "none",
     }}

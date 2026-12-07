@@ -171,16 +171,27 @@ def test_saved_shadow_used_when_steam_side_cleared(tmp_path, monkeypatch):
     assert tool == "GE-Proton11-3"
 
 
-def test_unresolvable_live_pick_falls_through_to_shadow(tmp_path, monkeypatch):
-    """A live entry naming an uninstalled tool must not dead-end the launch."""
+def test_unresolvable_live_pick_stops_the_launch(tmp_path, monkeypatch):
+    """A live entry naming an uninstalled tool stops the launch with an error
+    naming it. It never falls through to another Proton: the user's choice
+    is the only Proton the game may run on."""
+    from unifideck.launcher.types.errors import ProtonUnavailableError
+
+    toasts = []
+    monkeypatch.setattr(
+        "unifideck.launcher.frontend_bridge.launcher_toast",
+        lambda key, **kw: toasts.append((key, kw["i18n_params"]["version"])),
+    )
     _stub_tiers(
         monkeypatch, tmp_path, live="GE-Proton-Deleted", shadow="GE-Proton11-3",
         installed=("GE-Proton11-3",),
     )
-    _, tool = S.select_proton_version(
-        steam_app_id="2675664683", store_game_id="epic:Hazelnut",
-    )
-    assert tool == "GE-Proton11-3"
+    with pytest.raises(ProtonUnavailableError) as err:
+        S.select_proton_version(steam_app_id="2675664683", store_game_id="epic:Hazelnut")
+
+    assert err.value.context["tool"] == "GE-Proton-Deleted"
+    assert err.value.context["toasted"] is True
+    assert toasts == [("toasts.launcher.chosenProtonMissing", "GE-Proton-Deleted")]
 
 
 def test_proton_found_in_secondary_library(tmp_path, monkeypatch):

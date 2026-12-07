@@ -13,8 +13,8 @@ import {
   playSectionClasses,
   appDetailsHeaderClasses,
   basicAppDetailsSectionStylerClasses,
-  findClassModule,
-} from "@decky/ui";
+} from "./steam-modules/named-classes";
+import { findClassMap } from "./steam-modules";
 
 /**
  * Set of class names found inside Steam's app-details
@@ -52,11 +52,11 @@ export function getAppDetailsClasses(): AppDetailsClassNames {
   if (cached) return cached;
 
   cached = {
-    details: pickFirstClass(appDetailsClasses),
-    actionButton: pickFirstClass(appActionButtonClasses),
-    playSection: pickFirstClass(playSectionClasses),
-    header: pickFirstClass(appDetailsHeaderClasses),
-    sectionStyler: pickFirstClass(basicAppDetailsSectionStylerClasses),
+    details: pickFirstClass(appDetailsClasses()),
+    actionButton: pickFirstClass(appActionButtonClasses()),
+    playSection: pickFirstClass(playSectionClasses()),
+    header: pickFirstClass(appDetailsHeaderClasses()),
+    sectionStyler: pickFirstClass(basicAppDetailsSectionStylerClasses()),
   };
 
   return cached;
@@ -122,22 +122,18 @@ let themeable: ThemeableClassNames | null = null;
 export function getThemeableClasses(): ThemeableClassNames {
   if (themeable) return themeable;
 
-  let play = asClassMap(playSectionClasses);
-  let styler = asClassMap(basicAppDetailsSectionStylerClasses);
-  let action = asClassMap(appActionButtonClasses);
+  let play = asClassMap(playSectionClasses());
+  let styler = asClassMap(basicAppDetailsSectionStylerClasses());
+  let action = asClassMap(appActionButtonClasses());
 
   if (!play.MenuButton) {
-    play = asClassMap(
-      findClassModule((m) => !!m.MenuButton && !!m.ControllerConfigButton),
-    );
+    play = asClassMap(findClassMap(["MenuButton", "ControllerConfigButton"]));
   }
   if (!styler.AppButtons) {
-    styler = asClassMap(
-      findClassModule((m) => !!m.AppButtons && !!m.AppActionButton),
-    );
+    styler = asClassMap(findClassMap(["AppButtons", "AppActionButton"]));
   }
   if (!action.PlayButtonContainer) {
-    action = asClassMap(findClassModule((m) => !!m.PlayButtonContainer));
+    action = asClassMap(findClassMap(["PlayButtonContainer"]));
   }
 
   themeable = {
@@ -151,7 +147,7 @@ export function getThemeableClasses(): ThemeableClassNames {
   return themeable;
 }
 
-/** Narrow an unknown `@decky/ui` class export to a lookup map. */
+/** Narrow an unknown class map to a lookup map. */
 function asClassMap(obj: unknown): Record<string, string | undefined> {
   return (obj ?? {}) as Record<string, string | undefined>;
 }

@@ -23,12 +23,8 @@
  * the backend cache, so the hint is current for free.
  */
 import { FC, useMemo } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useRPCQuery } from "../../api/useRPC";
 import { rpcRoutes } from "../../api/rpc-routes";
@@ -43,20 +39,20 @@ export const PluginUpdater: FC = () => {
     UpdateCheckResult
   >(rpcRoutes.checkPluginUpdate, []);
 
-  const currentVersion = updateData?.current ?? "0.0.0";
+  const currentVersion = updateData?.current ?? null;
   const currentBuildId = updateData?.current_build_id ?? null;
 
-  // Render header title
+  // One string per state, word order left to each language. A failed
+  // check says "version unknown" instead of inventing "v0.0.0".
   const sectionTitle = useMemo(() => {
-    if (isLoading) {
-      return `${t("updater.titleLoading", {
-        defaultValue: "Checking version",
-      })}...`;
-    }
-    const buildSuffix = currentBuildId ? ` (${currentBuildId})` : "";
-    return `${t("updater.currentTitle", {
-      defaultValue: "Current",
-    })} - v${currentVersion}${buildSuffix}`;
+    if (isLoading) return t("updater.titleLoading");
+    if (!currentVersion) return t("updater.versionUnknown");
+    return currentBuildId
+      ? t("updater.currentTitleBuild", {
+          version: currentVersion,
+          build: currentBuildId,
+        })
+      : t("updater.currentTitleVersion", { version: currentVersion });
   }, [currentVersion, currentBuildId, isLoading, t]);
 
   // `available && !latest` shouldn't happen, but falling through to the

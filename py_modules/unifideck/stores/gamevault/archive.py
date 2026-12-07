@@ -180,6 +180,23 @@ async def extract_archive(archive: Path, dest: Path) -> None:
     await _extract_with_tool(archive, dest, fmt)
 
 
+def zip_install_size(archive: Path) -> int | None:
+    """Bytes a zip unpacks to, from its central directory. None for other formats.
+
+    Reads only the central directory, like :func:`_zip_needs_tool`. Other
+    formats have no cheap index, so they get no size.
+    """
+    if detect_format(archive) != _ARCH_ZIP:
+        return None
+    try:
+        with zipfile.ZipFile(archive, "r") as zf:
+            total = sum(info.file_size for info in zf.infolist())
+    except (OSError, zipfile.BadZipFile) as exc:
+        logger.info("%s no unpacked size for %s: %s", _LOG_PREFIX, archive.name, exc)
+        return None
+    return total or None
+
+
 def _zip_needs_tool(archive: Path) -> frozenset[int]:
     """The compression methods in *archive* the stdlib cannot decode.
 

@@ -1,6 +1,10 @@
 {
   "name": "unifideck-decky",
-  "version": "0.8.0",
+  "version": "0.8.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mubaraknumann/unifideck.git"
+  },
   "description": "Unified game library for Steam Deck and Steam Machine — browse, install and launch games from Epic Games, GOG, Amazon, Ubisoft, Battle.net, GameVault and Microsoft xCloud directly inside Steam's interface. Built on a 5-layer architecture with EventBus, service DI, and 90%+ test coverage.",
   "type": "module",
   "scripts": {

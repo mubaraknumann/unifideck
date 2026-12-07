@@ -61,11 +61,11 @@ class ProgressTracker:
         elif method in ("TaskStarted", "TaskSucceeded"):
             logger.info("[itch] butler %s (%s)", method, params.get("type"))
 
-    async def phase(self, name: str) -> None:
-        """Enter a new phase and tell the queue at once."""
+    async def phase(self, name: str, extra: dict[str, Any] | None = None) -> None:
+        """Enter a new phase and tell the queue at once, with any ``extra`` keys."""
         self._phase = name
         self._last_activity = time.monotonic()
-        await self._emit({"phase": name})
+        await self._emit({"phase": name, **(extra or {})})
 
     async def watch(self, call: Awaitable[dict[str, Any]]) -> dict[str, Any] | str:
         """Await *call*; its result, or an error message when it failed or stalled.

@@ -261,6 +261,16 @@ WINETRICKS_URL="https://raw.githubusercontent.com/Winetricks/winetricks/20260125
 BUTLER_URL="https://broth.itch.zone/butler/linux-amd64/15.31.0/archive/default"
 BUTLER_SHA256="4f2a3f22b12f870923504d4b6935535cad377b45859f5fe9419e3adc0611a48c"
 
+# cabextract: winetricks needs it to unpack Microsoft's cab files (vcrun2022,
+# mfc140 and d3dcompiler_43 in the default set) and aborts the whole run
+# without it. SteamOS does not ship it. Upstream publishes source only, so this
+# pins Arch Linux's build in its permanent package archive: a .pkg.tar.zst,
+# hence an archive like butler, unpacked to bin/cabextract/cabextract. It links
+# only libc (needs glibc >= 2.34). CABEXTRACT_SHA256 pins the package; the
+# extracted executable is pinned in core/binaries/binary_signatures.py.
+CABEXTRACT_URL="https://archive.archlinux.org/packages/c/cabextract/cabextract-1.11-3-x86_64.pkg.tar.zst"
+CABEXTRACT_SHA256="89f90aa1aefd7215d4d78e656454dde49b29ca5d4526cdc4a8f1be1e07ac9a65"
+
 # ── Pre-build: download/verify bundled binaries ───────────────
 # Decky Loader expects all dependencies to be included in the zip file.
 # This function pulls down the large third-party store clients.
@@ -348,8 +358,40 @@ prebuild_binaries() {
     fi
 
     _prebuild_butler
+    _prebuild_cabextract
+    _prebuild_maxima
 
     echo ""
+}
+
+# maxima-cli (EA): our own build, made in the unifideck-maxima repo, not a
+# download. Copy it from that repo's out/backend/ (or MAXIMA_BUILD_DIR) and
+# check its sha256 against the manifest.json the build wrote next to it.
+# Never run it here: Maxima's cloud sync can read files from its working dir.
+MAXIMA_BUILD_DIR="${MAXIMA_BUILD_DIR:-$SCRIPT_DIR/../../unifideck-maxima/out/backend}"
+_prebuild_maxima() {
+    local src="$MAXIMA_BUILD_DIR" dest="$SCRIPT_DIR/bin/maxima-cli"
+    log_info "Checking maxima-cli..."
+    if [ ! -f "$src/maxima-cli" ] || [ ! -f "$src/manifest.json" ]; then
+        log_warn "maxima-cli: no build at $src; this build has NO EA support"
+        log_warn "  (build it in unifideck-maxima, or set MAXIMA_BUILD_DIR)"
+        return 0
+    fi
+    local want have
+    want=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["files"]["maxima-cli"])' \
+        "$src/manifest.json" 2>/dev/null)
+    have=$(sha256sum "$src/maxima-cli" | cut -d' ' -f1)
+    if [ -z "$want" ] || [ "$want" != "$have" ]; then
+        log_warn "maxima-cli: $src/maxima-cli does not match its manifest.json; this build has NO EA support"
+        return 0
+    fi
+    if [ -x "$dest" ] && [ "$(sha256sum "$dest" | cut -d' ' -f1)" = "$have" ]; then
+        log_success "maxima-cli up to date (sha256 ${have:0:12})"
+        return 0
+    fi
+    cp -f "$src/maxima-cli" "$dest.new" && chmod +x "$dest.new" && mv -f "$dest.new" "$dest"
+    [ -f "$src/LICENSE" ] && cp -f "$src/LICENSE" "$SCRIPT_DIR/bin/maxima-cli.LICENSE"
+    log_success "maxima-cli copied from $src (sha256 ${have:0:12})"
 }
 
 # butler: download the pinned zip, check its sha256, unpack into bin/butler/.
@@ -388,6 +430,44 @@ _prebuild_butler() {
     printf '%s\n' "$BUTLER_URL" > "$stamp"
     rm -rf "$tmp"
     log_success "butler downloaded/verified"
+}
+
+# cabextract: download the pinned Arch package, check its sha256, unpack the
+# one executable into bin/cabextract/ (its own dir, so winetricks gets it on
+# PATH without every other tool in bin/). Stamp at bin/cabextract.url, stripped
+# from the shipped plugin like the others.
+_prebuild_cabextract() {
+    local dest="$SCRIPT_DIR/bin/cabextract" stamp="$SCRIPT_DIR/bin/cabextract.url"
+    log_info "Checking cabextract..."
+    if [ -x "$dest/cabextract" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$CABEXTRACT_URL" ]; then
+        log_success "cabextract up to date (cached)"
+        return 0
+    fi
+    local tmp; tmp=$(mktemp -d)
+    if ! curl -fsSL "$CABEXTRACT_URL" -o "$tmp/pkg.tar.zst"; then
+        log_warn "cabextract: download failed, keeping existing"
+        rm -rf "$tmp"; return 0
+    fi
+    if [ "$(sha256sum "$tmp/pkg.tar.zst" | cut -d' ' -f1)" != "$CABEXTRACT_SHA256" ]; then
+        log_warn "cabextract: package checksum mismatch, keeping existing"
+        rm -rf "$tmp"; return 0
+    fi
+    mkdir -p "$tmp/out"
+    if ! tar --zstd -xf "$tmp/pkg.tar.zst" -C "$tmp/out" usr/bin/cabextract; then
+        log_warn "cabextract: unpack failed, keeping existing"
+        rm -rf "$tmp"; return 0
+    fi
+    chmod +x "$tmp/out/usr/bin/cabextract"
+    if ! "$tmp/out/usr/bin/cabextract" --version > /dev/null 2>&1; then
+        log_warn "cabextract: extracted binary failed validation, keeping existing"
+        rm -rf "$tmp"; return 0
+    fi
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    mv "$tmp/out/usr/bin/cabextract" "$dest/cabextract"
+    printf '%s\n' "$CABEXTRACT_URL" > "$stamp"
+    rm -rf "$tmp"
+    log_success "cabextract downloaded/verified"
 }
 
 # ── Pre-build: requirements check ────────────────────────────
@@ -431,6 +511,11 @@ check_requirements() {
 # alone (--upgrade-strategy only-if-needed). Disk-cheap and fast
 # (~2s when fully cached, ~10s on first run).
 DECK_PYTHON_VERSION="3.11"
+# Decky Loader bundles its own Python and changed it: up to v3.2 it is 3.11,
+# from v3.3 it is 3.14. vendor_deps installs for DECK_PYTHON_VERSION; these
+# get the same packages' native modules too (vendor_backend_abis). Retire
+# 3.11 by making 3.14 the primary once no supported Decky ships 3.11.
+DECKY_EXTRA_PYTHON_VERSIONS=(3.14)
 # The launcher runs under the HOST system Python, whose minor version differs
 # across distros (SteamOS/Bazzite/CachyOS are 3.13 today, but CachyOS is rolling
 # and Arch will bump to 3.14; an older Fedora rebase could still be on 3.12).
@@ -439,8 +524,22 @@ DECK_PYTHON_VERSION="3.11"
 # published cffi wheel are skipped gracefully. See vendor_launcher_cffi().
 # Keep this range in sync with ACCEPTED_VERSIONS in
 # py_modules/unifideck/launcher/proton/infrastructure/selector.py.
-LAUNCHER_PYTHON_VERSIONS=(3.10 3.11 3.12 3.13 3.14)
+LAUNCHER_PYTHON_VERSIONS=(3.10 3.11 3.12 3.13 3.14 3.15)
 DECK_PLATFORM_TAG="manylinux2014_x86_64"
+
+# A Python that has pip, for the vendoring steps. pip only downloads wheels
+# for other Pythons here (--python-version), so any 3.x with pip will do.
+# SteamOS's /usr/bin/python3 ships without pip; fall back to the repo venv.
+pip_python() {
+    local py
+    for py in python3 "$SCRIPT_DIR/.venv/bin/python"; do
+        if "$py" -m pip --version >/dev/null 2>&1; then
+            echo "$py"
+            return 0
+        fi
+    done
+    return 1
+}
 
 vendor_deps() {
     [ -f "$SCRIPT_DIR/requirements.txt" ] || {
@@ -457,16 +556,25 @@ vendor_deps() {
     # --platform + --python-version + --only-binary force the
     # SteamOS-compatible wheel set regardless of host interpreter.
     # --upgrade-strategy only-if-needed avoids churning unchanged deps.
-    if python3 -m pip install \
-            --quiet \
-            --target "$SCRIPT_DIR/py_modules" \
-            --platform "$DECK_PLATFORM_TAG" \
-            --python-version "$DECK_PYTHON_VERSION" \
-            --only-binary ":all:" \
-            --upgrade \
-            --upgrade-strategy only-if-needed \
-            --cache-dir "$cache_dir" \
-            -r "$SCRIPT_DIR/requirements.txt" 2>&1 | tail -20; then
+    # pip's own exit code decides success: piping straight into ``tail`` used
+    # to report tail's, so a host without pip printed "Python deps vendored".
+    local pip_py pip_out pip_rc=1
+    if pip_py=$(pip_python); then
+        pip_out=$("$pip_py" -m pip install \
+                --quiet \
+                --target "$SCRIPT_DIR/py_modules" \
+                --platform "$DECK_PLATFORM_TAG" \
+                --python-version "$DECK_PYTHON_VERSION" \
+                --only-binary ":all:" \
+                --upgrade \
+                --upgrade-strategy only-if-needed \
+                --cache-dir "$cache_dir" \
+                -r "$SCRIPT_DIR/requirements.txt" 2>&1) && pip_rc=0
+        [ -n "$pip_out" ] && echo "$pip_out" | tail -20
+    else
+        log_warn "no Python with pip found (tried python3 and .venv/bin/python)"
+    fi
+    if [ "$pip_rc" -eq 0 ]; then
         log_success "Python deps vendored"
     else
         log_warn "vendor_deps failed - the zip may be missing required Python deps"
@@ -533,6 +641,29 @@ prune_stale_dist_info() {
     fi
 }
 
+# Native backend modules for every Decky Python (DECKY_EXTRA_PYTHON_VERSIONS).
+#
+# vendor_deps installs cp311 wheels only, and Decky v3.3 runs the backend on
+# 3.14: every compiled module failed to import there, rpds hardest (it took
+# jsonschema and config validation down on every boot). The script installs
+# the SAME package versions for each extra Python and copies just their .so
+# files beside the cp311 ones, then fails the build if any is missing.
+vendor_backend_abis() {
+    local extras=()
+    local ver
+    for ver in "${DECKY_EXTRA_PYTHON_VERSIONS[@]}"; do
+        extras+=(--extra "$ver")
+    done
+    # The script itself is stdlib-only; pip runs under a Python that has it.
+    local pip_py
+    pip_py=$(pip_python) || pip_py=""
+    python3 -I "$SCRIPT_DIR/scripts/vendor_backend_abis.py" "$SCRIPT_DIR/py_modules" \
+        --primary "$DECK_PYTHON_VERSION" "${extras[@]}" \
+        --platform "$DECK_PLATFORM_TAG" \
+        --cache-dir "$SCRIPT_DIR/.cache/pip-vendor" \
+        ${pip_py:+--pip-python "$pip_py"}
+}
+
 # Vendor cffi's ABI-specific _cffi_backend for the LAUNCHER's Python too.
 #
 # vendor_deps() above targets Decky's Python ($DECK_PYTHON_VERSION) and so
@@ -583,7 +714,8 @@ vendor_launcher_cffi() {
     fi
 
     local vendored=() skipped=()
-    local ver abitag tmp
+    local ver abitag tmp pip_py
+    pip_py=$(pip_python) || pip_py=python3
     for ver in "${LAUNCHER_PYTHON_VERSIONS[@]}"; do
         abitag="cpython-3${ver#3.}"
         # Already present AND known to match cffi_ver (stamp verified above).
@@ -593,7 +725,7 @@ vendor_launcher_cffi() {
             continue
         fi
         tmp=$(mktemp -d)
-        if python3 -m pip install \
+        if "$pip_py" -m pip install \
                 --quiet \
                 --target "$tmp" \
                 --platform "$DECK_PLATFORM_TAG" \
@@ -767,8 +899,11 @@ _stage_plugin_files() {
     done
     cp -r "$SCRIPT_DIR/assets" "$dest/" 2>/dev/null || true
 
-    for f in main.py plugin.json package.json pnpm-lock.yaml tsconfig.json \
-              rollup.config.mjs requirements.txt LICENSE README.md; do
+    # pnpm-workspace.yaml carries the builder's build-script approvals
+    # (allowBuilds: esbuild); without it the CLI's pnpm 12 install aborts with
+    # ERR_PNPM_IGNORED_BUILDS.
+    for f in main.py plugin.json package.json pnpm-lock.yaml pnpm-workspace.yaml \
+              tsconfig.json rollup.config.mjs requirements.txt LICENSE README.md; do
         [ -f "$SCRIPT_DIR/$f" ] && cp "$SCRIPT_DIR/$f" "$dest/"
     done
 
@@ -1107,6 +1242,7 @@ build_local() {
         "bin/butler/butler"
         "bin/butler/7z.so"
         "bin/butler/libc7zip.so"
+        "bin/cabextract/cabextract"
 
         # Defaults
         "defaults/config.json"
@@ -1503,6 +1639,48 @@ _dev_release_delete() {
         "$api/git/refs/tags/$tag" >/dev/null 2>&1 || true
 }
 
+# Echo the newest real release tag (never a Dev-* prerelease), or nothing.
+# GitHub's /releases/latest is authoritative and skips prereleases; the local
+# Release-* tags are the fallback when the API is unreachable.
+_last_release_tag() {
+    local api="$1" token="$2" tag=""
+    tag=$(curl -sf -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.github+json" \
+            "$api/releases/latest" 2>/dev/null \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name", ""))' \
+            2>/dev/null) || tag=""
+    if [ -z "$tag" ]; then
+        tag=$(git -C "$SCRIPT_DIR" tag --list 'Release-*' --sort=-v:refname \
+            2>/dev/null | head -1)
+    fi
+    printf '%s' "$tag"
+}
+
+# Echo a markdown list of the commits on HEAD since release tag $1, one
+# "- subject (sha)" line each, merges left out. A release is tagged on main
+# after its merge, so it is usually NOT an ancestor of the WIP branch: the
+# "tag..HEAD" range (commits HEAD has and the tag lacks) is what we want, not
+# git describe. Echoes nothing when the tag cannot be resolved.
+DEV_CHANGELOG_MAX=200
+_dev_release_changelog() {
+    local tag="$1"
+    [ -n "$tag" ] || return 0
+    if ! git -C "$SCRIPT_DIR" rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+        git -C "$SCRIPT_DIR" fetch --quiet origin \
+            "refs/tags/$tag:refs/tags/$tag" >/dev/null 2>&1 || return 0
+    fi
+    local lines total
+    # Oldest first. Past the cap, the newest commits are the ones kept.
+    lines=$(git -C "$SCRIPT_DIR" log --reverse --no-merges \
+        --format='- %s (%h)' "$tag..HEAD" 2>/dev/null) || return 0
+    [ -n "$lines" ] || return 0
+    total=$(printf '%s\n' "$lines" | wc -l)
+    if [ "$total" -gt "$DEV_CHANGELOG_MAX" ]; then
+        printf -- '- ...and %d earlier\n' "$((total - DEV_CHANGELOG_MAX))"
+    fi
+    printf '%s\n' "$lines" | tail -n "$DEV_CHANGELOG_MAX"
+}
+
 publish_dev_release() {
     if [[ "$ENV_MODE" == "prod" ]]; then
         return 0
@@ -1586,10 +1764,21 @@ print(resolved)
         log_warn "  Push the branch first if you want an exact tag."
     fi
 
+    # What changed since the last real release, for testers. Optional: a
+    # missing tag or git failure just leaves the section out of the body.
+    local since_tag commits=""
+    since_tag=$(_last_release_tag "$api" "$token")
+    commits=$(_dev_release_changelog "$since_tag")
+    if [ -z "$commits" ]; then
+        log_warn "No commit list in the release body (last release not found)."
+    fi
+
     # Create the release up front, carrying the same body the rolling release
     # used to get via a separate PATCH after upload.
     local release_id
     release_id=$(GH_API="$api" GH_TOK="$token" GH_TAG="$tag" \
+            GH_SINCE_TAG="$since_tag" GH_COMMITS="$commits" \
+            GH_REPO="$GH_REPO_SLUG" \
             GH_TARGET="$target" GH_BUILD="$DEV_BUILD_ID" \
             GH_SHA="${GIT_SHA:-unknown}" GH_BR="${GIT_BRANCH:-unknown}" \
             GH_WHEN="$(date -u '+%Y-%m-%d %H:%M UTC')" python3 -c '
@@ -1601,6 +1790,16 @@ body = (
     "- Commit: `" + os.environ["GH_SHA"] + "` on branch `"
     + os.environ["GH_BR"] + "`\n"
     "- Built: " + os.environ["GH_WHEN"] + "\n\n"
+)
+commits = os.environ.get("GH_COMMITS", "").strip()
+if commits:
+    since = os.environ["GH_SINCE_TAG"]
+    body += (
+        "### Changes since " + since + "\n\n" + commits + "\n\n"
+        "[Full diff](https://github.com/" + os.environ["GH_REPO"]
+        + "/compare/" + since + "..." + os.environ["GH_TARGET"] + ")\n\n"
+    )
+body += (
     "Install from Unifideck settings → Check for Updates → pick this version."
 )
 payload = {
@@ -1748,6 +1947,7 @@ main() {
     _phase "binaries" prebuild_binaries
     check_requirements
     _phase "vendor python deps" vendor_deps
+    _phase "vendor backend ABIs" vendor_backend_abis
     _phase "vendor launcher cffi" vendor_launcher_cffi
     _phase "locales" gen_locales
     sync_version

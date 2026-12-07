@@ -31,10 +31,12 @@ import { actionSpecFor, isOverviewLive, streamMenuFor } from "./overview-proxy";
 import { patchGetter, patchSlot } from "./slot-patch";
 import {
   findExportInModule,
+  getBackend,
   isClassComponent,
   isForwardRef,
+  viteModules,
   type ForwardRefObject,
-} from "./webpack";
+} from "../steam-modules";
 
 export type ActionHostRenderer = (
   nativeElement: ReactElement,
@@ -47,8 +49,26 @@ const ACTION_BUTTON_NEEDLES = [
   "strGameActionDetailsOverride",
 ] as const;
 
+/**
+ * The button's `React.forwardRef`.
+ *
+ * Webpack: the forwardRef exported by the module holding the needles.
+ * Vite: the needles are in the inner class's own source; the forwardRef is
+ * the one in the same chunk whose `render` renders that class (verified
+ * live 2026-12-02: one class, one forwardRef).
+ */
 export function findActionButton(): ForwardRefObject | null {
-  return findExportInModule(ACTION_BUTTON_NEEDLES, isForwardRef);
+  if (getBackend() !== "vite") {
+    return findExportInModule(ACTION_BUTTON_NEEDLES, isForwardRef);
+  }
+  const cls = viteModules.only(
+    viteModules.findBySource(ACTION_BUTTON_NEEDLES, isClassComponent),
+  );
+  if (!cls) return null;
+  const ref = viteModules.only(
+    viteModules.referencing(cls.unit, cls.name, isForwardRef),
+  );
+  return ref && isForwardRef(ref.value) ? ref.value : null;
 }
 
 interface ButtonInstance {

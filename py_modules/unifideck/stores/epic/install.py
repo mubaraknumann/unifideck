@@ -54,6 +54,7 @@ from unifideck.stores.shared.cli_install_helpers import (
 
 from . import sdl, uninstall
 from .exe_resolver import EpicExeResolver
+from .install_info import LegendaryInstallInfo
 from .legendary import write_app_language
 from .library import EpicLibraryReader
 
@@ -366,12 +367,18 @@ class EpicInstaller:
         self, proc: Any, game_id: str,
         progress_cb: ProgressCallback | None, tail_buf: TailRingBuffer,
     ) -> None:
-        """Drain install output, feeding non-progress lines to ``tail_buf``."""
+        """Drain install output, feeding non-progress lines to ``tail_buf``.
+
+        One :class:`LegendaryInstallInfo` per run, so a retry reads its own lines.
+        """
         await drain_install_output(
             proc,
             game_id,
             progress_cb,
-            functools.partial(self._handle_install_line, tail_buf=tail_buf),
+            functools.partial(
+                self._handle_install_line, tail_buf=tail_buf,
+                info=LegendaryInstallInfo(),
+            ),
             stall_s=DEFAULT_STALL_TIMEOUT_S,
         )
 
@@ -385,7 +392,7 @@ class EpicInstaller:
 
     async def _handle_install_line(
         self, line: str, game_id: str, progress_cb: ProgressCallback | None,
-        *, tail_buf: TailRingBuffer,
+        *, tail_buf: TailRingBuffer, info: LegendaryInstallInfo | None = None,
     ) -> None:
         """Parse one line of legendary's install output.
 
@@ -405,7 +412,13 @@ class EpicInstaller:
         Non-progress lines (where legendary prints its ``[cli] ERROR: …``)
         are also fed to ``tail_buf`` so a failing install can surface the
         real reason instead of a bare exit code.
+
+        The game folder and the finished size are read by ``info``
+        (see :mod:`.install_info`) and sent as soon as legendary logs them.
         """
+        target = info.feed(line) if info is not None else None
+        if target:
+            await self._safe_progress(progress_cb, target)
         # Transfer-rate line — forward speed only.
         speed_bps = parse_speed_bps(line)
         if speed_bps is not None:

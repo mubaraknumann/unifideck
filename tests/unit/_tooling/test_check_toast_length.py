@@ -1,7 +1,7 @@
 """Guard test — the toast length gate measures what the toast can show.
 
 ``scripts/check_toast_length.py`` holds every ``toasts.*`` string to the
-toast budget (16 characters a field; 22 width units in CJK locales). These
+toast budget (22 characters a field; 22 width units in CJK locales). These
 tests pin the rules, so a change to the width model or the placeholder rules
 is a deliberate one. The frontend clamp (``src/services/toast-text.ts``)
 implements the same model.
@@ -29,9 +29,11 @@ def gate() -> ModuleType:
     return module
 
 
-def test_sixteen_characters_fit_and_seventeen_do_not(gate: ModuleType) -> None:
-    assert gate.check_value("toasts.a", "Download started", "en-US") == []
-    assert gate.check_value("toasts.a", "Download started!", "en-US") != []
+def test_twenty_two_characters_fit_and_twenty_three_do_not(gate: ModuleType) -> None:
+    # 22 is the widest-glyph count that fits the 276 px body line, measured on
+    # a live toast (Motiva Sans 12px, 2026-12-06).
+    assert gate.check_value("toasts.a", "Download started today", "en-US") == []
+    assert gate.check_value("toasts.a", "Download started today!", "en-US") != []
 
 
 def test_a_cluster_with_a_combining_mark_is_one_character(gate: ModuleType) -> None:
@@ -51,8 +53,8 @@ def test_an_unbounded_placeholder_must_be_last(gate: ModuleType) -> None:
 
 
 def test_text_before_an_unbounded_placeholder_leaves_room(gate: ModuleType) -> None:
-    assert gate.check_value("toasts.a", "0123456789{{gameTitle}}", "en-US") == []
-    assert gate.check_value("toasts.a", "01234567890{{gameTitle}}", "en-US") != []
+    assert gate.check_value("toasts.a", "0123456789012345{{gameTitle}}", "en-US") == []
+    assert gate.check_value("toasts.a", "01234567890123456{{gameTitle}}", "en-US") != []
 
 
 def test_two_unbounded_placeholders_are_refused(gate: ModuleType) -> None:
@@ -60,9 +62,10 @@ def test_two_unbounded_placeholders_are_refused(gate: ModuleType) -> None:
 
 
 def test_a_bounded_placeholder_counts_at_its_maximum(gate: ModuleType) -> None:
-    # "Saved (" and ")" are 8 and a size is at most 8.
+    # A size is at most 8: "Saved just now (" + ")" is 17, so 25 in all;
+    # "Saved (" + ")" is 8, so 16.
     assert gate.check_value("toasts.a", "Saved ({{size}})", "en-US") == []
-    assert gate.check_value("toasts.a", "Saved now ({{size}})", "en-US") != []
+    assert gate.check_value("toasts.a", "Saved just now ({{size}})", "en-US") != []
 
 
 def test_raw_text_placeholders_are_refused(gate: ModuleType) -> None:

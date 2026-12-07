@@ -2,8 +2,9 @@
 
 Extracted from ``core/sync_run_mixin.py`` (2026-07-12, UD-006) to keep
 that file under the 550-LOC volumetry cap. Owns the tail of a sync run:
-persisting state, arming the post-sync phase set + watchdog, and emitting
-SYNC_COMPLETE / LIBRARY_SYNC_COMPLETED.
+persisting state, handing the run to the run tracker
+(``core/sync_run_tracker.py``), and emitting SYNC_COMPLETE /
+LIBRARY_SYNC_COMPLETED.
 
 The per-run fetch loop, setup, and cancellation handling stay in
 ``_SyncRunMixin``; construction and bus handlers stay in ``SyncService``.
@@ -12,25 +13,30 @@ All consumed state + sibling-mixin methods are declared as
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from typing import TYPE_CHECKING, Any
 
+from .sync_queue import ResolvedRun
+from .sync_scope import scoped_games
 from .types import Events, Game, SyncResult
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from unifideck.core.sync_generation import SyncGeneration
     from unifideck.core.sync_progress import SyncProgress
+    from unifideck.core.sync_run_tracker import RunEnd, RunTracker
     from unifideck.event_bus import EventBus
     from unifideck.stores import StoreRegistry
 
 logger = logging.getLogger(__name__)
 
-# Watchdog timeout for post-sync hooks. Real syncs of 1000+ games
-# spend 15-30 minutes in the metadata-enrichment phase, so this is
-# generous on purpose — it only catches pathological stuck states
-# (bus.emit raises, task is killed without reaching its finally).
+# How long a run's post-sync phases may take before the run tracker ends
+# it. Real syncs of 1000+ games spend 15-30 minutes in the
+# metadata-enrichment phase, so this is generous on purpose; it only
+# catches pathological stuck states (a phase task killed before it could
+# report done).
 POST_SYNC_WATCHDOG_SECONDS = 1800
 
 
@@ -43,10 +49,9 @@ class _SyncFinalizeMixin:
     _all_games: dict[str, list[Game]]
     _last_sync_time: float | None
     _progress: SyncProgress
-    _post_sync_pending: set[str]
     _registered_phases: set[str]
     _generation: SyncGeneration
-    _watchdog_task: asyncio.Task[None] | None
+    _tracker: RunTracker
     _cache_snapshot: dict[str, dict[str, Any]] | None
 
     if TYPE_CHECKING:
@@ -62,6 +67,10 @@ class _SyncFinalizeMixin:
             duration_ms: int,
             total: int,
         ) -> SyncResult: ...
+        def _record_store_sync_times(
+            self, fetched: Iterable[str], errors: dict[str, str],
+        ) -> None: ...
+        def _spawn_size_backfill(self) -> None: ...
 
     def _adopt_libraries(
         self, libraries: dict[str, list[Game]], errors: dict[str, str],
@@ -104,76 +113,83 @@ class _SyncFinalizeMixin:
         total: int,
         started: float,
         *,
-        fetch_artwork: bool = True,
-        resync_artwork: bool = False,
-        is_force: bool = False,
+        run: ResolvedRun,
     ) -> SyncResult:
         """Compute duration, dedup, persist state, emit SYNC_COMPLETE.
 
         Args:
-            fetch_artwork: when ``False``, mark the artwork phase as
-                already-done in ``_post_sync_pending`` so the progress
-                bar doesn't stall at 60%.
-            resync_artwork: forwarded to ArtworkService via the
-                SYNC_COMPLETE payload; treated as ``force``.
-            is_force: forwarded so ShortcutService UPDATEs (not just
-                KEEPs) existing shortcuts.
+            libraries: always the whole library; ``run.fetched`` is the
+                part this run fetched.
+            run: what the run covered and asked for, per store
+                (``core/sync_queue.py``).
 
         Side effects: updates ``self._all_games`` and
-        ``self._last_sync_time``.
+        ``self._last_sync_time``; hands the run to the run tracker.
         """
         duration_ms = int((time.monotonic() - started) * 1000)
+        fetched = tuple(name for name in libraries if name in run.fetched)
         self._adopt_libraries(libraries, errors)
         total_games = sum(len(g) for g in libraries.values())
         self._progress.set_library_totals(total_games)
-        skip_chain = self._chain_is_redundant(
-            libraries, total_games,
-            is_force=is_force, resync_artwork=resync_artwork,
-        )
-        self._arm_artwork_phase(fetch_artwork, total_games)
-        self._last_sync_time = time.time()
-        self._arm_watchdog()
+        skip_chain = self._chain_is_redundant(libraries, total_games, run)
         # _aggregate_results (via _maybe_annotate_duplicate_groups) mutates
         # the Game objects backing `libraries`/`self._all_games` in place
-        # (dedupe_group_id, edition_label). The cache save MUST come after
-        # it, not before — saving first persisted the pre-annotation state,
-        # so a Decky/plugin restart reloaded stale unannotated games from
-        # disk even though the just-finished sync's in-memory RPC responses
-        # were correct until the next restart silently lost the annotation.
+        # (dedupe_group_id, edition_label). The cache save in `_persist_run`
+        # MUST come after it, not before — saving first persisted the
+        # pre-annotation state, so a Decky/plugin restart reloaded stale
+        # unannotated games from disk even though the just-finished sync's
+        # in-memory RPC responses were correct until the next restart
+        # silently lost the annotation.
         result = self._aggregate_results(libraries, errors, duration_ms, total)
-        self._save_library_cache()
+        payload = _complete_payload(run, fetched, errors, skip_chain)
+        self._start_artwork_progress(run, result.games, payload)
+        self._persist_run(fetched, errors)
+        # Tracked before the emit: a phase can report done during it.
+        self._start_tracking(self._generation.run_id, partial=run.is_partial)
         await self._emit_complete(
-            result, libraries, errors, duration_ms, total_games,
-            fetch_artwork=fetch_artwork,
-            resync_artwork=resync_artwork,
-            is_force=is_force,
-            skip_chain=skip_chain,
+            result, libraries, duration_ms, total_games, payload,
         )
         # Successful finalize — release the snapshot so the GC can
         # reclaim it before the post-sync phases fill caches afresh.
         self._cache_snapshot = None
         return result
 
-    def _record_chain_complete(self) -> None:
-        """Remember what the just-finished post-sync chain covered.
+    def _persist_run(self, fetched: tuple[str, ...], errors: dict[str, str]) -> None:
+        """Stamp the run and save the library cache."""
+        self._last_sync_time = time.time()
+        self._record_store_sync_times(fetched, errors)
+        self._save_library_cache()
 
-        Called only from the drain site's non-cancelled branch. Recording a
-        chain that was cancelled part-way would let the next identical run
-        skip work that never actually happened — which is precisely the
-        state that left thirteen Ubisoft games with no artwork.
+    def _start_tracking(self, run_id: int, *, partial: bool) -> None:
+        """Hand ``run_id``'s post-sync chain to the run tracker."""
+        self._tracker.begin(run_id, self._registered_phases, partial=partial)
+
+    def _on_run_end(self, end: RunEnd) -> None:
+        """What happens once a run has really finished (tracker callback).
+
+        Only a run whose every phase reported done counts as complete.
+        Only a complete, full run is recorded as a completed chain:
+        recording a cancelled one let the next identical sync skip the
+        artwork it never fetched (thirteen Ubisoft games with none), and
+        a partial run skipped the other stores' games entirely.
         """
-        self._generation.record_chain_complete(
-            frozenset(self._all_games.keys()),
-            sum(len(g) for g in self._all_games.values()),
-        )
+        if end.outcome == "complete" and self._progress.status != "cancelled":
+            self._progress.mark_complete()
+            self._spawn_size_backfill()
+            if not end.partial:
+                self._generation.record_chain_complete(
+                    frozenset(self._all_games.keys()),
+                    sum(len(g) for g in self._all_games.values()),
+                )
+        elif end.outcome == "error":
+            self._progress.mark_error(end.reason)
+        self._bus.set_sync_progress(None)
 
     def _chain_is_redundant(
         self,
         libraries: dict[str, list[Game]],
         total_games: int,
-        *,
-        is_force: bool,
-        resync_artwork: bool,
+        run: ResolvedRun,
     ) -> bool:
         """Whether the post-sync chain would repeat the last completed one.
 
@@ -183,10 +199,10 @@ class _SyncFinalizeMixin:
         of the sixth and reconciled ``added=0 removed=0``; its chain was
         pure waste. This is the gate that skips that case.
 
-        A force or artwork-resync never skips: both exist precisely to
-        redo work the caches would otherwise short-circuit.
+        A force fetch or an artwork replace never skips: both exist
+        precisely to redo work the caches would otherwise short-circuit.
         """
-        if is_force or resync_artwork:
+        if run.fetch_force or run.art_replace:
             return False
         stores = frozenset(libraries.keys())
         redundant = self._generation.chain_is_redundant(stores, total_games)
@@ -198,80 +214,35 @@ class _SyncFinalizeMixin:
             )
         return redundant
 
-    def _arm_artwork_phase(self, fetch_artwork: bool, total_games: int) -> None:
-        """Seed ``_post_sync_pending``; start the artwork phase if fetching.
-
-        ``resync_artwork`` / ``fetch_artwork`` themselves are forwarded
-        to ArtworkService via the SYNC_COMPLETE payload (it owns the
-        SGDB failure-cooldown cache). Signalling the phase here, before
-        the emit, lets the frontend's polling loop see the transition.
-        """
-        self._post_sync_pending = set(self._registered_phases)
-        if fetch_artwork:
-            self._progress.start_artwork(total_games)
-        else:
-            # Skip the artwork phase: drop it so mark_complete fires as
-            # soon as the other phases report done (else the bar stalls
-            # at 60% waiting for an artwork emit that never comes).
-            self._post_sync_pending.discard("artwork")
-
-    def _arm_watchdog(self) -> None:
-        """(Re)arm the post-sync completion watchdog, cancelling any prior.
-
-        The try/finally guards in MetadataService and ArtworkService
-        normally emit POST_SYNC_PHASE_CHANGED before this fires; the
-        watchdog only matters if both safeguards are bypassed.
-        """
-        if self._watchdog_task is not None and not self._watchdog_task.done():
-            self._watchdog_task.cancel()
-        self._watchdog_task = asyncio.create_task(
-            self._post_sync_watchdog(), name="post-sync-watchdog",
-        )
+    def _start_artwork_progress(
+        self, run: ResolvedRun, games: list[Game], payload: dict[str, Any],
+    ) -> None:
+        """Point the progress bar at the artwork phase when the run has one."""
+        if run.artwork_stores:
+            self._progress.start_artwork(
+                len(scoped_games(games, payload, "artwork_stores")),
+            )
 
     async def _emit_complete(
         self,
         result: SyncResult,
         libraries: dict[str, list[Game]],
-        errors: dict[str, str],
         duration_ms: int,
         total_games: int,
-        *,
-        fetch_artwork: bool,
-        resync_artwork: bool,
-        is_force: bool,
-        skip_chain: bool = False,
+        payload: dict[str, Any],
     ) -> None:
-        """Emit SYNC_COMPLETE (UI) + LIBRARY_SYNC_COMPLETED (activity log)."""
+        """Emit SYNC_COMPLETE (UI + post-sync chain) and LIBRARY_SYNC_COMPLETED."""
+        errors = payload["errors"]
         await self._bus.emit(
             Events.SYNC_COMPLETE,
             games=result.games,
-            # Every store this run actually fetched, errored or not.
-            # ``ShortcutService`` subtracts ``errors`` from this to decide
-            # whose stale shortcuts it may sweep, so the two must stay
-            # consistent — see ``shortcut/events._sweepable_stores``.
-            #
-            # A ``registered_stores`` key used to ride along here so the
-            # reconcile could sweep a store that never answered. It was
-            # removed rather than left unread: keeping it would invite the
-            # next reader to re-adopt a rule that deleted a signed-out
-            # store's entire library (audit §3.5, finding B).
-            stores_synced=list(libraries.keys()),
-            errors=errors,
             duration_ms=duration_ms,
-            fetch_artwork=fetch_artwork,
-            resync_artwork=resync_artwork,
-            is_force=is_force,
             # Generation tag. Every post-sync module forwards the whole
             # SYNC_COMPLETE payload as ``sync_kwargs`` on its phase-done
-            # event, so putting it here is what lets the drain sites tell
+            # event, so putting it here is what lets the run tracker tell
             # a live phase-done from a superseded run's.
             run_id=self._generation.run_id,
-            # "Nothing changed since the last completed chain" — each of
-            # metadata / artwork / compat then reports its phase done
-            # without doing the work. Reconcile still runs regardless:
-            # install-state flips change what belongs in shortcuts.vdf
-            # without changing the store set or the game count.
-            skip_chain=skip_chain,
+            **payload,
         )
         await self._bus.emit(
             Events.LIBRARY_SYNC_COMPLETED,
@@ -280,38 +251,47 @@ class _SyncFinalizeMixin:
             store_count=len(libraries),
             errors=dict(errors),
         )
-        # Artwork skip is silent in ``_arm_artwork_phase``; the frontend
-        # waits on it (seeded from ``registered_phases``), so signal it or
-        # the set never drains and the restart modal never fires (UD-006).
-        if not fetch_artwork and "artwork" in self._registered_phases:
-            await self._bus.emit(
-                Events.POST_SYNC_PHASE_CHANGED,
-                phase="artwork", active=False, total=0, done=0,
-            )
 
-    async def _post_sync_watchdog(self) -> None:
-        """Force-complete the sync if ``_post_sync_pending`` is still
-        non-empty after ``POST_SYNC_WATCHDOG_SECONDS``.
 
-        Should never fire in practice — try/finally in the post-sync
-        services guarantees the phase-done events. Exists for the
-        pathological case where ``bus.emit`` itself raises or a task is
-        killed before reaching its finally block.
-        """
-        try:
-            await asyncio.sleep(POST_SYNC_WATCHDOG_SECONDS)
-        except asyncio.CancelledError:
-            return
-        if self._post_sync_pending:
-            logger.warning(
-                "[SyncService] post-sync watchdog tripped: phases %s "
-                "never reported done after %ds — forcing completion",
-                sorted(self._post_sync_pending),
-                POST_SYNC_WATCHDOG_SECONDS,
-            )
-            self._post_sync_pending.clear()
-            # Don't clobber a cancelled status — the user explicitly
-            # requested cancel and the bar should reflect that.
-            if self._progress.status != "cancelled":
-                self._progress.mark_complete()
-            self._bus.set_sync_progress(None)
+def _complete_payload(
+    run: ResolvedRun,
+    fetched: tuple[str, ...],
+    errors: dict[str, str],
+    skip_chain: bool,
+) -> dict[str, Any]:
+    """The per-store part of the SYNC_COMPLETE payload.
+
+    ``core/sync_scope.py`` documents each scope key and which phase
+    reads it.
+    """
+    return {
+        # Every store this run actually fetched, errored or not.
+        # ``ShortcutService`` subtracts ``errors`` from this to decide
+        # whose stale shortcuts it may sweep, so the two must stay
+        # consistent — see ``shortcut/events._sweepable_stores``.
+        #
+        # A ``registered_stores`` key used to ride along here so the
+        # reconcile could sweep a store that never answered. It was
+        # removed rather than left unread: keeping it would invite the
+        # next reader to re-adopt a rule that deleted a signed-out
+        # store's entire library (audit §3.5, finding B).
+        #
+        # ``games`` is always the whole library; only the fetched stores
+        # are named here, so the other stores' shortcuts are kept.
+        "stores_synced": list(fetched),
+        "errors": errors,
+        "fetch_artwork": bool(run.artwork_stores),
+        # Metadata and compat refresh every entry only when every store
+        # they work through was force-fetched.
+        "is_force": run.is_force,
+        # "Nothing changed since the last completed chain" — each of
+        # metadata / artwork / compat then reports its phase done
+        # without doing the work. Reconcile still runs regardless:
+        # install-state flips change what belongs in shortcuts.vdf
+        # without changing the store set or the game count.
+        "skip_chain": skip_chain,
+        "fetched_stores": run.scope(run.fetched),
+        "artwork_stores": run.scope(run.artwork_stores),
+        "replace_art_stores": sorted(run.art_replace),
+        "force_stores": sorted(run.fetch_force),
+    }

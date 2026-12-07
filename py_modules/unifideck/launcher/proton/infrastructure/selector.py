@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +14,7 @@ from unifideck.launcher.types.errors import (
 )
 from unifideck.utils import vdf_compat
 
-from . import external_ge, ge_installer, ge_marker, proton_config
+from . import external_ge, ge_installer, ge_marker, proton_choice, proton_config
 
 logger = logging.getLogger(__name__)
 # Interpreters tried (in order) to run the umu zipapp. umu needs Python
@@ -23,6 +25,7 @@ logger = logging.getLogger(__name__)
 # build time: keep ACCEPTED_VERSIONS in sync with LAUNCHER_PYTHON_VERSIONS in
 # build-plugin.sh so a backend is shipped for every host Python we accept.
 PYTHON_CANDIDATES: list[str] = [
+    "/usr/bin/python3.15",
     "/usr/bin/python3.14",
     "/usr/bin/python3.13",
     "/usr/bin/python3.12",
@@ -30,9 +33,42 @@ PYTHON_CANDIDATES: list[str] = [
     "/usr/bin/python3.10",
     "/usr/bin/python3",
 ]
-ACCEPTED_VERSIONS = {"3.10", "3.11", "3.12", "3.13", "3.14"}
+ACCEPTED_VERSIONS = {"3.10", "3.11", "3.12", "3.13", "3.14", "3.15"}
+#: umu-run needs at least this; newer is fine (it ships its own deps).
+_MIN_UMU_PYTHON = (3, 10)
+
+
+def _accepted(version: str) -> bool:
+    """3.10 or newer. A closed list here once broke every Proton launch on a
+    host that moved to 3.15 (Bazzite 45) while umu ran fine on it."""
+    if version in ACCEPTED_VERSIONS:
+        return True
+    major, _, minor = version.partition(".")
+    return major.isdigit() and minor.isdigit() and (int(major), int(minor)) >= _MIN_UMU_PYTHON
+
+
+def _running_interpreter() -> Path | None:
+    """The interpreter running this launcher, when it is a system one.
+
+    ``bin/unifideck-launcher`` already chose and vetted it, so it is the
+    best answer on any host, whatever its version is called.
+    """
+    exe = sys.executable
+    if not exe or not exe.startswith("/usr/") or sys.version_info < _MIN_UMU_PYTHON:
+        return None
+    path = Path(exe)
+    return path if path.is_file() else None
+
+
 def find_python_3_10_plus() -> Path:
-    """Find python 3 10 plus."""
+    """The system Python that runs the umu zipapp (3.10 or newer)."""
+    running = _running_interpreter()
+    if running is not None:
+        logger.info(
+            "[launcher.proton] python selected: %s (%d.%d, running interpreter)",
+            running, sys.version_info.major, sys.version_info.minor,
+        )
+        return running
     for candidate in PYTHON_CANDIDATES:
         path = Path(candidate)
         if not path.is_file():
@@ -50,7 +86,7 @@ def find_python_3_10_plus() -> Path:
         except (subprocess.SubprocessError, OSError):
             continue
         ver = out.decode().strip()
-        if ver in ACCEPTED_VERSIONS:
+        if _accepted(ver):
             logger.info("[launcher.proton] python selected: %s (%s)", candidate, ver)
             return path
     raise DependencyMissingError(
@@ -267,10 +303,11 @@ def get_steam_compat_tool_override(app_id: str) -> str | None:
 
 
 def get_global_default_tool() -> str | None:
-    """Steam's global-default compat tool (``CompatToolMapping["0"]``), or None.
+    """Steam's global Steam Play choice (``CompatToolMapping["0"]``), or None.
 
-    On Bazzite/CachyOS this is the tool the user expects (e.g.
-    ``Proton-CachyOS``); empty on stock SteamOS/Deck.
+    None when the global setting is "Default": Steam removes the entry then
+    (measured on the Dec 2026 client). Older clients wrote
+    ``proton_experimental`` there on a Deck; that still counts as a choice.
     """
     return vdf_compat.parse_global_default_compat_tool(_read_steam_config_vdf()) or None
 def select_proton_version(
@@ -289,13 +326,14 @@ def select_proton_version(
          (the same choice, captured just before the frontend cleared
          Steam's side on the game-details page).
       3. The Unifideck default from ``config.json``.
-      4. Steam's GLOBAL default compat tool (``CompatToolMapping["0"]``) —
-         the distro/system default (e.g. Proton-CachyOS on CachyOS/Bazzite).
-         The launcher runs the shortcut natively, so Steam's own global
-         Steam-Play default is never applied unless honored here. Empty on
-         stock SteamOS/Deck, so this tier is a no-op there.
-      5. The latest GE-Proton released online (downloaded/installed on
-         demand), falling back to Proton Experimental when offline.
+      4. Steam's GLOBAL Steam Play choice (``CompatToolMapping["0"]``),
+         absent when the global setting is "Default".
+      5. Only when tiers 1-4 are all empty (game and global both on
+         "Default"): the managed latest GE-Proton (downloaded on demand),
+         falling back to Proton Experimental when offline.
+
+    The first non-empty tier 1-4 is used or the launch stops with an error
+    naming it (``proton_choice``); it never falls through to a later tier.
 
     **Tiers 1 and 2 were the other way round** and it silently defeated the
     picker. ``proton_settings.json`` is only ever a *shadow* of the live
@@ -310,30 +348,62 @@ def select_proton_version(
     matter which build was chosen. Reading the live value first makes the
     picker authoritative and removes any dependence on frontend timing.
     """
-    tried: list[str] = []
-    steam_tool = (
-        get_steam_compat_tool_override(steam_app_id) if steam_app_id else None
+    path, tool, _source = select_proton_with_source(steam_app_id, store_game_id)
+    return path, tool
+
+
+#: Tiers that are a choice the user made. Steam's global Steam Play setting
+#: counts: choosing "Default" there removes it from ``config.vdf``, so a value
+#: present is a pick. Only ``default`` (every tier empty) is "nobody chose".
+CHOSEN_SOURCES = frozenset({"steam", "saved", "unifideck", "global-default"})
+
+
+def chosen_proton(
+    steam_app_id: str | int | None = None,
+    store_game_id: str | None = None,
+) -> tuple[str, str] | None:
+    """The first Proton chosen for this game as ``(tool, tier)``, unresolved."""
+
+    def _steam() -> str | None:
+        return get_steam_compat_tool_override(str(steam_app_id)) if steam_app_id else None
+
+    def _saved() -> str | None:
+        return get_saved_proton_tool(store_game_id) if store_game_id else None
+
+    candidates: tuple[tuple[str, Callable[[], str | None]], ...] = (
+        ("steam", _steam),
+        ("saved", _saved),
+        ("unifideck", get_unifideck_proton_tool),
+        ("global-default", get_global_default_tool),
     )
-    if steam_tool:
-        path = _resolve_logged("steam", steam_tool, tried)
-        if path:
-            return path, steam_tool
-    saved_tool = get_saved_proton_tool(store_game_id) if store_game_id else None
-    if saved_tool:
-        path = _resolve_logged("saved", saved_tool, tried)
-        if path:
-            return path, saved_tool
-    unifideck_tool = get_unifideck_proton_tool()
-    if unifideck_tool:
-        path = _resolve_logged("unifideck", unifideck_tool, tried)
-        if path:
-            return path, unifideck_tool
-    global_tool = get_global_default_tool()
-    if global_tool:
-        path = _resolve_logged("global-default", global_tool, tried)
-        if path:
-            return path, global_tool
-    return _default_latest_ge(tried)
+    for source, lookup in candidates:
+        tool = lookup()
+        if tool:
+            return tool, source
+    return None
+
+
+def select_proton_with_source(
+    steam_app_id: str | None = None,
+    store_game_id: str | None = None,
+) -> tuple[Path, str, str]:
+    """:func:`select_proton_version` plus the tier that picked it.
+
+    The tier is ``steam``, ``saved``, ``unifideck``, ``global-default`` or
+    ``default``. A chosen Proton that is missing or incomplete stops the
+    launch (``proton_choice.unusable``); it never falls through to another.
+    """
+    tried: list[str] = []
+    choice = chosen_proton(steam_app_id, store_game_id)
+    if choice is None:
+        path, tool = _default_latest_ge(tried)
+        return path, tool, "default"
+    tool, source = choice
+    chosen_path = _resolve_logged(source, tool, tried)
+    if chosen_path is None:
+        missing = resolve_proton_path(tool) is None
+        raise proton_choice.unusable(tool, source, missing=missing, game_title=store_game_id or "")
+    return chosen_path, tool, source
 
 
 def select_managed_ge_proton() -> tuple[Path, str]:
@@ -353,15 +423,10 @@ def select_managed_ge_proton() -> tuple[Path, str]:
 def _resolve_logged(source: str, tool: str, tried: list[str]) -> Path | None:
     """Record the attempt, resolve + validate the tool, log on success.
 
-    Returns ``None`` (skip this tier, fall through to the next) when the
-    tool resolves to a *structurally incomplete* Proton — a truncated
-    or half-extracted install whose ``umu-run`` operations would hang.
-    This degrades a broken saved / per-app / distro-default Proton
-    gracefully into the managed-GE default instead of handing umu a
-    Proton that wedges prefix setup. (A build that is structurally
-    complete but hangs at *runtime* is caught later by the compat-step
-    timeout — see ``run_umu_with_retry(timeout=...)`` and the warmup
-    GE-retry.)
+    Returns ``None`` when the tool is not installed or resolves to a
+    *structurally incomplete* Proton (a truncated or half-extracted install
+    whose ``umu-run`` operations would hang); the caller then stops the
+    launch rather than hand umu that Proton.
     """
     tried.append(f"{source}:{tool}")
     path = resolve_proton_path(tool)
@@ -371,7 +436,7 @@ def _resolve_logged(source: str, tool: str, tried: list[str]) -> Path | None:
     if problem:
         logger.warning(
             "[launcher.proton] %s tool %s resolved to an incomplete "
-            "install (%s: %s) — skipping, will fall back",
+            "install (%s: %s)",
             source, tool, path.parent, problem,
         )
         return None

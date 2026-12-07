@@ -16,6 +16,9 @@ from dataclasses import dataclass, field
 from time import time
 from typing import Any
 
+from unifideck.core.store_capabilities import PAUSABLE_STORES
+from unifideck.launcher.wrapper_stores import uses_manual_download_phase
+
 # How many recently-finished downloads to keep (in memory, on disk,
 # and in the QuickAccess "Recently finished" list). Persisted to
 # ``download_history.json`` so the list survives restarts + plugin
@@ -39,8 +42,8 @@ class DownloadItem:
         install_path: target install directory on disk.
         title: human-readable game name (used by the UI).
         progress: percentage 0.0-100.0 (mutated by the worker).
-        status: one of ``"queued"`` / ``"running"`` /
-            ``"complete"`` / ``"failed"``.
+        status: one of ``"queued"`` / ``"paused"`` / ``"running"`` /
+            ``"complete"`` / ``"failed"`` / ``"cancelled"``.
         error: failure code (empty string when status isn't
             ``"failed"``).
     """
@@ -60,6 +63,20 @@ class DownloadItem:
     downloaded_bytes: int = 0
     total_bytes: int = 0
     speed_mbps: float = 0.0
+    #: Growth rate of the install directory, MiB/s (``disk_progress``). Shown
+    #: as "Disk usage" on Steam's Downloads page.
+    disk_mbps: float = 0.0
+    #: The game's real install directory, once the store reports it
+    #: (``install_path`` is often only the base directory until the end).
+    install_dir: str = ""
+    #: Expected on-disk size of the finished install; 0 when unknown.
+    install_total_bytes: int = 0
+    #: Bytes committed under ``install_dir`` at the last sample.
+    disk_bytes: int = 0
+    #: Where a paused install stood, for stores whose CLI then reports
+    #: progress over the remaining work only (``queue_control``).
+    resume_base_percent: float = 0.0
+    resume_base_bytes: int = 0
     eta_seconds: int = 0
     added_time: float = field(default_factory=time)
     start_time: float | None = None
@@ -82,6 +99,13 @@ class DownloadItem:
     # ``store.install_game``, and (c) the cancel guardrail (an
     # update must not delete the pre-existing install).
     is_update: bool = False
+    #: The Proton a fresh install was set up on (latest GE); the frontend makes
+    #: it the game's Steam compatibility tool. None: leave Steam's setting alone.
+    proton_tool: str | None = None
+    #: The game's shortcut appid, set when the install finishes so the
+    #: install-time prefix setup reads the same Steam Proton settings as a
+    #: launch. Runtime only; 0 when unknown.
+    steam_app_id: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise to a JSON-friendly dict.
@@ -115,6 +139,13 @@ class DownloadItem:
             "downloaded_bytes": self.downloaded_bytes,
             "total_bytes": self.total_bytes,
             "speed_mbps": self.speed_mbps,
+            "disk_mbps": self.disk_mbps,
+            "install_dir": self.install_dir,
+            "install_total_bytes": self.install_total_bytes,
+            "disk_bytes": self.disk_bytes,
+            "disk_percent": self.disk_percent(),
+            "resume_base_percent": self.resume_base_percent,
+            "resume_base_bytes": self.resume_base_bytes,
             "eta_seconds": self.eta_seconds,
             # Timing
             "added_time": self.added_time,
@@ -125,7 +156,36 @@ class DownloadItem:
             "download_phase": self.download_phase,
             "phase_message": self.phase_message,
             "is_update": self.is_update,
+            "proton_tool": self.proton_tool,
+            "can_pause": self.can_pause(warming=self.download_phase == "preparing"),
         }
+
+    def can_pause(self, *, warming: bool) -> bool:
+        """Whether this download can be paused (see ``queue_control``).
+
+        Only a store whose pause keeps the partial data (``PAUSABLE_STORES``),
+        never a vendor-client install (the client owns the download), and
+        not a game in its post-install prefix setup (cancelling that
+        abandons it).
+        """
+        if self.store not in PAUSABLE_STORES:
+            return False
+        if uses_manual_download_phase(self.store) or self.download_phase == "manual":
+            return False
+        return not warming
+
+    def disk_percent(self) -> float | None:
+        """Share of the finished install already on disk, or None.
+
+        Drives Steam's "Installing files" bar. None (the UI then falls back
+        to the download percentage) when the size or the folder is unknown,
+        and for an update, whose folder already holds the whole game.
+        """
+        if self.is_update or not self.install_dir or self.install_total_bytes <= 0:
+            return None
+        if self.status == "complete":
+            return 100.0
+        return round(min(100.0, 100.0 * self.disk_bytes / self.install_total_bytes), 1)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> DownloadItem:

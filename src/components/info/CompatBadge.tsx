@@ -11,15 +11,18 @@
 import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { CompatTrack } from "../../lib/steam-bridge/compat-packed";
+import { UI } from "../../lib/ui-colors";
 
 export type CompatCategory = 0 | 1 | 2 | 3;
 
 export const COMPAT_COLORS: Record<CompatCategory, { bg: string; fg: string }> =
   {
-    3: { bg: "#59bf40", fg: "#ffffff" },
-    2: { bg: "#ffc82c", fg: "#000000" },
-    1: { bg: "#ff4444", fg: "#ffffff" },
-    0: { bg: "#666666", fg: "#ffffff" },
+    // Dark text on green and amber; white on the darker red and grey.
+    // White on Steam's green was about 2.4:1 and failed WCAG AA.
+    3: { bg: UI.green, fg: UI.onAccent },
+    2: { bg: UI.gold, fg: UI.onAccent },
+    1: { bg: UI.dangerDark, fg: UI.white },
+    0: { bg: "#5c6670", fg: UI.white },
   };
 
 /**

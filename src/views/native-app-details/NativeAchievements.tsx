@@ -35,6 +35,8 @@ const BAR_TRACK = "rgb(6, 10, 14)";
 const BAR_FILL = "rgb(26, 159, 255)";
 /** Same source: the bar's height sits on Steam's inner utility element. */
 const BAR_HEIGHT = 10;
+/** Tiles per carousel row; the "View all" modal has the full list. */
+const CAROUSEL_MAX = 12;
 
 function openAll(game: Game): void {
   showModal(
@@ -193,6 +195,10 @@ const Carousel: FC<{ items: Achievement[]; game: Game }> = ({
   game,
 }) => {
   const [focused, setFocused] = useState(0);
+  // A short row, like Steam's own: the row is clipped (no scrolling by
+  // touch), and some games have hundreds of achievements, each tile an
+  // image and each focus move re-rendering the row. "View all" lists them.
+  const shown = items.slice(0, CAROUSEL_MAX);
   return (
     <Focusable
       flow-children="row"
@@ -203,7 +209,7 @@ const Carousel: FC<{ items: Achievement[]; game: Game }> = ({
         padding: "0 0 4px",
       }}
     >
-      {items.map((ach, idx) => (
+      {shown.map((ach, idx) => (
         <Tile
           key={ach.key}
           ach={ach}

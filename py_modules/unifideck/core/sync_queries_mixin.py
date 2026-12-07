@@ -62,6 +62,12 @@ class _SyncQueriesMixin:
     # ``get_status`` delegates its ``to_dict()`` directly.
     _progress: Any  # :class:`unifideck.core.sync_progress.SyncProgress`
 
+    if TYPE_CHECKING:
+        # Provided by ``_SyncScopeMixin`` / ``_SyncWorkerMixin`` on the host.
+        def store_summary(self) -> dict[str, dict[str, Any]]: ...
+        def queued_scope(self) -> dict[str, object] | None: ...
+        def sync_busy(self) -> bool: ...
+
     def get_status(self) -> dict[str, Any]:
         """Return the ``SyncProgress.to_dict()`` enriched with status fields.
 
@@ -81,12 +87,19 @@ class _SyncQueriesMixin:
         in_flight = result.get("status") not in (
             "complete", "error", "cancelled", "idle",
         )
-        result["syncing"] = in_flight or self._lock.locked()
+        # Also true between two queued runs, when the last run's status
+        # reads "complete" but the next has not started: a poll there used
+        # to stop the frontend's loop with a run still to come.
+        result["syncing"] = in_flight or self.sync_busy()
         result["current_store"] = self._current_store
         result["last_sync_time"] = self._last_sync_time
         # read the cooldown from the host; fall back to 5 seconds
         cooldown = getattr(self, "_cooldown_ms", 5000)
         result["cooldown_ms"] = cooldown if isinstance(cooldown, int) else 5000
+        # Idle per-store rows (game count + last synced) and the plan
+        # queued for the next run.
+        result["store_summary"] = self.store_summary()
+        result["queued"] = self.queued_scope()
         return result
 
     def get_all_games(self) -> list[Game]:
