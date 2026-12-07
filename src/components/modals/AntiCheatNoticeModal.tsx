@@ -17,8 +17,12 @@ import { useTranslation } from "react-i18next";
 export interface AntiCheatHostStatus {
   eligible: boolean;
   steamos: boolean;
-  /** Check names: `steamos`, `secure_boot`, `lockdown`, `tpm2`, `iommu`. */
+  /** Check names: `steamos`, `secure_boot`, `lockdown`, `tpm2`, `iommu`,
+   *  `iommu_kargs`. */
   failed: string[];
+  /** Kernel arguments Epic needs that the boot lacks (`intel_iommu=on`,
+   *  `amd_iommu=on`: both, on every CPU). */
+  missing_kargs: string[];
   guide_url: string;
 }
 
@@ -46,14 +50,26 @@ export const AntiCheatNoticeModal: FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const missing = status.failed
-    .filter((name) => name in CHECK_KEYS)
-    .map((name) => t(CHECK_KEYS[name]))
+    .map((name) =>
+      name === "iommu_kargs"
+        ? t("antiCheatModal.checks.iommuKargs", {
+            kargs: status.missing_kargs.join(" "),
+          })
+        : name in CHECK_KEYS
+        ? t(CHECK_KEYS[name])
+        : "",
+    )
+    .filter(Boolean)
     .join(", ");
+  // Epic's anti-cheat service installs on the first launch behind a desktop
+  // password prompt, which Gaming Mode cannot show.
   const description = status.steamos
     ? t("antiCheatModal.steamos", { title: gameTitle })
-    : status.eligible
-    ? t("antiCheatModal.ready", { title: gameTitle })
-    : t("antiCheatModal.unsupported", { title: gameTitle, missing });
+    : `${
+        status.eligible
+          ? t("antiCheatModal.ready", { title: gameTitle })
+          : t("antiCheatModal.unsupported", { title: gameTitle, missing })
+      } ${t("antiCheatModal.desktopFirst")}`;
   return (
     <ConfirmModal
       strTitle={t("antiCheatModal.title")}

@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "Kernel-Lockdown",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "die Kernel-Parameter {{kargs}}"
+    },
+    "desktopFirst": "Starte das Spiel beim ersten Mal im Desktop-Modus: Dort fragt Epic nach deinem Passwort, um den Anti-Cheat-Dienst zu installieren."
   },
   "accountSwitch": {
     "title": "Konto-Wechsel erkannt",

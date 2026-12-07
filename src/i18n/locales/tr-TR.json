@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "çekirdek kilidi",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "çekirdek parametreleri {{kargs}}"
+    },
+    "desktopFirst": "İlk açılışı Masaüstü Modunda yap: Epic, hile koruma hizmetini kurmak için şifreni orada ister."
   },
   "accountSwitch": {
     "title": "Hesap Değişikliği Algılandı",

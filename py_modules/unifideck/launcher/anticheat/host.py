@@ -7,9 +7,14 @@ only on a host it can attest:
 * kernel lockdown on (``integrity`` or ``confidentiality``);
 * TPM 2.0;
 * IOMMU on (Intel VT-d or AMD-Vi);
+* both ``intel_iommu=on`` and ``amd_iommu=on`` on the kernel command line.
+  Epic's check asks for both on every machine, even though each one only
+  acts on its own vendor's CPU: a Bazzite tester on AMD with IOMMU working
+  through ``amd_iommu=on`` alone was refused until ``intel_iommu=on`` was
+  added too, and the reverse (2026-12-07);
 * not SteamOS. Epic excludes Steam Deck, SteamOS and Steam Machine for now.
 
-Every check reads one file or folder under ``/sys`` or ``/etc``. A file that
+Every check reads one file or folder under ``/sys``, ``/proc`` or ``/etc``. A file that
 cannot be read is **unknown**, not failed: it is reported, but it never makes
 the host ineligible on its own. Whether the Secure Boot keys are the distro's
 or self-signed cannot be read from here; Epic's service checks that itself.
@@ -29,6 +34,7 @@ SECURE_BOOT = "secure_boot"
 LOCKDOWN = "lockdown"
 TPM2 = "tpm2"
 IOMMU = "iommu"
+IOMMU_KARGS = "iommu_kargs"
 
 #: ``check -> path it reads``, relative to the filesystem root. Logged with
 #: every failed check so a report says where we looked (CLAUDE.md rule 8).
@@ -38,7 +44,11 @@ CHECK_PATHS: dict[str, str] = {
     LOCKDOWN: "sys/kernel/security/lockdown",
     TPM2: "sys/class/tpm/tpm0/tpm_version_major",
     IOMMU: "sys/class/iommu",
+    IOMMU_KARGS: "proc/cmdline",
 }
+
+#: Kernel arguments Epic's check requires, in the order the notice lists them.
+REQUIRED_KARGS = ("intel_iommu=on", "amd_iommu=on")
 
 _LOCKDOWN_ON = ("[integrity]", "[confidentiality]")
 
@@ -53,6 +63,8 @@ class AntiCheatHostStatus:
 
     failed: tuple[str, ...]
     unknown: tuple[str, ...]
+    #: Which of :data:`REQUIRED_KARGS` the kernel command line lacks.
+    missing_kargs: tuple[str, ...] = ()
 
     @property
     def eligible(self) -> bool:
@@ -71,11 +83,18 @@ class AntiCheatHostStatus:
             "steamos": self.is_steamos,
             "failed": list(self.failed),
             "unknown": list(self.unknown),
+            "missing_kargs": list(self.missing_kargs),
         }
 
     def describe_failures(self, root: Path = Path("/")) -> str:
-        """``check (path), ...`` for the log."""
-        return ", ".join(f"{name} ({root / CHECK_PATHS[name]})" for name in self.failed)
+        """``check (path), ...`` for the log; the kargs check names what is missing."""
+        parts = []
+        for name in self.failed:
+            detail = str(root / CHECK_PATHS[name])
+            if name == IOMMU_KARGS and self.missing_kargs:
+                detail += " lacks " + " ".join(self.missing_kargs)
+            parts.append(f"{name} ({detail})")
+        return ", ".join(parts)
 
 
 def _read_text(path: Path) -> str | None:
@@ -138,6 +157,24 @@ def _iommu(root: Path) -> bool | None:
         return None
 
 
+def missing_kargs(root: Path) -> tuple[str, ...] | None:
+    """The :data:`REQUIRED_KARGS` absent from the kernel command line, or None if unreadable."""
+    text = _read_text(root / CHECK_PATHS[IOMMU_KARGS])
+    if text is None:
+        return None
+    # The last value of a repeated argument wins, as in the kernel; a
+    # comma list ("on,sm_on") counts when it starts with "on".
+    values: dict[str, str] = {}
+    for token in text.split():
+        name, sep, value = token.partition("=")
+        if sep:
+            values[name] = value
+    return tuple(
+        arg for arg in REQUIRED_KARGS
+        if values.get(arg.split("=")[0], "").split(",")[0] != "on"
+    )
+
+
 _CHECKS = (
     (STEAMOS, _steamos),
     (SECURE_BOOT, _secure_boot),
@@ -157,7 +194,14 @@ def probe_host(root: Path = Path("/")) -> AntiCheatHostStatus:
             unknown.append(name)
         elif not result:
             failed.append(name)
-    return AntiCheatHostStatus(failed=tuple(failed), unknown=tuple(unknown))
+    missing = missing_kargs(root)
+    if missing is None:
+        unknown.append(IOMMU_KARGS)
+    elif missing:
+        failed.append(IOMMU_KARGS)
+    return AntiCheatHostStatus(
+        failed=tuple(failed), unknown=tuple(unknown), missing_kargs=missing or (),
+    )
 
 
 @functools.lru_cache(maxsize=1)

@@ -878,8 +878,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "kernel lockdown",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "the kernel arguments {{kargs}}"
+    },
+    "desktopFirst": "Do the first launch in Desktop Mode: Epic asks for your password there to install its anti-cheat service."
   },
   "accountSwitch": {
     "title": "Account Switch Detected",

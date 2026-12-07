@@ -45,12 +45,14 @@ describe("antiCheatStatusFor", () => {
       eligible: false,
       steamos: true,
       failed: ["steamos", "iommu"],
+      missing_kargs: ["intel_iommu=on"],
       guide_url: "https://www.easy.ac/support/articles#linux-setup",
     });
     expect(await antiCheatStatusFor(fortnite)).toEqual({
       eligible: false,
       steamos: true,
       failed: ["steamos", "iommu"],
+      missing_kargs: ["intel_iommu=on"],
       guide_url: "https://www.easy.ac/support/articles#linux-setup",
     });
     expect(call).toHaveBeenCalledWith("get_anticheat_status", "epic", "Fortnite");

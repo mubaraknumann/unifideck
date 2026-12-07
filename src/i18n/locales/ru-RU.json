@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "блокировка ядра",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "параметры ядра {{kargs}}"
+    },
+    "desktopFirst": "Первый запуск сделайте в режиме рабочего стола: там Epic запросит пароль, чтобы установить службу античита."
   },
   "accountSwitch": {
     "title": "Обнаружена смена аккаунта",

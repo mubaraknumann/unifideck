@@ -36,6 +36,7 @@ def _eligible_desktop(root: Path) -> Path:
     _write(root, host.CHECK_PATHS[host.LOCKDOWN], "none [integrity] confidentiality\n")
     _write(root, host.CHECK_PATHS[host.TPM2], "2\n")
     (root / host.CHECK_PATHS[host.IOMMU] / "dmar0").mkdir(parents=True)
+    _write(root, host.CHECK_PATHS[host.IOMMU_KARGS], "BOOT_IMAGE=/vmlinuz rw amd_iommu=on intel_iommu=on quiet\n")
     return root
 
 
@@ -52,8 +53,11 @@ def test_a_steam_deck_fails_everything_but_tpm(tmp_path: Path) -> None:
     _write(tmp_path, host.CHECK_PATHS[host.LOCKDOWN], "[none] integrity confidentiality\n")
     _write(tmp_path, host.CHECK_PATHS[host.TPM2], "2\n")
     (tmp_path / host.CHECK_PATHS[host.IOMMU]).mkdir(parents=True)
+    _write(tmp_path, host.CHECK_PATHS[host.IOMMU_KARGS], "BOOT_IMAGE=/boot/vmlinuz-linux rw quiet\n")
     status = host.probe_host(tmp_path)
-    assert status.failed == (host.STEAMOS, host.SECURE_BOOT, host.LOCKDOWN, host.IOMMU)
+    assert status.failed == (
+        host.STEAMOS, host.SECURE_BOOT, host.LOCKDOWN, host.IOMMU, host.IOMMU_KARGS,
+    )
     assert status.is_steamos and not status.eligible
     assert status.to_dict()["steamos"] is True
 
@@ -78,6 +82,7 @@ def test_missing_devices_count_as_failed(tmp_path: Path) -> None:
     """No TPM, no IOMMU class, a legacy BIOS boot: clear "no" answers."""
     _write(tmp_path, host.CHECK_PATHS[host.STEAMOS], "ID=cachyos\n")
     _write(tmp_path, host.CHECK_PATHS[host.LOCKDOWN], "[integrity]\n")
+    _write(tmp_path, host.CHECK_PATHS[host.IOMMU_KARGS], "intel_iommu=on amd_iommu=on\n")
     status = host.probe_host(tmp_path)
     assert status.failed == (host.SECURE_BOOT, host.TPM2, host.IOMMU)
     assert status.unknown == ()
@@ -88,9 +93,31 @@ def test_unreadable_files_are_unknown_not_failed(tmp_path: Path) -> None:
     (root / host.CHECK_PATHS[host.LOCKDOWN]).unlink()
     (root / host.CHECK_PATHS[host.STEAMOS]).unlink()
     (root / host.CHECK_PATHS[host.SECURE_BOOT]).unlink()
+    (root / host.CHECK_PATHS[host.IOMMU_KARGS]).unlink()
     status = host.probe_host(root)
     assert status.eligible
-    assert set(status.unknown) == {host.STEAMOS, host.SECURE_BOOT, host.LOCKDOWN}
+    assert set(status.unknown) == {host.STEAMOS, host.SECURE_BOOT, host.LOCKDOWN, host.IOMMU_KARGS}
+
+
+@pytest.mark.parametrize(("cmdline", "missing"), [
+    # An AMD machine with IOMMU working through amd_iommu=on alone: Epic still
+    # refuses it until intel_iommu=on is added too, and the reverse.
+    ("rw amd_iommu=on quiet", ("intel_iommu=on",)),
+    ("rw intel_iommu=on quiet", ("amd_iommu=on",)),
+    ("rw quiet", ("intel_iommu=on", "amd_iommu=on")),
+    ("rw intel_iommu=on,sm_on amd_iommu=off", ("amd_iommu=on",)),
+    ("rw amd_iommu=on intel_iommu=on amd_iommu=off", ("amd_iommu=on",)),
+])
+def test_both_iommu_kernel_arguments_are_required(
+    tmp_path: Path, cmdline: str, missing: tuple[str, ...],
+) -> None:
+    root = _eligible_desktop(tmp_path)
+    _write(root, host.CHECK_PATHS[host.IOMMU_KARGS], cmdline + "\n")
+    status = host.probe_host(root)
+    assert status.failed == (host.IOMMU_KARGS,)
+    assert status.missing_kargs == missing
+    assert status.to_dict()["missing_kargs"] == list(missing)
+    assert "lacks " + " ".join(missing) in status.describe_failures(root)
 
 
 def test_only_listed_games_need_the_host_checks() -> None:

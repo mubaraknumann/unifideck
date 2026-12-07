@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from unifideck.auth import orchestrator as orchestrator_mod
+from unifideck.auth.browser_types import AuthCaptureResult
 from unifideck.auth.edge_browser.profile import EdgeProfileManager
 from unifideck.auth.sign_in_cookies import sign_in_sites, site_of
 from unifideck.core.types import AuthResult
@@ -58,7 +59,8 @@ async def test_run_flow_clears_the_sites_before_the_window_opens(monkeypatch: py
         cleared.append(list(sites))
 
     monkeypatch.setattr(orchestrator_mod, "clear_sign_in_cookies", record)
-    orch = orchestrator_mod.AuthOrchestrator(bus=MagicMock(emit=AsyncMock()), browser_monitor=MagicMock(), store_name="ea")
+    monitor = MagicMock(close_sign_in_browser=AsyncMock(side_effect=lambda: cleared.append(["<closed>"])))
+    orch = orchestrator_mod.AuthOrchestrator(bus=MagicMock(emit=AsyncMock()), browser_monitor=monitor, store_name="ea")
     monkeypatch.setattr(orch, "_spawn_background_task", lambda **_: AuthResult(success=True, store="ea"))
 
     async def url() -> str:
@@ -66,7 +68,47 @@ async def test_run_flow_clears_the_sites_before_the_window_opens(monkeypatch: py
 
     await orch.run_flow(get_url=url, allowed_uris=[], exchange_code=AsyncMock(), background=True, intercept=EA_REDIRECT)
 
-    assert cleared == [["ea.com"]]
+    # A leftover window from an earlier attempt goes first (#544), then the cookies.
+    assert cleared == [["<closed>"], ["ea.com"]]
+
+
+def _failing_orch(capture: AuthCaptureResult) -> tuple[Any, AsyncMock]:
+    monitor = MagicMock(
+        wait_for_redirect=AsyncMock(return_value=capture),
+        close_sign_in_browser=AsyncMock(),
+        close_oauth_tab=AsyncMock(return_value=True),
+    )
+    orch = orchestrator_mod.AuthOrchestrator(bus=MagicMock(emit=AsyncMock()), browser_monitor=monitor, store_name="ea")
+    orch._cfg.browser_launch_grace = 0
+    return orch, monitor.close_sign_in_browser
+
+
+@pytest.mark.parametrize(("capture", "exchange"), [
+    (AuthCaptureResult(success=False, error="timeout"), None),
+    (AuthCaptureResult(success=True, redirect_url="https://accounts.ea.com/x", params={}), None),
+    (AuthCaptureResult(success=True, redirect_url="https://accounts.ea.com/x", params={"code": "4/0Abad-code"}),
+     AuthResult(success=False, error="ea_exchange_failed: command_failed", store="ea")),
+], ids=["capture-failed", "no-code", "exchange-failed"])
+async def test_a_failed_sign_in_closes_its_browser(capture: AuthCaptureResult, exchange: AuthResult | None) -> None:
+    """A window left open makes the next sign-in exit at once (#544)."""
+    orch, closed = _failing_orch(capture)
+    result = await orch._await_redirect_and_exchange(
+        url="https://accounts.ea.com/connect/auth", allowed_uris=[],
+        exchange_code=AsyncMock(return_value=exchange), deadline=1,
+    )
+    assert not result.success
+    closed.assert_awaited()
+
+
+async def test_a_successful_sign_in_does_not_force_close_the_browser() -> None:
+    capture = AuthCaptureResult(success=True, redirect_url="https://accounts.ea.com/x", params={"code": "QUOxcode"})
+    orch, closed = _failing_orch(capture)
+    result = await orch._await_redirect_and_exchange(
+        url="https://accounts.ea.com/connect/auth", allowed_uris=[],
+        exchange_code=AsyncMock(return_value=AuthResult(success=True, store="ea")), deadline=1,
+    )
+    assert result.success
+    closed.assert_not_awaited()
 
 
 @pytest.mark.parametrize("cls", _STORES, ids=[c.__name__ for c in _STORES])

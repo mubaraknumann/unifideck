@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "커널 잠금",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "커널 인수 {{kargs}}"
+    },
+    "desktopFirst": "첫 실행은 데스크톱 모드에서 하세요. Epic이 안티치트 서비스를 설치하려고 그곳에서 비밀번호를 묻습니다."
   },
   "accountSwitch": {
     "title": "계정 변경 감지됨",

@@ -878,8 +878,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "核心鎖定",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "核心參數 {{kargs}}"
+    },
+    "desktopFirst": "請在桌面模式下首次啟動：Epic 會在那裡要求輸入密碼以安裝反作弊服務。"
   },
   "accountSwitch": {
     "title": "已偵測的帳號切換",

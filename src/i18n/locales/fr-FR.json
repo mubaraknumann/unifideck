@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "verrouillage du noyau",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "les arguments du noyau {{kargs}}"
+    },
+    "desktopFirst": "Lancez le jeu la première fois en mode Bureau : Epic y demande votre mot de passe pour installer son service anti-triche."
   },
   "accountSwitch": {
     "title": "Changement de compte détecté",

@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "カーネルロックダウン",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "カーネル引数 {{kargs}}"
+    },
+    "desktopFirst": "初回起動はデスクトップモードで行ってください。アンチチートサービスのインストールのため、Epic がそこでパスワードを求めます。"
   },
   "accountSwitch": {
     "title": "アカウントの変更を検出しました",

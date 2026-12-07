@@ -6,13 +6,15 @@ and captures the authorization code from the redirect URL the
 moment it appears.
 
 Lot 13a (file-cap split): the implementation is spread across
-four files to keep each under the 550-line volumetry gate:
+five files to keep each under the 550-line volumetry gate:
 
 * ``browser_types`` — ``AuthCaptureResult`` dataclass.
 * ``browser_url_parsing`` — URL helpers, redirect match,
   code-from-URL extraction, capture-result builders.
 * ``browser_content`` — page-body extraction via CDP websocket
   (Epic JSON blob, generic caller-supplied patterns).
+* ``browser_polling`` — polling-loop state, timeout result and the
+  offline fast-fail.
 * ``browser`` (this file) — ``OAuthBrowserMonitor`` class
   orchestrating the polling loop and CDP endpoints.
 
@@ -35,14 +37,13 @@ from .browser_content import (
     try_content_fallback,
     try_epic_content_capture,
 )
+from .browser_polling import _check_offline_fastfail, _init_polling_state, _make_timeout_result
 from .browser_types import AuthCaptureResult, ContentCapture, RedirectIntercept
 from .browser_url_parsing import (
-    build_network_unreachable_result,
     build_redirect_capture,
     build_url_code_capture,
     extract_code_from_url,
     extract_oauth_params,
-    is_navigation_error_url,
     is_oauth_relevant_url,
     match_redirect,
 )
@@ -57,11 +58,6 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_POLL_INTERVAL = 0.5  # seconds between tab list checks
 DEFAULT_OAUTH_TIMEOUT = 300  # seconds
-# How long the browser may sit on navigation-error page(s) with no
-# OAuth-relevant target before we declare the network unreachable and
-# fail fast. Long enough to ride out a transient blip / partial
-# recovery, far shorter than the 300s timeout.
-_OFFLINE_GRACE_SECONDS = 20.0
 
 
 # Public re-exports — keep the module's import surface stable
@@ -75,93 +71,6 @@ __all__ = [
     "extract_oauth_params",
     "match_redirect",
 ]
-
-
-def _init_polling_state() -> dict[str, Any]:
-    """Build the mutable state dict passed through the polling loop.
-
-    Four entries:
-
-    * ``monitored_urls`` — dedups URL inspection across loop
-      iterations; non-Epic URLs are added here after first sight.
-    * ``logged_urls`` — dedups the "OAuth page detected" INFO log
-      so a long-lived auth tab doesn't spam the log.
-    * ``content_extract_first_attempt`` — tracks URLs we've
-      already content-extracted from at least once, so failure
-      logging escalates from DEBUG to INFO only on the first
-      attempt per URL.
-    * ``last_heartbeat`` — monotonic timestamp of the last
-      heartbeat emit; the heartbeat helper resets it every 30s.
-    * ``error_since`` — monotonic timestamp when the browser first
-      landed on a navigation-error page with no OAuth-relevant
-      target in sight; ``None`` while things look healthy. Drives
-      the offline fast-fail grace window.
-    """
-    return {
-        "monitored_urls": set(),
-        "logged_urls": set(),
-        "content_extract_first_attempt": set(),
-        "last_heartbeat": 0.0,
-        "error_since": None,
-    }
-
-
-def _make_timeout_result(
-    state: dict[str, Any], start: float,
-) -> AuthCaptureResult:
-    """Build the timeout-failure result + emit the summary warning.
-
-    Called once when ``wait_for_redirect`` hits its deadline
-    without capturing anything. Log includes the count of
-    distinct URLs seen so ops can tell "user abandoned the
-    login" (zero unique URLs) from "user logged in but
-    redirect never fired" (many unique URLs).
-    """
-    elapsed = time.monotonic() - start
-    monitored = len(state["monitored_urls"])
-    logger.warning(
-        "[auth/browser] timeout after %.1fs — "
-        "no code found in %d unique URLs",
-        elapsed, monitored,
-    )
-    return AuthCaptureResult(
-        success=False,
-        error="timeout",
-        elapsed_seconds=elapsed,
-    )
-
-
-def _check_offline_fastfail(
-    all_targets: list[dict[str, Any]],
-    state: dict[str, Any],
-    start: float,
-) -> AuthCaptureResult | None:
-    """Fail fast when the browser is stuck offline.
-
-    Returns a ``network_unreachable`` result once navigation-error
-    pages have persisted for ``_OFFLINE_GRACE_SECONDS`` with no
-    OAuth-relevant target seen; ``None`` otherwise (keep polling).
-
-    The grace window matters: the network may recover mid-flow (the
-    tester's log showed partial recovery after a restart), so a
-    single error page must not abort the flow. Any OAuth-relevant
-    target resets the timer — real progress means the network works
-    for the login domain.
-    """
-    urls = [t.get("url", "") for t in all_targets if t.get("url")]
-    if any(is_oauth_relevant_url(u) for u in urls):
-        state["error_since"] = None
-        return None
-    if not any(is_navigation_error_url(u) for u in urls):
-        state["error_since"] = None
-        return None
-    now = time.monotonic()
-    if state["error_since"] is None:
-        state["error_since"] = now
-        return None
-    if now - state["error_since"] >= _OFFLINE_GRACE_SECONDS:
-        return build_network_unreachable_result(start)
-    return None
 
 
 class OAuthBrowserMonitor:
@@ -221,7 +130,9 @@ class OAuthBrowserMonitor:
         applies ``content.regex``.
         Used for stores (e.g. Epic) that embed the code in a
         JSON blob inside the page rather than a query parameter.
-        ``intercept``: see ``redirect_intercept``.
+        ``intercept``: see ``redirect_intercept``. When set, the intercepted
+        redirect is the only source of the code: a ``?code=`` in a tab URL
+        can belong to an identity provider mid-flow (Google sign-in on EA).
         """
         deadline = time.monotonic() + (
             timeout if timeout is not None
@@ -252,18 +163,11 @@ class OAuthBrowserMonitor:
                 state, cef_targets, edge_targets, all_targets,
             )
 
-            for target in all_targets:
-                result = await self._try_capture_target(
-                    target, allowed_uris, state, start,
-                )
-                if result is not None:
-                    return result
-
-            fallback = await try_content_fallback(
-                all_targets, content, start,
-            )
-            if fallback is not None:
-                return fallback
+            # With an interceptor, only the intercepted redirect counts.
+            if interceptor is None:
+                captured = await self._capture_from_targets(all_targets, allowed_uris, state, start, content)
+                if captured is not None:
+                    return captured
 
             offline = _check_offline_fastfail(all_targets, state, start)
             if offline is not None:
@@ -272,6 +176,22 @@ class OAuthBrowserMonitor:
             await asyncio.sleep(self._poll_interval)
 
         return _make_timeout_result(state, start)
+
+    async def _capture_from_targets(
+        self, all_targets: list[dict[str, Any]], allowed_uris: list[str], state: dict[str, Any],
+        start: float, content: ContentCapture | None,
+    ) -> AuthCaptureResult | None:
+        """A code read from any tab's URL or page content, if one has one yet."""
+        for target in all_targets:
+            result = await self._try_capture_target(target, allowed_uris, state, start)
+            if result is not None:
+                return result
+        return await try_content_fallback(all_targets, content, start)
+
+    async def close_sign_in_browser(self) -> bool:
+        """Close the sign-in browser, cleanly when it can. True if anything closed."""
+        from unifideck.auth.edge_browser.cdp_client import EdgeCDPClient
+        return await EdgeCDPClient(self._edge_cdp_port).close_all_targets(log_prefix="sign-in")
 
     async def close_oauth_tab(self, url_substring: str) -> bool:
         """Close the first tab whose URL contains ``url_substring``.

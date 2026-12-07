@@ -119,3 +119,47 @@ async def test_the_capture_names_the_page_to_close() -> None:
     capture = redirect_intercept.intercepted_capture(task, 0.0)  # type: ignore[arg-type]
     assert capture is not None and capture.code == "QUOx"
     assert capture.page_url == "https://accounts.ea.com/connect/auth?x=1"
+
+
+# ── #544: with an interceptor armed, a tab's ?code= is never the code ──
+
+_GOOGLE_HOP = "https://signin.ea.com/p/juno/login?token_type=google&code=4/0AfakeGoogleCode"
+
+
+def _monitor(monkeypatch: pytest.MonkeyPatch, caught: tuple[str, str] | None) -> Any:
+    from unittest.mock import MagicMock
+
+    from unifideck.auth import browser
+
+    async def endpoints() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        return [], [{"id": "t1", "type": "page", "url": _GOOGLE_HOP}]
+
+    async def capture(_port: int, _intercept: RedirectIntercept) -> tuple[str, str] | None:
+        if caught is None:
+            await asyncio.Event().wait()  # the 302 never comes
+        await asyncio.sleep(0.05)  # arrives after the Google hop is already in the tab
+        return caught
+
+    monkeypatch.setattr(browser, "capture_redirect", capture)
+    monitor = browser.OAuthBrowserMonitor(cdp_client=MagicMock())
+    monitor._poll_interval = 0.01
+    monkeypatch.setattr(monitor, "_poll_both_endpoints", endpoints)
+    return monitor
+
+
+async def test_a_provider_code_in_the_tab_is_not_taken_while_intercepting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monitor = _monitor(monkeypatch, None)
+    result = await monitor.wait_for_redirect([], timeout=0.2, intercept=_INTERCEPT)
+    assert not result.success and result.code != "4/0AfakeGoogleCode"
+
+
+async def test_the_intercepted_code_wins_over_a_provider_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    monitor = _monitor(monkeypatch, ("qrc:/html/login_successful.html?code=EAcode", "https://accounts.ea.com/x"))
+    result = await monitor.wait_for_redirect([], timeout=5, intercept=_INTERCEPT)
+    assert result.success and result.code == "EAcode"
+
+
+async def test_without_an_interceptor_a_code_in_the_tab_is_still_taken(monkeypatch: pytest.MonkeyPatch) -> None:
+    monitor = _monitor(monkeypatch, None)
+    result = await monitor.wait_for_redirect([], timeout=5)
+    assert result.success and result.code == "4/0AfakeGoogleCode"

@@ -38,6 +38,7 @@ export async function antiCheatStatusFor(
     eligible: res.eligible ?? false,
     steamos: res.steamos ?? false,
     failed: res.failed ?? [],
+    missing_kargs: res.missing_kargs ?? [],
     guide_url: res.guide_url ?? "",
   };
 }

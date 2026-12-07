@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "内核锁定",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "内核参数 {{kargs}}"
+    },
+    "desktopFirst": "请在桌面模式下首次启动：Epic 会在那里要求输入密码以安装反作弊服务。"
   },
   "accountSwitch": {
     "title": "检测到账号变更",

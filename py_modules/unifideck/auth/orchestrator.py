@@ -147,6 +147,9 @@ class AuthOrchestrator:
             return url_or_failure
         url = url_or_failure
 
+        # A window left from an earlier attempt would swallow the new one, and
+        # a running browser rewrites the cookies cleared next.
+        await self._close_sign_in_browser_safely()
         # A fresh login form, whatever the store: its sites come from the flow itself.
         await clear_sign_in_cookies(sign_in_sites(url, allowed_uris, content, intercept))
 
@@ -295,6 +298,7 @@ class AuthOrchestrator:
             return await self._emit_failed("monitor_crashed", str(e))
 
         if not capture.success:
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 capture.error or "capture_failed",
                 f"browser capture failed after "
@@ -316,6 +320,7 @@ class AuthOrchestrator:
                 self._store, len(code),
             )
         if not code:
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 "no_code",
                 f"redirect to {capture.redirect_url} carried no "
@@ -346,6 +351,7 @@ class AuthOrchestrator:
             result = await exchange_code(code)
         except Exception as e:
             logger.exception("[AuthOrchestrator/%s] exchange_code failed", self._store)
+            await self._close_sign_in_browser_safely()
             return await self._emit_failed(
                 "exchange_failed", str(e), url=url,
             )
@@ -359,6 +365,7 @@ class AuthOrchestrator:
                 self._store, getattr(result, "tokens_cached", "n/a"),
             )
         else:
+            await self._close_sign_in_browser_safely()
             await self._bus.emit(
                 Events.STORE_AUTH_FAILED,
                 store=self._store,
@@ -455,6 +462,13 @@ class AuthOrchestrator:
             store=self._store,
             url=url,
         )
+
+    async def _close_sign_in_browser_safely(self) -> None:
+        """Close the sign-in browser; never raise. A failed sign-in must not leave it open."""
+        try:
+            await self._monitor.close_sign_in_browser()
+        except Exception as e:
+            logger.debug("[AuthOrchestrator/%s] close_sign_in_browser failed (ignored): %s", self._store, e)
 
     async def _close_tab_safely(self, url_substring: str | None) -> None:
         """Attempt to close the OAuth tab; never raise on failure.

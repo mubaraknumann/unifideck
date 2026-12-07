@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "kernel-lockdown",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "de kernelparameters {{kargs}}"
+    },
+    "desktopFirst": "Start de game de eerste keer in de bureaubladmodus: Epic vraagt daar je wachtwoord om de anti-cheatdienst te installeren."
   },
   "accountSwitch": {
     "title": "Accountwijziging gedetecteerd",

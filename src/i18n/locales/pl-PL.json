@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "blokada jądra",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "argumenty jądra {{kargs}}"
+    },
+    "desktopFirst": "Pierwsze uruchomienie zrób w trybie pulpitu: tam Epic poprosi o hasło, aby zainstalować usługę anti-cheat."
   },
   "accountSwitch": {
     "title": "Wykryto zmianę konta",

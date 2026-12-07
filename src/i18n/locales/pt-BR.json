@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "bloqueio do kernel",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "os argumentos do kernel {{kargs}}"
+    },
+    "desktopFirst": "Faça a primeira execução no Modo Desktop: lá a Epic pede sua senha para instalar o serviço anti-cheat."
   },
   "accountSwitch": {
     "title": "Mudança de conta detectada",

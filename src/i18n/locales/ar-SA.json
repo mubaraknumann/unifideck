@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "قفل النواة",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "وسيطات النواة {{kargs}}"
+    },
+    "desktopFirst": "شغّل اللعبة أول مرة في وضع سطح المكتب: تطلب Epic كلمة المرور هناك لتثبيت خدمة مكافحة الغش."
   },
   "accountSwitch": {
     "title": "تم رصد تغيير الحساب",

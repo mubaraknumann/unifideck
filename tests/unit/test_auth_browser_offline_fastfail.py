@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from unifideck.auth import browser as browser_mod
-from unifideck.auth.browser import (
+from unifideck.auth import browser_polling as browser_mod
+from unifideck.auth.browser_polling import (
     _OFFLINE_GRACE_SECONDS,
     _check_offline_fastfail,
     _init_polling_state,

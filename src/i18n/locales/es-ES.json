@@ -839,8 +839,10 @@
       "secureBoot": "Secure Boot",
       "lockdown": "bloqueo del kernel",
       "tpm2": "TPM 2.0",
-      "iommu": "IOMMU"
-    }
+      "iommu": "IOMMU",
+      "iommuKargs": "los argumentos del kernel {{kargs}}"
+    },
+    "desktopFirst": "Haz el primer inicio en el modo Escritorio: allí Epic pide tu contraseña para instalar su servicio antitrampas."
   },
   "accountSwitch": {
     "title": "Cambio de cuenta detectado",
