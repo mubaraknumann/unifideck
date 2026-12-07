@@ -5,6 +5,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from unifideck.actions.unifideck_uri import SCOPE_FRONTEND, parse_unifideck_uri
+from unifideck.core.sync_queue import sync_plan
 from unifideck.rpc import RpcError
 
 if TYPE_CHECKING:
@@ -94,8 +95,13 @@ def _dispatch_refresh_library(action: Any,
     if sync_service is None:
         raise RpcError("service_unavailable", service="sync_service")
     store = action.args[0]
+    # A one-store run through the normal queue: it waits for an in-flight
+    # sync instead of racing it, and runs the post-sync phases for that
+    # store's games.
     _spawn_background(
-        sync_service.sync_single_store(store),
+        sync_service.enqueue(
+            sync_plan(stores=[store], source=f"refresh:{store}"),
+        ),
         name=f"refresh-library-{store}",
     )
 
@@ -107,7 +113,7 @@ def _dispatch_refresh_all(sync_service: SyncService | None) -> dict[str, Any]:
         raise RpcError("service_unavailable", service="sync_service")
 
     _spawn_background(
-        sync_service.sync_all(),
+        sync_service.enqueue(sync_plan(source="refresh:all")),
         name="refresh-all-libraries",
     )
 

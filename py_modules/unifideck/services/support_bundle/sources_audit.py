@@ -51,6 +51,11 @@ _SECRETS: tuple[SourceSpec, ...] = (
         expect="optional", writer="stores/amazon/amazon_auth.py",
     ),
     SourceSpec(
+        key="ea_auth_url", what="EA OAuth sign-in URL",
+        root="data", pattern="ea_auth_url.txt", policy="presence_only",
+        expect="optional", writer="stores/ea/auth.py",
+    ),
+    SourceSpec(
         key="gog_token", what="GOG access/refresh token",
         root="config", pattern="gog_token.json", policy="presence_only",
         expect="gog", writer="accounts/account_manager.py",
@@ -81,6 +86,31 @@ _SECRETS: tuple[SourceSpec, ...] = (
         root="data", pattern="butler/butler.db",
         policy="presence_only", expect="itch", writer="butler",
         note="Holds the itch.io API key: statted, never opened.",
+    ),
+    SourceSpec(
+        key="maxima_auth", what="maxima-cli's EA tokens",
+        root="data", pattern="ea/maxima/auth.toml",
+        policy="presence_only", expect="ea", writer="maxima-cli",
+        note="Holds EA access and refresh tokens: statted, never opened.",
+    ),
+    SourceSpec(
+        key="xbox_pc_license_cache", what="Xodus's offline game licences (Xbox PC)",
+        root="data", pattern="xbox_pc/license-cache/*", policy="presence_only",
+        expect="optional", writer="Xodus backend (run --license-cache)",
+        note="Encrypted licences bound to the account: statted, never opened.",
+    ),
+    SourceSpec(
+        key="ea_fingerprints", what="Each EA game's machine fingerprint, fixed at its first licence",
+        root="data", pattern="ea/maxima/fingerprints.json",
+        policy="presence_only", expect="optional", writer="maxima-cli (unifideck-licence-stability)",
+        note="Hardware-derived hashes that identify the machine: statted, never "
+             "opened. A refused fingerprint is named in the game's sidecar log.",
+    ),
+    SourceSpec(
+        key="ea_debug_switch", what="The EA debug-log switch (an empty marker file)",
+        root="data", pattern="ea/maxima/debug-log",
+        policy="presence_only", expect="optional", writer="the user, for diagnosis",
+        note="Present means the sidecar and Proton logs are verbose.",
     ),
     SourceSpec(
         key="ubisoft_upc_session", what="Ubisoft Connect session token",

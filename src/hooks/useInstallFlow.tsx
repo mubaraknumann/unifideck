@@ -6,12 +6,14 @@
  * download is queued :
  *  - Storage picker: `pickStorageForInstall` always runs first
  *    so the user chooses where the game lands.
- *  - GOG / Epic: fetch the store's install languages, prompt the
+ *  - GOG / Epic / EA: fetch the store's install languages, prompt the
  *    user via `<LanguageSelectModal>` when more than one is
  *    offered. Epic only reports languages for legendary's
  *    Selective Downloads titles, where the language packs are
  *    separate downloads; everything else comes back empty and
- *    installs without a prompt.
+ *    installs without a prompt. EA reports the build's locales
+ *    (claiming an EA Play game first, as EA serves build details
+ *    only for owned games).
  *  - A game paid for but not yet claimed (an itch.io bundle game, tag
  *    `claim_required`): the claim page opens first
  *    (`services/store/claim-flow.tsx`). Also run when `install_game`
@@ -22,7 +24,12 @@
  *    finished in place, with no dialog (`linkXboxPc`). When
  *    `install_game` refuses with a setup code (`xbox_pc_disabled`,
  *    `_runtime_missing`, `_not_signed_in`), setup runs and the install is
- *    retried once. No language picker: Xodus picks the package.
+ *    retried once. No language picker: Xodus picks the package. When the
+ *    game has DLC over 1 GiB, `DlcSelectModal` asks which to install
+ *    first (small DLC always installs with the game).
+ *  - A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): a
+ *    notice says whether this machine qualifies and offers Epic's setup
+ *    guide (`services/store/anticheat-flow.tsx`). It informs, never blocks.
  *  - Other stores: pass straight through.
  */
 import { useCallback, useState } from "react";
@@ -48,7 +55,13 @@ import {
   needsXboxPcSetup,
   runXboxPcSetup,
 } from "../services/store/xbox-pc-flow";
+import { confirmAntiCheatHost } from "../services/store/anticheat-flow";
 import { xboxPcSnapshot } from "./useXboxPcStatus";
+import { downloadSizeBytes } from "./useGameSize";
+import {
+  dlcListForInstall,
+  pickDlcForInstall,
+} from "../services/store/xbox-pc-dlc";
 
 /** Steam bridge shape — same minimal surface useGameActions
  *  consumes. */
@@ -58,27 +71,17 @@ interface SteamBridgeShape {
 }
 
 /** Languages response from `get_gog_game_languages` /
- *  `get_epic_game_languages`. GOG returns raw locale codes and the
- *  modal maps them to display labels; Epic's SDL configs carry their
- *  own names, so it also sends `labels`. */
+ *  `get_install_languages`. Locale codes the modal maps to display
+ *  labels; a store whose options carry their own names (Epic's SDL
+ *  configs) also sends `labels`. */
 interface LanguagesResponse {
   success: boolean;
   languages: string[];
   labels?: Record<string, string>;
+  /** With one option or none, install in the UI language rather than the
+   *  store's default (EA: Touchup writes it for the game). */
+  follow_ui?: boolean;
 }
-
-/** Which RPC reports a store's language list.
- *
- *  *Whether* a store has one is the backend's `has_language_picker`
- *  capability, not a list here — this map only records which of the two
- *  routes to call, which the payload does not carry. It used to double as
- *  the gate, making it a second copy of a per-store policy (audit register
- *  items 26/31). Keys must stay a subset of the capability set;
- *  `tests/unit/test_store_capabilities.py` pins the backend half. */
-const LANGUAGE_ROUTE: Record<string, "gog" | "epic" | undefined> = {
-  gog: "gog",
-  epic: "epic",
-};
 
 /**
  * Bundle returned by {@link useInstallFlow} — `start(game)`
@@ -100,8 +103,8 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
   const getGogLangs = useRPC<[string], LanguagesResponse>(
     rpcRoutes.getGogGameLanguages,
   );
-  const getEpicLangs = useRPC<[string], LanguagesResponse>(
-    rpcRoutes.getEpicGameLanguages,
+  const getStoreLangs = useRPC<[string, string], LanguagesResponse>(
+    rpcRoutes.getInstallLanguages,
   );
   const getStorageLocations = useRPC<[], StorageLocationsResponse>(
     rpcRoutes.getStorageLocations,
@@ -112,6 +115,17 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
   const start = useCallback(
     async (game: Game): Promise<Result | null> => {
       setWorking(true);
+      // While a picker is open the user is choosing, not installing: the
+      // button behind it must not read "Installing" yet. The modal covers
+      // it, so a second press cannot start a second flow meanwhile.
+      const whileChoosing = async <T,>(pick: () => Promise<T>): Promise<T> => {
+        setWorking(false);
+        try {
+          return await pick();
+        } finally {
+          setWorking(true);
+        }
+      };
       try {
         if (needsClaim(game)) {
           const claim = await claimBeforeInstall(game);
@@ -119,6 +133,9 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
         }
         if (needsXboxPcSetup(game, xboxPcSnapshot().status)) {
           if (!(await runXboxPcSetup())) return null;
+        }
+        if (!(await whileChoosing(() => confirmAntiCheatHost(game)))) {
+          return null;
         }
         const install = async (opts: {
           storage: string;
@@ -160,13 +177,43 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
           );
         }
 
+        // The row often carries no size (0): read the download size the
+        // game page shows ("Space required") instead.
+        let baseBytes = game.size_bytes ?? 0;
+        if (baseBytes <= 0 && game.app_id) {
+          baseBytes = await downloadSizeBytes(game.app_id);
+        }
+
+        // Xbox PC: large DLC is chosen before the storage picker, so the
+        // free-space check counts the game plus every DLC that will download.
+        let dlcBytes = 0;
+        if (isXboxPcRow(game)) {
+          const list = await dlcListForInstall(game);
+          const extra =
+            list == null
+              ? 0
+              : await whileChoosing(() =>
+                  pickDlcForInstall(
+                    game.store_game_id,
+                    game.title,
+                    list,
+                    baseBytes,
+                  ),
+                );
+          if (extra == null) return null;
+          dlcBytes = extra;
+        }
+
         console.log("[useInstallFlow] opening storage picker for", game.title);
-        const picked = await pickStorageForInstall(
-          game.title,
-          game.size_bytes,
-          currentLocations,
-          currentDefault,
-          setCustomPath,
+        const total = baseBytes + dlcBytes;
+        const picked = await whileChoosing(() =>
+          pickStorageForInstall(
+            game.title,
+            total > 0 ? total : undefined,
+            currentLocations,
+            currentDefault,
+            setCustomPath,
+          ),
         );
         if (!picked) {
           console.log("[useInstallFlow] storage picker cancelled");
@@ -179,12 +226,13 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
           customPath ?? "none",
         );
 
-        const fetchLangs =
+        // Whether a store has a picker is the backend's
+        // `has_language_picker` capability, never a list here. GOG keeps
+        // its own route; every other picker store answers the generic one.
+        const hasPicker =
           !isXboxPcRow(game) &&
-          storeHasCapability(game.store, "has_language_picker")
-            ? LANGUAGE_ROUTE[game.store]
-            : undefined;
-        if (!fetchLangs) {
+          storeHasCapability(game.store, "has_language_picker");
+        if (!hasPicker) {
           console.log(
             "[useInstallFlow] installing %s/%s with storage=%s",
             game.store,
@@ -193,18 +241,18 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
           );
           return await install({ storage });
         }
-        const langs = await (fetchLangs === "gog"
+        const langs = await (game.store === "gog"
           ? getGogLangs(game.store_game_id)
-          : getEpicLangs(game.store_game_id)
+          : getStoreLangs(game.store, game.store_game_id)
         ).catch(() => null);
         const list = langs?.languages ?? [];
         if (list.length <= 1) {
-          return await install({ language: list[0], storage });
+          const language =
+            list[0] ?? (langs?.follow_ui ? i18n.language : undefined);
+          return await install({ language, storage });
         }
-        const language = await pickLanguageViaModal(
-          game.title,
-          list,
-          langs?.labels,
+        const language = await whileChoosing(() =>
+          pickLanguageViaModal(game.title, list, langs?.labels),
         );
         if (!language) return null;
         return await install({ language, storage });
@@ -215,7 +263,7 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
     [
       actions,
       getGogLangs,
-      getEpicLangs,
+      getStoreLangs,
       getStorageLocations,
       locations,
       defaultLocation,

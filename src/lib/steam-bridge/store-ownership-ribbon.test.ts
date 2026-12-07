@@ -13,13 +13,11 @@ const callMock = vi.fn();
 vi.mock("@decky/api", () => ({ call: (...a: unknown[]) => callMock(...a) }));
 
 const routerHolder: { window: unknown } = { window: undefined };
-vi.mock("@decky/ui", () => ({
-  Router: {
-    get WindowStore() {
-      return { GamepadUIMainWindowInstance: routerHolder.window };
-    },
+(window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+  get WindowStore() {
+    return { GamepadUIMainWindowInstance: routerHolder.window };
   },
-}));
+};
 vi.mock("i18next", () => ({
   default: { t: (key: string) => `t:${key}`, dir: () => "ltr" },
 }));

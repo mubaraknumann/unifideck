@@ -43,6 +43,8 @@ import {
   type SaveSnapshot,
 } from "../../hooks/useCloudSaveStatus";
 import { StoragePathPicker } from "./StoragePathPicker";
+import { formatBytes, formatTimestamp } from "../../utils/format";
+import { UI, TEXT_MIN, withAlpha } from "../../lib/ui-colors";
 
 interface SyncResult {
   success?: boolean;
@@ -56,29 +58,6 @@ interface Props {
   /** Status the button already fetched — shown until the live hook refreshes. */
   initialStatus: CloudSaveStatus;
   closeModal: () => void;
-}
-
-function formatTs(ts: number | undefined): string {
-  if (!ts) return "—";
-  return new Date(ts * 1000).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatBytes(n: number | undefined): string {
-  if (!n) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  let value = n;
-  let i = 0;
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024;
-    i += 1;
-  }
-  return `${value.toFixed(i > 0 && value < 10 ? 1 : 0)} ${units[i]}`;
 }
 
 const rowStyle = {
@@ -218,8 +197,10 @@ export const CloudSaveModal: FC<Props> = ({
     if (snap.file_count)
       parts.push(t("play.cloudSave.filesCount", { count: snap.file_count }));
     if (snap.total_bytes) parts.push(formatBytes(snap.total_bytes));
-    if (snap.timestamp) parts.push(formatTs(snap.timestamp));
-    return parts.length ? parts.join(" · ") : t("play.cloudSave.noCloudData");
+    if (snap.timestamp) parts.push(formatTimestamp(snap.timestamp));
+    return parts.length
+      ? parts.join(" · ")
+      : t("play.cloudSave.unknownDetails");
   };
 
   // Inline folder picker mode — replaces the snapshot panel.
@@ -263,7 +244,7 @@ export const CloudSaveModal: FC<Props> = ({
               marginBottom: 14,
               padding: 10,
               borderRadius: 8,
-              background: "rgba(244, 180, 0, 0.08)",
+              background: withAlpha(UI.amber, 0.08),
             }}
           >
             <div
@@ -271,14 +252,14 @@ export const CloudSaveModal: FC<Props> = ({
                 display: "flex",
                 alignItems: "center",
                 gap: 10,
-                color: "#ffc107",
+                color: UI.amber,
                 fontSize: 13,
               }}
             >
               <FaExclamationTriangle size={18} />
               <span>{t("play.cloudSave.statusUnresolved")}</span>
             </div>
-            <span style={{ fontSize: 12, color: "#bbb" }}>
+            <span style={{ fontSize: 12, color: UI.subtle }}>
               {t("play.cloudSave.unresolvedHint")}
             </span>
             <DialogButton
@@ -306,16 +287,16 @@ export const CloudSaveModal: FC<Props> = ({
               marginBottom: 14,
               padding: 10,
               borderRadius: 8,
-              background: "rgba(255,255,255,0.04)",
+              background: UI.fillFaint,
             }}
           >
-            <span style={{ fontSize: 12, color: "#bbb" }}>
+            <span style={{ fontSize: 12, color: UI.subtle }}>
               {t("play.cloudSave.currentLocation")}
             </span>
             <span
               style={{
                 fontSize: 12,
-                color: "#ddd",
+                color: UI.text,
                 wordBreak: "break-all",
                 lineHeight: "1.4",
               }}
@@ -350,7 +331,7 @@ export const CloudSaveModal: FC<Props> = ({
             flexDirection: "column",
             gap: 10,
             marginBottom: 18,
-            backgroundColor: "rgba(255,255,255,0.05)",
+            backgroundColor: UI.fillFaint,
             padding: 15,
             borderRadius: 8,
           }}
@@ -359,7 +340,7 @@ export const CloudSaveModal: FC<Props> = ({
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <FaDesktop size={16} /> <span>{t("cloudSave.local")}</span>
             </div>
-            <span style={{ fontSize: 12, color: "#aaa" }}>
+            <span style={{ fontSize: 12, color: UI.subtle }}>
               {status.has_local_saves
                 ? describeSnap(local)
                 : t("play.cloudSave.statusNoSaves")}
@@ -369,7 +350,7 @@ export const CloudSaveModal: FC<Props> = ({
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <FaCloud size={16} /> <span>{t("cloudSave.cloud")}</span>
             </div>
-            <span style={{ fontSize: 12, color: "#aaa" }}>
+            <span style={{ fontSize: 12, color: UI.subtle }}>
               {remote
                 ? describeSnap(remote)
                 : status.cloud_supported === false
@@ -417,7 +398,7 @@ export const CloudSaveModal: FC<Props> = ({
               justifyContent: "center",
               gap: 8,
               fontSize: 12,
-              color: "#1a9fff",
+              color: UI.blue,
               marginTop: 8,
             }}
           >
@@ -428,8 +409,8 @@ export const CloudSaveModal: FC<Props> = ({
         {!syncing && status.auto_pull && (
           <div
             style={{
-              fontSize: 11,
-              color: "rgba(255,255,255,0.45)",
+              fontSize: TEXT_MIN,
+              color: UI.muted,
               textAlign: "center",
               marginTop: 4,
             }}

@@ -14,11 +14,17 @@
  * is in flight, useful for disabling buttons or showing a
  * spinner without each caller managing its own loading state.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useDownloads } from "../contexts/DownloadContext";
 import { invalidateGameInfo } from "./useGameInfo";
 import { bumpGameStateVersion } from "../lib/game-state-version";
 import { UpdateStore } from "../stores/update-store";
+import {
+  busyAppsVersion,
+  isAppBusy,
+  markAppBusy,
+  subscribeBusyApps,
+} from "../stores/busy-apps";
 import { RpcError } from "../api/rpc-errors";
 import type { Result, StoreId } from "../types/api";
 
@@ -75,9 +81,19 @@ export interface UseGameActionsResult {
  * @param game — the Game the actions apply to.
  * @returns set of memoised action callbacks.
  */
-export function useGameActions(bridge: SteamBridgeShape): UseGameActionsResult {
+/**
+ * @param appId — the game this caller shows, when it shows one. Its busy
+ *   state then also reflects an uninstall/update started from any other
+ *   surface for the same game (see stores/busy-apps).
+ */
+export function useGameActions(
+  bridge: SteamBridgeShape,
+  appId?: number | null,
+): UseGameActionsResult {
   const downloads = useDownloads();
-  const [isWorking, setWorking] = useState(false);
+  const [localWorking, setWorking] = useState(false);
+  useSyncExternalStore(subscribeBusyApps, busyAppsVersion);
+  const isWorking = localWorking || isAppBusy(appId);
 
   const install = useCallback(
     async (
@@ -103,6 +119,7 @@ export function useGameActions(bridge: SteamBridgeShape): UseGameActionsResult {
   const uninstall = useCallback(
     async (appId: number, deletePrefix = false) => {
       setWorking(true);
+      const release = markAppBusy(appId);
       try {
         const result = await downloads.uninstallGame(appId, deletePrefix);
         if (result?.success) {
@@ -113,6 +130,7 @@ export function useGameActions(bridge: SteamBridgeShape): UseGameActionsResult {
       } catch (err) {
         return refusalResult(err);
       } finally {
+        release();
         setWorking(false);
       }
     },
@@ -148,6 +166,7 @@ export function useGameActions(bridge: SteamBridgeShape): UseGameActionsResult {
   const update = useCallback(
     async (appId: number, store?: string, gameId?: string) => {
       setWorking(true);
+      const release = markAppBusy(appId);
       try {
         const result = await downloads.updateGame(appId);
         if (result?.success && store && gameId) {
@@ -159,11 +178,26 @@ export function useGameActions(bridge: SteamBridgeShape): UseGameActionsResult {
         }
         return result;
       } finally {
+        release();
         setWorking(false);
       }
     },
     [downloads],
   );
 
-  return { isWorking, install, uninstall, cancel, launch, terminate, update };
+  // One object per state change, not per render: callers put it in
+  // dependency lists, and a fresh object every render rebuilt every
+  // callback that depends on it.
+  return useMemo(
+    () => ({
+      isWorking,
+      install,
+      uninstall,
+      cancel,
+      launch,
+      terminate,
+      update,
+    }),
+    [isWorking, install, uninstall, cancel, launch, terminate, update],
+  );
 }

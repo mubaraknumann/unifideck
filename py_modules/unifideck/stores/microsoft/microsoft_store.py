@@ -156,8 +156,9 @@ class MicrosoftStore(MicrosoftAchievementsMixin, MicrosoftSaveStatusMixin, Brows
             self._config_manager, self._xbox_pc, self._xbox_pc.cli, cache=cache, bus=bus,
         )
         self._xbox_pc.sign_out_listeners.append(self._pc_library.clear)
-        self._xbox_hooks = XboxPcStoreHooks(
+        self.xbox_hooks = self._xbox_hooks = XboxPcStoreHooks(
             bus, self._xbox_pc, self._xbox_pc.cli, self._pc_library.title_for,
+            self._pc_library.owned_dlc.for_game,
         )
 
     @property
@@ -328,8 +329,8 @@ class MicrosoftStore(MicrosoftAchievementsMixin, MicrosoftSaveStatusMixin, Brows
                 error="auth_not_configured",
                 store="microsoft",
             )
+        # live.com is cleared by the orchestrator (it is in the sign-in URL); microsoft.com is not.
         self._edge.clear_store_cookies("microsoft.com")
-        self._edge.clear_store_cookies("live.com")
         return cast("AuthResult", await self._auth.start_auth())
 
     async def cancel_auth(self) -> Result:

@@ -36,6 +36,15 @@ function useCallback<T>(fn: T, _deps?: readonly unknown[]): T {
   return fn;
 }
 
+/** `useSyncExternalStore`: read the snapshot once; no subscription, since
+ *  a hook body here never re-renders. */
+function useSyncExternalStore<T>(
+  _subscribe: (listener: () => void) => () => void,
+  getSnapshot: () => T,
+): T {
+  return getSnapshot();
+}
+
 const React = {
   createElement: (
     type: unknown,
@@ -45,7 +54,8 @@ const React = {
   useMemo,
   useState,
   useCallback,
+  useSyncExternalStore,
 };
 
-export { useMemo, useState, useCallback };
+export { useMemo, useState, useCallback, useSyncExternalStore };
 export default React;

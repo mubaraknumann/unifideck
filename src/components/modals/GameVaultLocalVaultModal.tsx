@@ -30,6 +30,7 @@ import { ConfirmModal, DialogButton, Field } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 
 import { StoragePathPicker } from "./StoragePathPicker";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   /** Resolve/reject decides whether the caller closes the modal. Rejecting
@@ -61,8 +62,10 @@ export const GameVaultLocalVaultModal: FC<Props> = ({
     try {
       await onSubmit(vaultDir.trim());
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg || t("gamevault.errorConnection"));
+      // The backend's text is a raw exception; it goes to the log, and the
+      // form shows one translated sentence.
+      console.error("[GameVault] connect failed:", err);
+      setError(t("gamevault.errorConnection"));
     } finally {
       setLoading(false);
     }
@@ -123,7 +126,10 @@ export const GameVaultLocalVaultModal: FC<Props> = ({
         )}
 
         {error && (
-          <div style={{ color: "#ef4444", fontSize: "12px", padding: "4px 0" }}>
+          <div
+            role="alert"
+            style={{ color: UI.dangerText, fontSize: 13, padding: "4px 0" }}
+          >
             {error}
           </div>
         )}

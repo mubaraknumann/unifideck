@@ -84,7 +84,7 @@ class SyncResult(Result):
     # flag to auto-listen for the next SYNC_STARTED so the post-auth
     # refresh feels seamless without a polling loop.
     restart_pending: bool = False
-    # Provenance of the request — propagated from ``SyncRequest.source``
+    # Provenance of the request — propagated from ``SyncPlan.source``
     # ("manual" | "auth:<store>" | "background" | "scheduled"). Lets
     # callers and logs distinguish user-initiated syncs from
     # auto-triggered ones.

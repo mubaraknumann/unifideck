@@ -82,6 +82,8 @@ const XBOX_PC_CODE_KEYS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^xbox_filesystem_unsupported$/, "errors.download.xboxPcFilesystem"],
   [/^xbox_install_incomplete$/, "errors.download.xboxPcIncomplete"],
   [/^xbox_resolve_failed$/, "errors.download.xboxPcResolveFailed"],
+  // The backend could not parse the package. A retry fetches the same one.
+  [/^xbox_package_unreadable$/, "errors.download.xboxPcPackageUnreadable"],
   [/^xbox_market_unknown$/, "errors.download.xboxPcMarketUnknown"],
   [/^xbox_already_installed$/, "errors.download.xboxPcAlreadyInstalled"],
   [/^xbox_update_pending$/, "errors.download.xboxPcUpdatePending"],
@@ -90,6 +92,19 @@ const XBOX_PC_CODE_KEYS: ReadonlyArray<readonly [RegExp, string]> = [
     "errors.download.xboxPcGameRunning",
   ],
   [/^xbox_install_in_progress$/, "errors.download.lockConflict"],
+  // DLC (an Install or Update job's DLC step, or the game page's DLC list).
+  // A failed DLC stays chosen, so Play stays Update until it downloads.
+  [
+    /^xbox_dlc_failed$|^xbox_dlc_incomplete$/,
+    "errors.download.xboxPcDlcFailed",
+  ],
+  [
+    /^xbox_dlc_unavailable$|^xbox_dlc_choice$/,
+    "errors.download.xboxPcDlcUnavailable",
+  ],
+  [/^xbox_dlc_remove_failed$/, "errors.download.xboxPcDlcRemoveFailed"],
+  [/^xbox_dlc_nothing_pending$/, "errors.download.xboxPcDlcNothingPending"],
+  [/^xbox_dlc_unknown$/, "errors.download.xboxPcDlcUnknown"],
   // The folder's drive (an SD card, a USB drive) is not mounted. The record
   // is kept, so the game is found again once the drive is back.
   [/^xbox_install_unreachable$/, "errors.download.xboxPcDriveMissing"],
@@ -162,6 +177,15 @@ const CODE_KEYS: ReadonlyArray<readonly [RegExp, string]> = [
   // page on this code (`services/store/claim-flow.tsx`); the key is what
   // the user reads if it is reached any other way.
   [/^itch_claim_required$/, "errors.download.claimRequired"],
+  // EA (maxima-cli): the download or its checksum check failed, or the
+  // build's own exe path was not found among the files.
+  [/^ea_install_failed$/, "errors.download.processFailed"],
+  [/^ea_exe_not_found$/, "errors.download.directoryNotFound"],
+  [/^ea_uninstall_failed$/, "errors.download.uninstallIncomplete"],
+  [/^ea_game_not_in_library$|^ea_not_installed$/, "errors.download.generic"],
+  // EA Play: EA refused to add a subscription game to the account's library
+  // (the claim that precedes the first install of one).
+  [/^ea_claim_failed$/, "errors.download.eaClaimFailed"],
   // Uninstall refusals of a store that deletes the folder itself.
   [/^uninstall_refused_unsafe_path$/, "errors.download.uninstallRefused"],
   [
@@ -221,6 +245,23 @@ function classify(raw: string | undefined): Classified | null {
   return null;
 }
 
+/**
+ * The failure for the failed-download row, as a short headline plus an
+ * optional detail line. A recognised failure is one sentence and no detail.
+ * An unrecognised one gets the generic headline, with the CLI's own tail as
+ * the detail, so nothing is swallowed but raw tool output is never the
+ * headline.
+ */
+export function describeDownloadFailure(
+  raw: string | undefined,
+  t: TFunction,
+): { text: string; detail: string | null } {
+  const found = classify(raw);
+  if (found) return { text: t(found.key, found.params), detail: null };
+  const tail = (raw ?? "").replace(EXIT_PREFIX_RE, "").trim();
+  return { text: t("errors.download.generic"), detail: tail || null };
+}
+
 /** The failure as a sentence, for the failed-download row. */
 export function friendlyDownloadError(
   raw: string | undefined,
@@ -250,6 +291,7 @@ export function downloadErrorToast(raw: string | undefined): ToastString {
 const TOAST_KEYS: Readonly<Record<string, ToastKey>> = {
   "errors.download.authExpired": "toasts.downloadError.authExpired",
   "errors.download.claimRequired": "toasts.downloadError.claimRequired",
+  "errors.download.eaClaimFailed": "toasts.downloadError.eaClaimFailed",
   "errors.download.directoryNotFound": "toasts.downloadError.directoryNotFound",
   "errors.download.diskSpace": "toasts.downloadError.diskSpace",
   "errors.download.folderInUse": "toasts.downloadError.folderInUse",
@@ -276,6 +318,14 @@ const TOAST_KEYS: Readonly<Record<string, ToastKey>> = {
     "toasts.downloadError.xboxPcDriveMissing",
   "errors.download.xboxPcFilesystem": "toasts.downloadError.xboxPcFilesystem",
   "errors.download.xboxPcGameRunning": "toasts.downloadError.xboxPcGameRunning",
+  "errors.download.xboxPcDlcFailed": "toasts.downloadError.xboxPcDlcFailed",
+  "errors.download.xboxPcDlcUnavailable":
+    "toasts.downloadError.xboxPcDlcUnavailable",
+  "errors.download.xboxPcDlcRemoveFailed":
+    "toasts.downloadError.xboxPcDlcRemoveFailed",
+  "errors.download.xboxPcDlcNothingPending":
+    "toasts.downloadError.xboxPcDlcNothingPending",
+  "errors.download.xboxPcDlcUnknown": "toasts.downloadError.xboxPcDlcUnknown",
   "errors.download.xboxPcIncomplete": "toasts.downloadError.xboxPcIncomplete",
   "errors.download.xboxPcLicenseDenied":
     "toasts.downloadError.xboxPcLicenseDenied",
@@ -296,6 +346,8 @@ const TOAST_KEYS: Readonly<Record<string, ToastKey>> = {
     "toasts.downloadError.xboxPcRepairNoRecord",
   "errors.download.xboxPcResolveFailed":
     "toasts.downloadError.xboxPcResolveFailed",
+  "errors.download.xboxPcPackageUnreadable":
+    "toasts.downloadError.xboxPcPackageUnreadable",
   "errors.download.xboxPcRuntimeDamaged":
     "toasts.downloadError.xboxPcRuntimeDamaged",
   "errors.download.xboxPcRuntimeMissing":

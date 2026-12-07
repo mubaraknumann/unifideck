@@ -31,7 +31,9 @@ describe("clampToastField", () => {
   });
 
   it("cuts the end, so a trailing game title keeps its start", () => {
-    expect(clampToastField("Install: Hollow Knight Silksong", "en-US")).toBe("Install: Hollow…");
+    expect(clampToastField("Install: Hollow Knight Silksong", "en-US")).toBe(
+      "Install: Hollow Knigh…",
+    );
   });
 
   it("measures CJK by width, not by character count", () => {
@@ -41,8 +43,8 @@ describe("clampToastField", () => {
   });
 
   it("never splits a character from its combining mark", () => {
-    const clamped = clampToastField("é".repeat(20), "fr-FR");
-    expect(clamped).toBe("é".repeat(15) + "…");
+    const clamped = clampToastField("é".repeat(30), "fr-FR");
+    expect(clamped).toBe("é".repeat(21) + "…");
   });
 });
 
@@ -65,6 +67,6 @@ describe("translated toast text", () => {
   });
 
   it("still holds our own wording to the budget", () => {
-    expect(toastText("toasts.test.tooLong")).toBe("This wording is…");
+    expect(toastText("toasts.test.tooLong")).toBe("This wording is far t…");
   });
 });

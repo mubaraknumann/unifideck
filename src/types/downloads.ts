@@ -18,6 +18,8 @@ import type { Result, StoreId } from "./api";
  */
 export type DownloadStatus =
   | "queued"
+  // Held in the queue until resumed (Steam's "Unscheduled").
+  | "paused"
   | "running"
   | "complete"
   | "failed"
@@ -77,6 +79,13 @@ export interface DownloadItem {
   downloaded_bytes: number;
   total_bytes: number;
   speed_mbps: number;
+  /** Growth rate of the install directory, MiB/s. */
+  disk_mbps?: number;
+  /** Share of the finished install already on disk (0-100); null when the
+   *  folder or the expected size is unknown, and for updates. */
+  disk_percent?: number | null;
+  /** Expected on-disk size of the finished install; 0 when unknown. */
+  install_total_bytes?: number;
   eta_seconds: number;
   added_time: number;
   storage_location: StorageLocation;
@@ -92,6 +101,11 @@ export interface DownloadItem {
    *  game (enqueued via `update_game`), false for a fresh install.
    *  Drives the "Downloading Update" / "Update Queued" label. */
   is_update?: boolean;
+  /** Set on a fresh install: the Proton its prefix was set up on (latest
+   *  GE). Made the game's Steam compatibility tool when the install ends. */
+  proton_tool?: string | null;
+  /** False for a vendor-client install and during prefix setup. */
+  can_pause?: boolean;
 }
 
 /**
@@ -100,9 +114,15 @@ export interface DownloadItem {
  */
 export interface DownloadQueueInfo extends Result {
   current: DownloadItem | null;
+  /** Every in-flight row: the game downloading plus any finished game still
+   *  setting up its prefix (which no longer holds up the next download).
+   *  `current` is one of these. */
+  active?: DownloadItem[];
   queued: DownloadItem[];
   finished: DownloadItem[];
   state: "idle" | "running";
+  /** Pause-all is on: nothing starts until resumed. */
+  suspended?: boolean;
 }
 
 /**

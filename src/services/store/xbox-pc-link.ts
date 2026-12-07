@@ -27,7 +27,7 @@
  * Signing out of Microsoft signs out of both (backend `on_microsoft_logout`).
  * Failures toast (rule 8); nothing here opens a settings panel.
  */
-import { Router } from "@decky/ui";
+import { isAppRunning } from "../../lib/steam-bridge/kit";
 import { runtimeUsable } from "../../lib/xbox-pc-setup";
 import { xboxPcStore } from "../../stores/xbox-pc-store";
 import { signInXboxPc } from "../auth/xbox-pc-sign-in";
@@ -108,7 +108,7 @@ async function ensureBackend(status: XboxPcStatus): Promise<boolean> {
 
 /** A game on screen is never interrupted by a window it did not ask for. */
 function gameRunning(): boolean {
-  return Router.MainRunningApp != null;
+  return isAppRunning();
 }
 
 async function link(auto: boolean): Promise<boolean> {

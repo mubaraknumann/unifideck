@@ -12,13 +12,13 @@ stale disk cache. This pins the correct order: aggregate, then save.
 """
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 
 from unifideck.core import sync_finalize_mixin as m
 from unifideck.core.sync_generation import SyncGeneration
 from unifideck.core.sync_progress import SyncProgress
+from unifideck.core.sync_queue import sync_plan
+from unifideck.core.sync_run_tracker import RunTracker
 from unifideck.core.types import Game, SyncResult
 from unifideck.event_bus import EventBus
 
@@ -34,15 +34,20 @@ class _Svc(m._SyncFinalizeMixin):
         self._progress = SyncProgress()
         self._all_games: dict[str, list[Game]] = {}
         self._last_sync_time: float | None = None
-        self._post_sync_pending: set[str] = set()
         self._registered_phases: set[str] = set()
         self._generation = SyncGeneration()
-        self._watchdog_task: asyncio.Task[None] | None = None
+        self._tracker = RunTracker(self._on_run_end, watchdog_seconds=60)
         self._cache_snapshot = None
         self._registry = _Registry()
         self.calls: list[str] = []
 
+    def _spawn_size_backfill(self) -> None:
+        pass
+
     def _populate_app_ids(self, libraries: dict[str, list[Game]]) -> None:
+        pass
+
+    def _record_store_sync_times(self, fetched: object, errors: object) -> None:
         pass
 
     def _save_library_cache(self) -> None:
@@ -71,11 +76,8 @@ async def test_aggregate_runs_before_cache_save():
     libraries = {
         "epic": [Game(app_id=0, store="epic", store_game_id="a", title="A")],
     }
-    try:
-        await svc._finalize_sync(libraries, {}, total=1, started=0.0)
-    finally:
-        if svc._watchdog_task is not None:
-            svc._watchdog_task.cancel()
+    run = sync_plan().resolve(["epic"])
+    await svc._finalize_sync(libraries, {}, total=1, started=0.0, run=run)
 
     assert svc.calls == ["aggregate", "save"]
     # The mutation from aggregation must be visible to the save call —

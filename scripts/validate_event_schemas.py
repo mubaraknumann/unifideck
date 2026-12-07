@@ -102,6 +102,7 @@ CANONICAL_SCHEMA: dict[str, set[str]] = {
     "GAME_LAUNCHED":                {"app_id", "game_id", "store", "title"},
     "GAME_STOPPED":                 {"app_id", "elapsed_seconds", "exit_code", "game_id", "store", "terminated_by_signal"},
     "GAME_UNINSTALLED":             {"game_id", "store"},
+    "ACHIEVEMENTS_UPDATED":         {"game_id", "store"},
     # ``game_ids`` is the store's COMPLETE current set of updatable games,
     # not a delta — a game that drops out of it has had its update applied.
     "GAME_UPDATE_AVAILABLE":        {"game_ids", "store"},
@@ -126,7 +127,7 @@ CANONICAL_SCHEMA: dict[str, set[str]] = {
     "STORE_LOGOUT":                 {"store"},
     "STORE_REGISTERED":             set(),
     "SYNC_CANCELLED":               set(),
-    "SYNC_COMPLETE":                {"duration_ms", "errors", "fetch_artwork", "games", "is_force", "resync_artwork", "run_id", "skip_chain", "stores_synced"},
+    "SYNC_COMPLETE":                {"artwork_stores", "duration_ms", "errors", "fetch_artwork", "fetched_stores", "force_stores", "games", "is_force", "replace_art_stores", "run_id", "skip_chain", "stores_synced"},
     "SYNC_FAILED":                  {"error", "store"},
     "SYNC_PROGRESS":                {"current_game", "progress_percent", "status", "store", "synced_games", "total_games"},
     "SYNC_SKIPPED":                 {"reason", "store"},

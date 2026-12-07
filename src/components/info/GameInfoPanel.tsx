@@ -19,15 +19,18 @@
  * (matches staging's "simple" semantics).
  */
 import { FC, useState } from "react";
-import { Focusable } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
+import { useTranslation } from "react-i18next";
 import { useGameInfo } from "../../hooks/useGameInfo";
 import { useGameMetadata } from "../../hooks/useGameMetadata";
+import { useDlcLink } from "../../hooks/useDlcLink";
 import { useViewMode } from "../../hooks/useViewMode";
 import { GameInfoCompatRow } from "./GameInfoCompatRow";
 import { GameInfoInfoRow } from "./GameInfoInfoRow";
 import { GameInfoSynopsisSection } from "./GameInfoSynopsisSection";
 import { GameInfoNavButtons } from "./GameInfoNavButtons";
 import { GameAchievementsSummary } from "./GameAchievementsSummary";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   appId: number;
@@ -39,33 +42,66 @@ interface Props {
  *  level <head> we can collocate this with. */
 const PANEL_FOCUS_CSS = `
 @keyframes unifideck-focus-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
-  50%      { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); }
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6); }
+  50%      { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95); }
 }
 .unifideck-nav-button.gpfocus,
-.unifideck-nav-button:hover {
-  animation: unifideck-focus-breathe 1.5s ease-in-out infinite;
-}
-.unifideck-install-button.install-state   { background-color: #1a9fff; }
-.unifideck-install-button.uninstall-state { background-color: #d32f2f; }
-.unifideck-install-button.cancel-state    { background-color: #d32f2f; }
+.unifideck-nav-button:hover,
 .unifideck-game-info-row.gpfocus,
 .unifideck-synopsis-section.gpfocus {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
   animation: unifideck-focus-breathe 1.5s ease-in-out infinite;
+}
+.unifideck-install-button.uninstall-state { background-color: ${UI.danger}; }
+.unifideck-toggle-open:not(.gpfocus):not(:hover) {
+  background: ${UI.blue} !important;
+  color: ${UI.white} !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unifideck-nav-button.gpfocus,
+  .unifideck-nav-button:hover,
+  .unifideck-game-info-row.gpfocus,
+  .unifideck-synopsis-section.gpfocus { animation: none; }
 }
 `;
 
 export const GameInfoPanel: FC<Props> = ({ appId }) => {
   const { data: game } = useGameInfo(appId);
-  const { data: meta } = useGameMetadata(appId);
+  const {
+    data: meta,
+    error: metaError,
+    refresh: refreshMeta,
+  } = useGameMetadata(appId);
+  const { t } = useTranslation();
+  const dlcAction = useDlcLink(game);
   const { mode } = useViewMode();
   const [synopsisOpen, setSynopsisOpen] = useState(false);
 
   // QAM-driven hide: matches staging's "simple" mode (panel absent).
   if (mode === "compact") return null;
 
-  // Wait for both fetches before rendering anything — staging's
-  // panel has no transitional / spinner / error UI, and a partial
+  // A failed metadata read gets a line and Retry; the panel would
+  // otherwise stay missing for good with no hint why.
+  if (game && metaError) {
+    return (
+      <Focusable
+        flow-children="row"
+        style={{ display: "flex", alignItems: "center", gap: 12 }}
+      >
+        <span role="status" style={{ color: UI.muted, fontSize: 14 }}>
+          {t("gameInfoPanel.failedToLoadMetadata")}
+        </span>
+        <DialogButton
+          style={{ width: "auto", minWidth: 0, flex: "0 0 auto" }}
+          onClick={() => void refreshMeta()}
+        >
+          {t("common.retry")}
+        </DialogButton>
+      </Focusable>
+    );
+  }
+
+  // Otherwise wait for both fetches before rendering anything: a partial
   // render would flash the wrong layout.
   if (!game || !meta) return null;
 
@@ -96,7 +132,7 @@ export const GameInfoPanel: FC<Props> = ({ appId }) => {
         {synopsisOpen && meta.description && (
           <GameInfoSynopsisSection description={meta.description} />
         )}
-        <GameInfoNavButtons meta={meta} />
+        <GameInfoNavButtons meta={meta} dlcAction={dlcAction} />
       </Focusable>
     </>
   );

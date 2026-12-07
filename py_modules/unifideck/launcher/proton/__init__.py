@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable
 from unifideck.launcher.proton.handlers.battlenet import battlenet_launch
 from unifideck.launcher.types.errors import UmuRuntimeError
 
+from .handlers.ea import ea_launch
 from .handlers.epic import epic_launch
 from .handlers.generic import generic_launch
 from .handlers.ubisoft import ubisoft_launch
@@ -23,6 +24,7 @@ from .infrastructure.selector import (
     resolve_proton_path,
     select_managed_ge_proton,
     select_proton_version,
+    select_proton_with_source,
 )
 from .infrastructure.umu_runtime import (
     UMU_CACHE_DIR,
@@ -75,6 +77,7 @@ _STORE_LAUNCHERS: dict[str, Callable[[ProtonLaunchPlan], Awaitable[int]]] = {
     "battlenet": battlenet_launch,
     "ubisoft": ubisoft_launch,
     "epic": epic_launch,
+    "ea": ea_launch,
 }
 
 
@@ -150,6 +153,7 @@ __all__ = [
     "run_umu_with_retry",
     "select_managed_ge_proton",
     "select_proton_version",
+    "select_proton_with_source",
     "setup_prefix",
     "ubisoft_launch",
     "unrecoverable_runtime_variants",

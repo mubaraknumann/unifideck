@@ -27,6 +27,7 @@ import {
   compatTitleKey,
 } from "./CompatBadge";
 import { renderTestResults } from "../../lib/compat-tokens";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   meta: GameMetadata;
@@ -77,7 +78,7 @@ export const GameInfoDetailsModal: FC<Props> = ({ meta, closeModal }) => {
             {t(labelKey)}
           </span>
           {meta.title && (
-            <span style={{ color: "#c7d5e0", fontSize: 14, fontWeight: 600 }}>
+            <span style={{ color: UI.text, fontSize: 14, fontWeight: 600 }}>
               {meta.title}
             </span>
           )}
@@ -93,14 +94,14 @@ export const GameInfoDetailsModal: FC<Props> = ({ meta, closeModal }) => {
                   gap: 8,
                   padding: "6px 0",
                   fontSize: 13,
-                  color: "#acb2b8",
+                  color: UI.subtle,
                 }}
               >
                 {r.passed ? (
-                  <FaCheckCircle style={{ color: "#59bf40", flexShrink: 0 }} />
+                  <FaCheckCircle style={{ color: UI.green, flexShrink: 0 }} />
                 ) : (
                   <FaExclamationTriangle
-                    style={{ color: "#ffc82c", flexShrink: 0 }}
+                    style={{ color: UI.gold, flexShrink: 0 }}
                   />
                 )}
                 <span>{r.text}</span>
@@ -108,7 +109,7 @@ export const GameInfoDetailsModal: FC<Props> = ({ meta, closeModal }) => {
             ))}
           </ul>
         ) : (
-          <div style={{ color: "#8f98a0", fontSize: 13, fontStyle: "italic" }}>
+          <div style={{ color: UI.muted, fontSize: 13, fontStyle: "italic" }}>
             {t("gameInfoPanel.noTestResults")}
           </div>
         )}

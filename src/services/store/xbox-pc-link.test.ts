@@ -41,7 +41,9 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("@decky/ui", () => ({ Router: h.router }));
+vi.mock("../../lib/steam-bridge/kit", () => ({
+  isAppRunning: () => h.router.MainRunningApp != null,
+}));
 vi.mock("../../stores/xbox-pc-store", () => ({ xboxPcStore: h.store }));
 vi.mock("../auth/xbox-pc-sign-in", () => ({ signInXboxPc: h.signIn }));
 vi.mock("./xbox-pc-actions", () => ({ toastXboxPcError: h.toastError }));

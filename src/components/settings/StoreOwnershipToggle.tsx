@@ -5,7 +5,8 @@
  * the next store page without a restart.
  */
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+import { ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useStoreOwnershipEnabled } from "../../hooks/useStoreOwnershipEnabled";
 

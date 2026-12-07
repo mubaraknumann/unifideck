@@ -48,6 +48,7 @@ from unifideck.launcher.xbox_pc.install_records import (
     touch_install_record,
 )
 from unifideck.launcher.xbox_pc.layout import game_dir_for, install_root_for
+from unifideck.stores.shared.install_target import announce_install_target
 
 from . import install_steps as steps
 from .errors import InstallError
@@ -251,6 +252,8 @@ class XboxPcInstaller:
         await steps.check_backend(self._cli)
         root = install_root_for(base_path, target.pid)
         record = await self._prepare(target, root)
+        # No size: the CLI's ``totalBytes`` is what is left to fetch, not the game.
+        await announce_install_target(progress_cb, game_dir_for(root))
         return await self._download(record, root, progress_cb)
 
     async def _prepare(self, target: InstallTarget, root: Path) -> dict[str, Any]:

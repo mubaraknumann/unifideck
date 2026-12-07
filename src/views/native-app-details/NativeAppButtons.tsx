@@ -28,7 +28,10 @@ const UninstallButton: FC<{ appId: number }> = ({ appId }) => {
     (state.kind === "pc-unsupported" && state.installed);
   if (!installed) return null;
   return (
-    <div className={getNativeClasses().playBar.MenuButtonContainer}>
+    <div
+      className={getNativeClasses().playBar.MenuButtonContainer}
+      data-unifideck-uninstall=""
+    >
       {/* Our icon-button rules (padding 0, 24 px glyph, focus states):
           without them Steam's DialogButton padding squeezes the glyph to
           0 px wide. Scoped to `unifideck-*`, inline so they land in this

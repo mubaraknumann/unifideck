@@ -36,13 +36,29 @@ export function useGamePlaytime(
   store: string | null | undefined,
   gameId: string | null | undefined,
 ): PlaytimeEntry | undefined {
-  const [entry, setEntry] = useState<PlaytimeEntry | undefined>(undefined);
+  return useGamePlaytimeState(store, gameId).entry;
+}
+
+/**
+ * {@link useGamePlaytime}, plus whether the read has finished (resolved or
+ * failed). Lets a caller show a placeholder while the read is in flight
+ * instead of "Never played", which then flipped to a real date.
+ */
+export function useGamePlaytimeState(
+  store: string | null | undefined,
+  gameId: string | null | undefined,
+): { entry: PlaytimeEntry | undefined; settled: boolean } {
+  const [state, setState] = useState<{
+    entry: PlaytimeEntry | undefined;
+    settled: boolean;
+  }>({ entry: undefined, settled: false });
 
   useEffect(() => {
     if (!store || !gameId) {
-      setEntry(undefined);
+      setState({ entry: undefined, settled: true });
       return;
     }
+    setState({ entry: undefined, settled: false });
     let cancelled = false;
     void call<[string, string], unknown>(rpcRoutes.getPlaytime, store, gameId)
       .then((raw) => {
@@ -51,15 +67,16 @@ export function useGamePlaytime(
           route: rpcRoutes.getPlaytime,
           throwing: false,
         });
-        setEntry(data ?? undefined);
+        setState({ entry: data ?? undefined, settled: true });
       })
       .catch(() => {
         /* playtime is best-effort — leave undefined (Steam fallback) */
+        if (!cancelled) setState({ entry: undefined, settled: true });
       });
     return () => {
       cancelled = true;
     };
   }, [store, gameId]);
 
-  return entry;
+  return state;
 }

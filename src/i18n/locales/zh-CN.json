@@ -42,7 +42,6 @@
     "defaultUpdated": "默认存储位置已更新",
     "isDefault": "默认",
     "setDefault": "设为默认",
-    "customPath": "自定义路径",
     "up": "↑ 返回上级",
     "refresh": "刷新",
     "useThisPath": "使用此路径"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "存储位置已更新",
     "toastUpdatedBody": "新游戏将安装到 {{location}}",
     "toastFailedTitle": "更新失败",
-    "toastFailedBody": "{{error}}",
     "unknown": "未知",
     "browseButton": "浏览...",
     "clearCustom": "清除自定义位置",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "该位置不可写",
     "validationErrors.notFound": "目录不存在",
     "validationErrors.homeRoot": "无法使用用户根目录",
-    "freeSpaceLabel": "{{label}} (剩余 {{freeSpace}} GB)"
+    "freeSpaceLabel": "{{label}} (剩余 {{freeSpace}} GB)",
+    "listFailed": "无法打开此文件夹",
+    "parentFolder": "上级文件夹"
   },
   "downloadsTab": {
     "currentDownload": "当前下载",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "正在通过 {{client}} 安装",
     "extractingMessage": "正在解压文件...",
     "verifyingMessage": "正在校验文件... {{pct}}%",
-    "installingViaClientMessage": "请按照 {{client}} 窗口的提示完成安装..."
+    "installingViaClientMessage": "请按照 {{client}} 窗口的提示完成安装...",
+    "installedLoadFailed": "无法加载已安装的游戏",
+    "loadFailed": "无法加载下载"
   },
   "cloudSave": {
     "title": "云端存档冲突",
@@ -139,17 +141,12 @@
     "useCloud": "使用云端存档",
     "useLocal": "使用本地存档",
     "unknownDate": "未知",
-    "toastUsingCloudTitle": "使用云端存档中",
-    "toastUsingCloudBody": "正在下载 {{game}} 的云端存档",
-    "toastUsingLocalTitle": "使用本地存档中",
-    "toastUsingLocalBody": "正在上传 {{game}} 的本地存档",
-    "toastErrorTitle": "错误",
-    "toastErrorBody": "无法解决存档冲突",
     "filesSize": "{{count}} 个文件 · {{size}}",
-    "uploadBlockedEmpty": "已跳过 {{game}} 的云上传。未找到本地存档"
+    "uploadBlockedEmpty": "已跳过 {{game}} 的云上传。未找到本地存档",
+    "decideLater": "稍后决定"
   },
   "storeConnections": {
-    "title": "商店连接",
+    "title": "商店",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -160,7 +157,30 @@
     "authenticate": "登录",
     "error": "错误。请检查日志",
     "storefrontOpening": "正在打开 {{store}} 商店...",
-    "storefrontFailed": "无法打开 {{store}} 商店"
+    "storefrontFailed": "无法打开 {{store}} 商店",
+    "expired": "登录已过期",
+    "loadFailed": "无法加载商店",
+    "openStore": "打开 {{store}} 商店",
+    "signInProblem": "无法检查登录状态",
+    "signOut": "退出登录",
+    "signOutBody": "需要重新登录才能使用其游戏。",
+    "signOutTitle": "要退出 {{store}} 吗？",
+    "queued": "排队中",
+    "done": "完成",
+    "failed": "同步失败",
+    "cancelled": "已取消",
+    "syncGames": "同步游戏",
+    "syncImages": "同步图片",
+    "progressGames": "{{done}}/{{count}} 款游戏",
+    "progressGames_other": "{{done}}/{{count}} 款游戏",
+    "progressImages": "{{done}}/{{count}} 张图片",
+    "progressImages_other": "{{done}}/{{count}} 张图片",
+    "options": "{{store}} 选项",
+    "gamesListed": "已列出的游戏：{{count}}",
+    "replaceImages": "替换所有图片",
+    "replaceImagesTitle": "要替换 {{store}} 的图片吗？",
+    "replaceImagesBody": "将重新下载所有图片。你自己设置的图片也会被替换。",
+    "replaceImagesConfirm": "替换"
   },
   "librarySync": {
     "title": "游戏库同步",
@@ -178,18 +198,19 @@
     "rawgMetadataDownloaded": "RAWG 元数据: {{synced}} / {{total}}",
     "compatChecked": "兼容性数据: {{synced}} / {{total}}",
     "cancelling": "正在取消…",
-    "error": "错误"
+    "cooldown": "{{secs}} 秒后可再次同步",
+    "storesFailed": "未同步：{{stores}}"
   },
   "cleanup": {
     "title": "清理",
-    "deleteAll": "删除所有 UNIFIDECK 库和缓存",
     "modalTitle": "删除所有 Unifideck 数据？",
     "modalDescription": "这将删除所有的 Unifideck 快捷方式、Steam 封面图、保存的商店登录状态和缓存数据。已安装的游戏仍将保留在磁盘上，可以重新同步。激活下方的破坏性模式可同时删除已安装的游戏文件。",
     "deleteFilesLabel": "同时删除已安装的游戏文件 (破坏性)",
     "deleteFilesDescription": "删除安全根目录下每个 Unifideck 游戏在磁盘上的安装目录。",
     "confirmDelete": "是的，删除全部",
     "cancel": "取消",
-    "deleting": "正在删除..."
+    "deleting": "正在删除...",
+    "removeAll": "移除所有 Unifideck 数据"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (zh-CN).",
@@ -257,7 +278,8 @@
       "openStorageManager": "释放空间",
       "retryLibrarySync": "刷新游戏库",
       "retrySync": "重试",
-      "signInToStore": "登录"
+      "signInToStore": "登录",
+      "openSetupGuide": "设置指南"
     },
     "auth": {
       "accessDenied": "登录被拒绝",
@@ -272,7 +294,9 @@
       "networkBody": "无网络连接",
       "noXboxProfile": "无 Xbox 个人资料",
       "regionUnavailable": "所在地区不可用",
-      "signingIn": "正在登录…"
+      "signingIn": "正在登录…",
+      "signOutFailed": "退出失败",
+      "signedOut": "已退出登录"
     },
     "backendUnavailableMessage": "无响应",
     "cancelFailed": "无法取消",
@@ -302,6 +326,7 @@
     "downloadError": {
       "authExpired": "登录已过期",
       "claimRequired": "请先在 itch 领取",
+      "eaClaimFailed": "领取失败",
       "directoryNotFound": "找不到文件",
       "diskSpace": "空间不足",
       "folderInUse": "文件夹被占用",
@@ -332,6 +357,7 @@
       "xboxPcNeedsChoice": "有多个版本",
       "xboxPcNoPackage": "无 PC 安装包",
       "xboxPcOldPartial": "残留旧副本",
+      "xboxPcPackageUnreadable": "无法读取安装包",
       "xboxPcRepairNoRecord": "未安装",
       "xboxPcResolveFailed": "查找失败",
       "xboxPcRuntimeDamaged": "运行环境已损坏",
@@ -340,7 +366,12 @@
       "xboxPcUnsupportedPlan": "订阅方案不支持",
       "xboxPcUnsupportedPackage": "UWP 不支持",
       "xboxPcUpdatePending": "请先完成更新",
-      "xboxRefused": "Xbox 拒绝请求"
+      "xboxRefused": "Xbox 拒绝请求",
+      "xboxPcDlcFailed": "DLC 下载失败",
+      "xboxPcDlcUnavailable": "无 PC 版 DLC",
+      "xboxPcDlcRemoveFailed": "未能删除",
+      "xboxPcDlcNothingPending": "无需下载",
+      "xboxPcDlcUnknown": "无法读取 DLC"
     },
     "downloadQueued": "已加入队列",
     "edgeInstallFailed": "安装失败",
@@ -361,6 +392,7 @@
       "epic": "Epic Games",
       "executable": "游戏可执行文件",
       "fullReset": "完全重置",
+      "game": "{{gameTitle}}",
       "gameLaunch": "启动游戏",
       "gameRepair": "修复游戏",
       "gameSetup": "游戏设置",
@@ -378,6 +410,7 @@
       "xboxLibrary": "Xbox 游戏库",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "可以开始游戏",
     "itchKeyRejectedMessage": "请重新登录",
     "launcher": {
       "attemptingInstall": "正在获取 {{version}}",
@@ -410,14 +443,19 @@
       "installingPrerequisites": "正在装前置组件…",
       "installingRedistMessage": "正在添加运行库…",
       "installingRedistributables": "正在添加依赖库",
-      "installingUbisoftMessage": "请在应用中安装",
       "invalidCountry": "国家无效",
+      "activationLimit": "电脑数量超限",
+      "fingerprintChanged": "电脑 ID 已变",
+      "licenceRefused": "无许可证",
       "launcherError": "无法启动",
       "nativeExitedEarly": "立即退出",
       "prefixInitialized": "前缀已就绪",
       "prerequisitesFailedMessage": "前置组件不完整",
       "prerequisitesInstalled": "前置组件已就绪",
       "protonDamagedMessage": "正在重新下载",
+      "protonRepairHeld": "已损坏：{{version}}",
+      "chosenProtonMissing": "未安装：{{version}}",
+      "chosenProtonFailed": "失败：{{version}}",
       "protonReadyBody": "已安装 {{version}}",
       "protonSwitchedTo": "正在使用 {{version}}",
       "redistributablesInstalled": "依赖库已添加",
@@ -451,6 +489,7 @@
       "xboxPcLaunchFailed": "无法启动",
       "xboxPcLicenseDenied": "无许可证",
       "xboxPcNotDownloaded": "正在获取文件…",
+      "xboxPcDlcPending": "正在获取 DLC…",
       "xboxPcNotInstalled": "未安装",
       "xboxPcPrefixFailed": "前缀创建失败",
       "xboxPcRestartLoop": "反复重启",
@@ -460,7 +499,10 @@
       "xboxPcSteamRootMissing": "找不到 Steam 文件夹",
       "xboxPcVcRedistMissing": "缺少 VC++",
       "xboxPcVcRuntimeFailed": "VC++ 安装失败",
-      "launchingGame": "正在启动…"
+      "launchingGame": "正在启动…",
+      "eacRuntimeMissing": "需要 EAC",
+      "antiCheatSteamOs": "不支持 SteamOS",
+      "antiCheatHostUnsupported": "此电脑不支持"
     },
     "library": {
       "syncStoreFailed": "失败：{{store}}",
@@ -483,9 +525,11 @@
       "xboxPcOnly": "仅限 PC 游戏",
       "xboxPcSignInNeeded": "请重新登录"
     },
+    "ubisoftLibraryUnreadableMessage": "无法读取游戏",
     "ubisoftSignInExpiredMessage": "请重新登录",
     "uninstallDone": "已卸载",
     "updateQueued": "已加入队列",
+    "updateReady": "更新完成",
     "updater": {
       "checkComplete": "检查完成",
       "checkFailed": "检查失败",
@@ -550,7 +594,11 @@
       "xodusFailed": "检查失败",
       "xodusNotReady": "Xodus 未就绪"
     },
-    "xboxPcSignedInBody": "已登录"
+    "xboxPcSignedInBody": "已登录",
+    "actionFailed": "操作失败",
+    "clearFailed": "无法清除",
+    "migrateFailed": "迁移失败",
+    "syncIncomplete": "同步未完成"
   },
   "uninstallModal": {
     "title": "确认卸载",
@@ -612,6 +660,7 @@
       "ubisoftUmuMissing": "未找到 umu-run。运行 Ubisoft 游戏所必需",
       "generic": "安装失败。请查看日志了解详细信息",
       "claimRequired": "请先在 itch.io 上从合集中领取此游戏",
+      "eaClaimFailed": "EA 未将此游戏添加到你的游戏库。请检查 EA Play 订阅是否有效。",
       "xboxPcDisabled": "请先在 Unifideck 设置中开启 Xbox PC 游戏。",
       "xboxPcRuntimeMissing": "请先在 Unifideck 设置中安装 Xbox PC 组件。",
       "xboxPcRuntimeDamaged": "Xbox PC 组件未通过校验和检查。请在 Unifideck 设置中重新安装。",
@@ -634,12 +683,18 @@
       "xboxPcUpdatePending": "此游戏的更新尚未完成。请先运行更新。",
       "xboxPcDriveMissing": "存放此游戏的驱动器未连接。请连接后重试。",
       "xboxPcOldPartial": "无法删除此游戏在另一个驱动器上未完成的下载。请在该驱动器上删除后重试。",
+      "xboxPcPackageUnreadable": "暂不支持此安装包格式。",
       "xboxPcRepairNoRecord": "没有可修复的安装。请安装游戏。",
       "xboxPcGameRunning": "请先关闭游戏，然后重试。",
       "xboxPcComponentsBusy": "Xbox PC 组件正在更新。请一分钟后重试。",
       "xboxPcBackendFailed": "Xodus 因错误而停止。请重试，如果仍然失败，请收集日志。",
       "uninstallRefused": "该文件夹中还有另一个游戏，因此未将其删除。",
-      "uninstallIncomplete": "部分游戏文件无法删除。"
+      "uninstallIncomplete": "部分游戏文件无法删除。",
+      "xboxPcDlcFailed": "部分 DLC 未能下载。按“更新”重试，或在游戏的 DLC 页面取消勾选，以在没有它们的情况下游玩。",
+      "xboxPcDlcUnavailable": "此 DLC 没有适用于该游戏的 PC 安装包。",
+      "xboxPcDlcRemoveFailed": "无法删除该 DLC 的文件。请关闭游戏后重试。",
+      "xboxPcDlcNothingPending": "该游戏没有等待下载的 DLC。",
+      "xboxPcDlcUnknown": "无法读取该游戏的 DLC。请检查网络连接，然后重新打开游戏页面。"
     },
     "unknown": "未知错误",
     "steamAppsUnavailable": "SteamClient.Apps API 不可用"
@@ -701,18 +756,8 @@
     "microsoft": "Microsoft",
     "battlenet": "Battle.net",
     "gamevault": "GameVault",
-    "itch": "itch.io"
-  },
-  "unifiedLibrary": {
-    "error": "Unifideck 错误",
-    "errorLoadingView": "无法加载统一的库视图",
-    "checkConsole": "有关详细信息，请检查浏览器控制台",
-    "errorLoadingGames": "加载游戏时出错",
-    "tryReloading": "请尝试重新加载插件或检查控制台",
-    "storeLabel": "商店:",
-    "allStores": "所有商店",
-    "searchPlaceholder": "搜索游戏...",
-    "library": "库"
+    "itch": "itch.io",
+    "ea": "EA"
   },
   "gameInfoPanel": {
     "loading": "正在加载游戏信息...",
@@ -761,12 +806,12 @@
       "unknown": "未知"
     },
     "failedToLoadMetadata": "加载元数据失败",
-    "lastSession": "上次游玩：解锁了 {{names}}"
+    "lastSession": "上次游玩：解锁了 {{names}}",
+    "collectionsHeader": "所在收藏夹"
   },
   "gameDetailsSettings": {
     "title": "游戏详情页面视图",
-    "simple": "精简",
-    "detailed": "详细"
+    "simpleLabel": "简洁游戏详情"
   },
   "installLanguageModal": {
     "title": "选择语言",
@@ -783,6 +828,22 @@
     "openFailed": "无法打开 itch.io 领取页面",
     "notClaimed": "游戏未被领取，因此安装没有开始"
   },
+  "antiCheatModal": {
+    "title": "Linux 版 Easy Anti-Cheat（测试版）",
+    "ready": "{{title}} 使用 Epic 的 Linux 版 Easy Anti-Cheat（测试版）。此电脑通过了 Unifideck 能读取的检查，其余项目由 Epic 在游戏启动时检查。",
+    "steamos": "{{title}} 暂时无法在 SteamOS 上运行。Epic 的反作弊目前只支持部分桌面 Linux 系统。你仍可安装，但它不会在此设备上启动。",
+    "unsupported": "按照 Epic 设置指南，{{title}} 需要开启 Secure Boot、TPM 2.0 和 IOMMU。此电脑缺少：{{missing}}。你可以现在安装，在游玩前完成设置。",
+    "install": "仍要安装",
+    "guide": "设置指南",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "内核锁定",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU",
+      "iommuKargs": "内核参数 {{kargs}}"
+    },
+    "desktopFirst": "请在桌面模式下首次启动：Epic 会在那里要求输入密码以安装反作弊服务。"
+  },
   "accountSwitch": {
     "title": "检测到账号变更",
     "description": "您已登录不同的 Steam 账号。您希望如何处理 Unifideck 的数据？",
@@ -791,10 +852,7 @@
     "freshStart": "全新开始",
     "freshStartDescription": "清空已保存的商店登录状态，以便连接其他 Epic/GOG/Amazon/Ubisoft 账号",
     "skip": "跳过",
-    "toastMigrateTitle": "迁移已完成",
-    "toastMigrateBody": "已迁移 {{shortcuts}} 个快捷方式，{{artwork}} 张封面",
-    "toastClearTitle": "已清除认证凭据",
-    "toastClearBody": "商店的登录状态已重置。您现在可以登录其他账号。"
+    "freshStartConfirmTitle": "要退出所有商店吗？"
   },
   "ubisoftAuth": {
     "title": "登录 Ubisoft Connect",
@@ -836,7 +894,8 @@
     "working": "正在处理…",
     "loading": "正在加载…",
     "free": "免费",
-    "close": "关闭"
+    "close": "关闭",
+    "retry": "重试"
   },
   "info": {
     "expandDetails": "展开详情",
@@ -905,7 +964,7 @@
       "download": "下载云端存档",
       "filesCount": "{{count}} 个文件",
       "label": "云端存档",
-      "menuTitle": "云端存档。{{game}}",
+      "menuTitle": "云端存档：{{game}}",
       "noCloudData": "未知",
       "noCloudSupport": "不支持云端存档",
       "setLocation": "设置存档位置",
@@ -921,9 +980,10 @@
       "changeLocation": "更改位置",
       "resetLocation": "重置为自动",
       "statusInSync": "云存档已是最新",
-      "xboxWaitingUpload": "等待上传",
-      "xboxWaitingLaunch": "等待启动",
-      "checkConnection": "请检查网络连接"
+      "statusWaitingUpload": "等待上传",
+      "statusWaitingLaunch": "等待启动",
+      "checkConnection": "请检查网络连接",
+      "unknownDetails": "详情未知"
     },
     "exe": {
       "browse": "浏览…",
@@ -933,9 +993,11 @@
       "reset": "重置为默认可执行文件",
       "resetButton": "重置为默认",
       "subtitle": "选择此游戏启动的文件（例如：跳过启动器并直接运行游戏）。工作目录和云端存档不受影响。",
-      "title": "更改可执行文件。{{game}}",
+      "title": "更改可执行文件：{{game}}",
       "unavailable": "无法读取此游戏的文件夹。"
-    }
+    },
+    "playFrom": "游玩来源",
+    "thisDevice": "此设备"
   },
   "playMeta": {
     "spaceRequired": "所需空间",
@@ -955,24 +1017,21 @@
     "empty": "没有正在进行的下载。从您的库中安装游戏即可在此处查看。",
     "current": "正在下载",
     "queued": "排队队列",
-    "finished": "最近完成",
     "cancel": "取消",
     "removeFromQueue": "移出队列",
     "play": "游玩",
     "update": "更新",
-    "outcome": {
-      "queued": "队列中",
-      "downloading": "下载中",
-      "completed": "已完成",
-      "cancelled": "已取消",
-      "error": "错误"
-    },
     "installedCount": "已安装 ({{count}})",
     "failed": "失败",
     "clearFailed": "清除失败项",
     "uninstall": "卸载",
     "locationInternal": "内部",
-    "locationExternal": "外部"
+    "locationExternal": "外部",
+    "dismiss": "忽略",
+    "installed": "已安装",
+    "pause": "暂停",
+    "resume": "继续",
+    "retry": "重试"
   },
   "navigation": {
     "loading": "正在加载...",
@@ -1140,18 +1199,20 @@
     "customOption": "定位至其他路径...",
     "customLabel": "自定义路径",
     "change": "更改设置...",
-    "gameSize": "安装预占空间"
+    "folderRejected": "无法使用此文件夹",
+    "freeSpace": "可用 {{size}} GB",
+    "gameSizeValue": "安装大小：{{size}}"
   },
   "restart": {
     "title": "同步完成！",
     "body": "请重启 Steam 以应用您的新游戏和封面",
     "confirm": "立即重启",
-    "later": "稍后"
+    "later": "稍后",
+    "migrateTitle": "数据已迁移"
   },
   "updater": {
     "checkButton": "检查更新",
     "checkingButton": "检查中...",
-    "currentTitle": "当前版本",
     "downgradeButton": "降级至 v{{version}}",
     "installedLabel": "已安装",
     "installingButton": "正在安装...",
@@ -1159,7 +1220,7 @@
     "manageButton": "更新",
     "manageButtonAvailable": "更新（v{{version}} 可用）",
     "manageTitle": "插件更新",
-    "modalTitle": "UNIFIDECK v{{version}}。发行说明",
+    "modalTitle": "Unifideck v{{version}}：发行说明",
     "noBackend": "Decky 后端服务不可用。",
     "noReleaseNotes": "无可用发行说明。",
     "noticeBody": "可在 Unifideck 设置中安装 v{{version}}。",
@@ -1173,11 +1234,15 @@
     "stageRemove": "正在移除旧版本…",
     "stageStart": "正在启动…",
     "stageWorking": "安装中…",
-    "titleLoading": "正在检查版本",
+    "titleLoading": "正在检查版本…",
     "typeDowngrade": "降级至",
     "typeReinstall": "重新安装",
     "typeUpdate": "升级至",
-    "updateButton": "升级至 v{{version}}"
+    "updateButton": "升级至 v{{version}}",
+    "currentTitleBuild": "当前：v{{version}}（{{build}}）",
+    "currentTitleVersion": "当前：v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "版本未知"
   },
   "achievementsModal": {
     "title": "成就",
@@ -1194,11 +1259,10 @@
     "errorUnavailable": "此游戏不支持成就。"
   },
   "collectionSettings": {
-    "title": "游戏库条目",
-    "enabled": "收藏夹已启用",
-    "disabled": "收藏夹已禁用",
     "groupDuplicates": "合并重复项",
-    "tabMasterHint": "TabMaster 会隐藏 Unifideck 的库标签页。开启收藏夹即可在 TabMaster 中创建各商店的标签页。"
+    "tabMasterHint": "TabMaster 会隐藏 Unifideck 的库标签页。开启收藏夹即可在 TabMaster 中创建各商店的标签页。",
+    "sectionTitle": "收藏夹",
+    "steamCollections": "Steam 收藏夹"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM 商店",
@@ -1309,7 +1373,8 @@
       "runtimeUpdateAvailable": "运行时 {{version}}（有更新）",
       "backendVersion": "后端 {{version}}",
       "runtimeDownloading": "正在下载… {{percent}}%",
-      "runtimeInstalling": "正在安装…"
+      "runtimeInstalling": "正在安装…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "开启 Xbox PC 游戏之前",
@@ -1332,5 +1397,28 @@
       "needsChoice": "此游戏有多个安装包可供选择。暂不支持选择安装包。",
       "unavailable": "无法安装此游戏的 PC 版本。"
     }
+  },
+  "dlcModal": {
+    "title": "DLC",
+    "description": {
+      "install": "{{title}} 有较大的 DLC。请选择要随游戏一起下载的内容。",
+      "manage": "你拥有的 {{title}} DLC。已勾选的会被安装。新勾选的会在按“更新”时下载。"
+    },
+    "chooseAtInstall": "你拥有的 {{title}} DLC。",
+    "install": "安装",
+    "save": "保存",
+    "sizeUnknown": "大小未知",
+    "total": "已选：{{size}}",
+    "smallIncluded": "随游戏一起下载的小型 DLC：{{count}}",
+    "state": {
+      "not_installed": "未安装",
+      "selected": "更新时下载",
+      "partial": "部分已下载",
+      "installed": "已安装",
+      "failed": "下载失败"
+    },
+    "totalDownload": "总下载量：{{size}}",
+    "breakdown": "游戏 {{game}} + DLC {{addons}}",
+    "addonsOnly": "DLC {{addons}}（游戏大小未知）"
   }
 }

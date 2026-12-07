@@ -20,7 +20,8 @@
  *    effect without a restart.
  */
 import { FC } from "react";
-import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
+import { ToggleField } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { useCollectionsEnabled } from "../../hooks/useCollectionsEnabled";
 import { useGroupDuplicatesEnabled } from "../../hooks/useGroupDuplicatesEnabled";
@@ -32,14 +33,11 @@ export const CollectionsToggle: FC = () => {
   const { enabled: groupDuplicates, setEnabled: setGroupDuplicates } =
     useGroupDuplicatesEnabled();
   return (
-    <PanelSection title={t("collectionSettings.title")}>
+    <PanelSection title={t("collectionSettings.sectionTitle")}>
       <PanelSectionRow>
         <ToggleField
-          label={
-            enabled
-              ? t("collectionSettings.enabled")
-              : t("collectionSettings.disabled")
-          }
+          // A fixed label: the switch already shows on/off.
+          label={t("collectionSettings.steamCollections")}
           description={
             !enabled && isTabMasterInstalled()
               ? t("collectionSettings.tabMasterHint")

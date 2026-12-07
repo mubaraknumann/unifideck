@@ -29,13 +29,14 @@ import {
 import { useGameSize } from "../../hooks/useGameSize";
 import { useStoreCapability } from "../../hooks/useStoreCapability";
 import { useAchievements } from "../../hooks/useAchievements";
-import { formatBytes } from "../../components/play/PlayMeta";
+import { formatBytes } from "../../utils/format";
 import { StoreIcon } from "../../components/shared/StoreIcon";
 import { asCategory } from "../../components/info/CompatBadge";
 import { GameInfoDetailsModal } from "../../components/info/GameInfoDetailsModal";
 import { NativeCompatRow } from "./NativeCompat";
 import { STORE_VISUALS } from "../../types/store";
 import type { Game, GameMetadata } from "../../types/api";
+import { metacriticColor } from "../../lib/ui-colors";
 
 interface Props {
   appId: number;
@@ -116,12 +117,6 @@ function useGenres(meta: GameMetadata): string[] {
     const extra = steamTags.filter((tag) => !seen.has(tag.toLowerCase()));
     return [...meta.genres, ...extra].slice(0, GENRES_SHOWN);
   }, [meta.genres, steamTags]);
-}
-
-function metacriticColor(score: number): string {
-  if (score >= 75) return "#66cc33";
-  if (score >= 50) return "#ffcc33";
-  return "#ff0000";
 }
 
 export const NativeGameInfoAbout: FC<Props> = ({

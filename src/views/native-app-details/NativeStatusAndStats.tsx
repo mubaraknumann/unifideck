@@ -32,12 +32,12 @@ import { describeDownload } from "../../components/downloads/download-progress-t
 import {
   CircuitBadge,
   cloudSaveValueKey,
-  formatBytes,
   formatLastPlayed,
   formatLastPlayedISO,
   formatPlaytime,
 } from "../../components/play/PlayMeta";
 import { pcUnsupportedButtonKey } from "../../components/play/PcUnsupportedButtons";
+import { formatBytes } from "../../utils/format";
 import type { DownloadItem } from "../../types/downloads";
 
 interface Props {
@@ -158,7 +158,7 @@ const StatusAndStats: FC<Props> = ({ appId, overview }) => {
     (stats.steamLastPlayed ? formatLastPlayed(stats.steamLastPlayed) : null);
 
   return (
-    <div className={c.StatusAndStats}>
+    <div className={c.StatusAndStats} data-unifideck-stats="">
       {statusFor(state, t)}
       <div className={c.StatusNameContainer}>
         <div className={c.GameStatsSection}>
@@ -174,7 +174,10 @@ const StatusAndStats: FC<Props> = ({ appId, overview }) => {
           )}
           <Stat
             label={t("playMeta.lastPlayed")}
-            value={lastPlayed ?? t("playMeta.neverPlayed")}
+            value={
+              lastPlayed ??
+              (stats.playtimePending ? "—" : t("playMeta.neverPlayed"))
+            }
           />
           {stats.playedSecs != null && (
             <Stat

@@ -1,10 +1,12 @@
 /**
- * StoreAuthButton — compact connect / disconnect button used in
- * `StoreConnections` per-store rows.
+ * StoreAuthButton — compact connect / disconnect button on each
+ * `StoreConnections` row, beside the row's options button.
  *
  * Two visual states: disconnected (standard button with the
- * "authenticate" label) and connected (red background with a
- * logout icon; hover/focus inverts to white-on-red).
+ * "Sign in" label) and connected (red background with a sign-out
+ * icon; hover/focus inverts to white-on-red). The icon-only state
+ * carries an aria-label, and pressing it asks before signing out
+ * (see useStoreAuth.disconnect).
  *
  * **A button is always rendered.** This used to return null for
  * `"checking"` / `"error"`, which made the whole row blank whenever a
@@ -26,6 +28,7 @@ import { DialogButton } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { FiLogOut } from "react-icons/fi";
 import type { StoreId } from "../../types/api";
+import { TEXT_MIN, TARGET_MIN_QAM } from "../../lib/ui-colors";
 
 interface Props {
   store: StoreId;
@@ -55,19 +58,24 @@ export const StoreAuthButton: FC<Props> = ({
           isConnected ? "connected" : "disconnected"
         }`}
         onClick={() => (isConnected ? onDisconnect(store) : onConnect(store))}
+        aria-label={
+          isConnected
+            ? t("storeConnections.signOut")
+            : t("storeConnections.authenticate")
+        }
         style={{
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: "4px 10px",
-          fontSize: 10,
-          height: 28,
+          padding: "0 10px",
+          fontSize: TEXT_MIN,
+          height: TARGET_MIN_QAM,
           width: "fit-content",
-          minWidth: "unset",
+          minWidth: TARGET_MIN_QAM,
         }}
       >
         {isConnected ? (
-          <FiLogOut size={12} />
+          <FiLogOut size={14} />
         ) : (
           t("storeConnections.authenticate")
         )}

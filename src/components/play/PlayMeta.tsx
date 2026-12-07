@@ -18,6 +18,8 @@ import { useTranslation } from "react-i18next";
 import { usePlayStats } from "../../hooks/usePlayStats";
 import { getThemeableClasses } from "../../lib/steam-bridge";
 import { PLAY_FOCUS_CSS } from "./play.css";
+import { formatBytes } from "../../utils/format";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
 
 /**
  * Class-name builders that make our buttons visible to CSS Loader
@@ -75,7 +77,7 @@ export const actionBtnStyle: CSSProperties = {
   minWidth: 200,
   height: 48,
   padding: "0 24px",
-  color: "#fff",
+  color: UI.white,
   fontSize: 16,
   fontWeight: 500,
   border: "none",
@@ -227,19 +229,7 @@ export const IconGroup: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 /** Format bytes as a human-readable size string. */
-export function formatBytes(bytes: number | undefined | null): string {
-  if (!bytes || bytes <= 0) return "—";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let i = 0;
-  let v = bytes;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  return `${v.toFixed(v >= 100 ? 0 : 1)} ${units[i]}`;
-}
-
-/** Format a Date as a short localized date string. */
+export /** Format a Date as a short localized date string. */
 function formatDate(d: Date): string {
   return d.toLocaleDateString(undefined, {
     year: "numeric",
@@ -309,10 +299,10 @@ const MetaItem: FC<{ label: string; value: string }> = ({ label, value }) => (
   <div>
     <div
       style={{
-        fontSize: 11,
+        fontSize: TEXT_MIN,
         fontWeight: 600,
         textTransform: "uppercase",
-        color: "#8f98a0",
+        color: UI.muted,
         letterSpacing: "0.08em",
         lineHeight: 1,
         marginBottom: 5,
@@ -320,7 +310,7 @@ const MetaItem: FC<{ label: string; value: string }> = ({ label, value }) => (
     >
       {label}
     </div>
-    <div style={{ fontSize: 14, color: "#dcdedf" }}>{value}</div>
+    <div style={{ fontSize: 14, color: UI.text }}>{value}</div>
   </div>
 );
 
@@ -452,14 +442,16 @@ export const CircuitBadge: FC<{
         label={t("library.circuitBreaker.badgeRecent", { count: failureCount })}
         value=""
       />
+      {/* 40px: these sit next to 48px play-bar buttons and must stay easy
+          to hit on the touchscreen. */}
       <DialogButton
-        style={{ minWidth: 0, padding: "4px 10px" }}
+        style={{ minWidth: 0, minHeight: 40, padding: "0 14px" }}
         onClick={onForceLaunch}
       >
         {t("library.circuitBreaker.forceLaunchButton")}
       </DialogButton>
       <DialogButton
-        style={{ minWidth: 0, padding: "4px 10px" }}
+        style={{ minWidth: 0, minHeight: 40, padding: "0 14px" }}
         onClick={onReset}
       >
         {t("library.circuitBreaker.resetButton")}

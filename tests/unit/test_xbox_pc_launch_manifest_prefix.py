@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
+from unifideck.launcher.anticheat.runtime import installed_eac_runtime
 from unifideck.launcher.xbox_pc import prefix as prefix_mod
 from unifideck.launcher.xbox_pc.errors import XboxPcLaunchError
 from unifideck.launcher.xbox_pc.game_manifest import inspect_game
 from unifideck.launcher.xbox_pc.prefix_checks import (
     VC_REDIST_VERSION,
     installed_battleye_runtime,
-    installed_eac_runtime,
     installed_vc_runtime,
     version_at_least,
 )

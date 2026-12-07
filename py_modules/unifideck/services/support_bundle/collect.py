@@ -40,7 +40,6 @@ from .deny import deny_patterns, is_denied
 from .sources import COLLECTED
 from .spec import (
     CAP_TOTAL_UNCOMPRESSED,
-    TRUNCATION_BANNER,
     BundleContext,
     CheckResult,
     EntryRecord,
@@ -48,6 +47,7 @@ from .spec import (
     SkipRecord,
     SourceSpec,
 )
+from .truncate import _read_capped, _read_head_tail
 
 logger = logging.getLogger(__name__)
 
@@ -102,36 +102,6 @@ def _build_context(
     )
     ctx.extra.setdefault("decky_log_dir_candidates", decky_tried)
     return ctx
-
-
-def _read_capped(path: Path, cap: int, tail: bool) -> tuple[bytes, int, bool]:
-    """Read at most ``cap`` bytes, from the end when ``tail``.
-
-    Tailing is the right default for everything here: these files are
-    append-only and the failure being reported is at the end. A head
-    truncation of a session log yields the boot banner and nothing
-    about the crash.
-
-    The first partial line of a tail is dropped so JSONL stays parseable
-    and text stays readable — but only when there *is* a line break to
-    align to. A window with no newline at all (one very long line, or a
-    single-line file) used to partition down to zero bytes and collect a
-    banner reading "kept 0" instead of the content. Some game logs are
-    exactly that shape, so the alignment is now best-effort.
-    """
-    size = path.stat().st_size
-    if size <= cap:
-        return path.read_bytes(), size, False
-    with path.open("rb") as handle:
-        if tail:
-            handle.seek(size - cap)
-            data = handle.read()
-            head, newline, rest = data.partition(b"\n")
-            data = rest if newline else head
-        else:
-            data = handle.read(cap)
-    banner = TRUNCATION_BANNER.format(kept=len(data), total=size).encode("utf-8")
-    return banner + data, size, True
 
 
 def _arch_path(run: _Run, spec: SourceSpec, path: Path) -> str:
@@ -196,7 +166,10 @@ def _add_file(run: _Run, spec: SourceSpec, path: Path, size: int) -> None:
         run.skip(spec.key, "total_budget_exhausted", path=str(path), size_bytes=size)
         return
     try:
-        raw, source_size, truncated = _read_capped(path, cap, spec.policy == "tail")
+        if spec.policy == "head_tail":
+            raw, source_size, truncated = _read_head_tail(path, cap)
+        else:
+            raw, source_size, truncated = _read_capped(path, cap, spec.policy == "tail")
     except (OSError, ValueError, MemoryError) as err:
         run.errors.append({"key": spec.key, "error": repr(err)})
         return
@@ -211,7 +184,17 @@ def _add_file(run: _Run, spec: SourceSpec, path: Path, size: int) -> None:
         bytes_written=len(data), truncated=truncated,
         mtime=_mtime(path), scrub=spec.scrub,
         redactions=hits, lines_dropped=dropped,
+        truncation=_truncation(spec) if truncated else "",
     ))
+
+
+#: How the summary names each way of cutting a file.
+_TRUNCATION_WORDS = {"tail": "tail", "head": "head", "head_tail": "head and tail"}
+
+
+def _truncation(spec: SourceSpec) -> str:
+    """How a truncated file of this row was cut, for the manifest and the summary."""
+    return {"head_tail": "head_tail", "tail": "tail"}.get(spec.policy, "head")
 
 
 def _mtime(path: Path) -> float | None:
@@ -325,7 +308,8 @@ def _completeness(run: _Run) -> str:
     for entry in truncated:
         lines.append(
             f"  TRUNCATED  {entry.arch_path} "
-            f"(kept {entry.bytes_written:,} of {entry.bytes_source:,} bytes, tail)",
+            f"(kept {entry.bytes_written:,} of {entry.bytes_source:,} bytes, "
+            f"{_TRUNCATION_WORDS.get(entry.truncation, 'tail')})",
         )
     for skip in excluded:
         lines.append(f"  EXCLUDED   {skip.key}: {skip.reason} {skip.path}")

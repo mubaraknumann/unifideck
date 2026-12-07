@@ -35,6 +35,9 @@ export const rpcRoutes = {
   cancelXboxPcSignIn: "cancel_xbox_pc_sign_in",
   repairXboxPcGame: "repair_xbox_pc_game",
   getXboxPcSaveStatus: "get_xbox_pc_save_status",
+  getXboxPcDlc: "get_xbox_pc_dlc",
+  setXboxPcDlc: "set_xbox_pc_dlc",
+  installXboxPcDlc: "install_xbox_pc_dlc",
   getUninstallSaveWarning: "get_uninstall_save_warning",
   // Auth-shortcut context (AuthShortcutsRPCMixin)
   getEpicAuthShortcutContext: "get_epic_auth_shortcut_context",
@@ -44,10 +47,13 @@ export const rpcRoutes = {
   getUbisoftAuthShortcutContext: "get_ubisoft_auth_shortcut_context",
   getBattlenetAuthShortcutContext: "get_battlenet_auth_shortcut_context",
   getItchAuthShortcutContext: "get_itch_auth_shortcut_context",
+  getEaAuthShortcutContext: "get_ea_auth_shortcut_context",
   getCompatToolForGame: "get_compat_tool_for_game",
   // Library sync (SyncRPCMixin)
   syncLibraries: "sync_libraries",
   forceSyncLibraries: "force_sync_libraries",
+  syncStoreLibraries: "sync_store_libraries",
+  resyncStoreArtwork: "resync_store_artwork",
   cancelSync: "cancel_sync",
   requestAuthSync: "request_auth_sync",
   getSyncProgress: "get_sync_progress",
@@ -64,18 +70,25 @@ export const rpcRoutes = {
   cancelDownload: "cancel_download",
   getDownloadQueue: "get_download_queue",
   clearDownloadHistory: "clear_download_history",
+  pauseDownload: "pause_download",
+  resumeDownload: "resume_download",
+  setDownloadPaused: "set_download_paused",
+  setDownloadQueueIndex: "set_download_queue_index",
   getAvailableUpdates: "get_available_updates",
   updateGame: "update_game",
   // A game paid for but not yet claimed (itch.io bundles): arm the claim
   // page before the shop window opens, check the claim once it closes.
   beginStoreClaim: "begin_store_claim",
   finishStoreClaim: "finish_store_claim",
+  // A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): can this
+  // machine run it? Asked before the download starts.
+  getAnticheatStatus: "get_anticheat_status",
   // Game info / metadata (StoreRPCMixin)
   getGameInfo: "get_game_info",
   getGameMetadataDisplay: "get_game_metadata_display",
   getStorageLocations: "get_storage_locations",
   getGogGameLanguages: "get_gog_game_languages",
-  getEpicGameLanguages: "get_epic_game_languages",
+  getInstallLanguages: "get_install_languages",
   getProtondbCache: "get_protondb_cache",
   // Library facets — per-shortcut enrichment for native Sort/Filters
   // + shortcut-keyed Great-on-Deck compat (LibraryFacetsRPCMixin)

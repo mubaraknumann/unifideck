@@ -4,8 +4,8 @@
  * App-Details builds a plain array of tabs
  * (`{id, title, content, renderTabAddon?, feature?}`: WhatsNew, YourStuff,
  * Community, GameInfo) and hands it to the tabbed-page component, an
- * exported `React.memo` (module source holds `.TabRowTabs` and
- * `activeTab:`, the same anchor `@decky/ui`'s `Tabs` uses). Wrapping the
+ * `React.memo` (see `findTabbedPage` for how each Steam build exposes
+ * it). Wrapping the
  * memo's `type` lets us rewrite `props.tabs` before Steam renders them, so
  * our tab is a real native tab: same header, focus, route
  * (`/library/app/:id/tab/:tab`) and transitions.
@@ -18,7 +18,38 @@
  */
 import { isUnifideckAppId } from "./gate";
 import { patchSlot } from "./slot-patch";
-import { findExportInModule, isMemo, type MemoObject } from "./webpack";
+import {
+  findExportInModule,
+  getBackend,
+  isMemo,
+  viteModules,
+  type MemoObject,
+} from "../steam-modules";
+
+/** Props App-Details passes its tabbed page (the same on both builds). */
+const TAB_PAGE_PROPS = ["tabs", "activeTab", "onShowTab"] as const;
+
+/**
+ * Steam's tabbed-page memo.
+ *
+ * Webpack: the memo exported by the module holding `.TabRowTabs`.
+ * Vite: class names are separate constants there, and the memo is a MobX
+ * `observer` wrapper with no source of its own, so it is found by how
+ * App-Details renders it: the memo its tab component (the one navigating
+ * with `GamepadUI.App.Tab`) renders with `tabs` / `activeTab` /
+ * `onShowTab` (verified live 2026-12-02).
+ */
+export function findTabbedPage(): MemoObject | null {
+  if (getBackend() !== "vite") {
+    return findExportInModule([".TabRowTabs", "activeTab:"], isMemo);
+  }
+  const hits = viteModules.renderedWith(TAB_PAGE_PROPS, {
+    pick: isMemo,
+    callerNeedles: ["GamepadUI.App.Tab"],
+  });
+  const memo = viteModules.only(hits)?.value;
+  return isMemo(memo) ? memo : null;
+}
 
 export interface NativeTab {
   id: string;
@@ -57,7 +88,7 @@ export function appOverviewOfTabs(tabs: unknown): { appid: number } | null {
 }
 
 export function patchTabbedPage(decorate: TabsDecorator): (() => void) | null {
-  const memo = findExportInModule([".TabRowTabs", "activeTab:"], isMemo);
+  const memo = findTabbedPage();
   if (!memo) return null;
   return patchSlot<MemoObject["type"]>(
     memo,

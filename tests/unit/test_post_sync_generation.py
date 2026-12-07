@@ -15,12 +15,12 @@ at once. The 645-game generation announced its artwork phase done at
 1229-game generation announced at 02:22:30. Neither belonged to the run
 whose pending set it cleared.
 
-``core/sync_generation.py`` adds the run id; these tests pin both the
-"ignore the stale one" behaviour and the fail-open path for an event
-that carries no id at all (an un-migrated emitter, or a replayed event
-from before the field existed). Failing open matters: a stranded
-pending set hangs the progress bar and the restart modal permanently,
-which is a worse failure than the one being fixed.
+``core/sync_generation.py`` adds the run id and
+``core/sync_run_tracker.py`` decides when a run ends. These tests pin
+"ignore the stale one", "ignore an untagged one" (every emitter now
+tags its phase-done, and the tracker's watchdog ends a run whose phases
+never report, so ignoring cannot strand a run forever), and that a
+cancelled run is never recorded as a completed chain.
 """
 from __future__ import annotations
 
@@ -34,11 +34,13 @@ from unifideck.core.sync_generation import (
     run_id_of,
 )
 from unifideck.core.sync_progress import SyncProgress
+from unifideck.core.sync_queue import sync_plan
+from unifideck.core.sync_run_tracker import RunTracker
 from unifideck.core import sync_service as ss
 
 
 class _Bus:
-    """Minimal bus stand-in — only what ``_on_post_sync_phase`` touches."""
+    """Minimal bus stand-in — only what ending a run touches."""
 
     def __init__(self) -> None:
         self.progress_cleared = 0
@@ -49,18 +51,27 @@ class _Bus:
 
 
 class _Svc(ss.SyncService):
-    """SyncService with construction bypassed — this exercises one method."""
+    """SyncService with construction bypassed — this exercises the drain."""
 
     def __init__(self) -> None:  # noqa: D107 - deliberate no-super
         self._bus = _Bus()
         self._progress = SyncProgress()
         self._generation = SyncGeneration()
-        self._post_sync_pending: set[str] = set()
+        self._registered_phases = {"metadata", "artwork", "proton_meta"}
+        self._tracker = RunTracker(self._on_run_end, watchdog_seconds=60)
         self._all_games = {}
         self.backfills = 0
 
     def _spawn_size_backfill(self) -> None:
         self.backfills += 1
+
+    def begin_run(self, *, phases: set[str] | None = None) -> int:
+        """Start a run and hand its chain to the tracker, as finalize does."""
+        run_id = self._generation.begin()
+        if phases is not None:
+            self._registered_phases = phases
+        self._start_tracking(run_id, partial=False)
+        return run_id
 
 
 # ── run_id_of ───────────────────────────────────────────
@@ -118,64 +129,78 @@ def test_chain_redundancy_tracks_stores_and_count():
 
 
 # ── the drain site ──────────────────────────────────────
+#
+# ``SyncService._on_post_sync_phase`` hands each phase-done to the run
+# tracker (``core/sync_run_tracker.py``). It is ``async`` so it runs on
+# the loop: the bus runs plain ``def`` handlers on a worker thread, where
+# ending the run could not start the size warm-up.
 
 
-def test_stale_phase_done_does_not_drain_the_live_run():
+@pytest.mark.asyncio
+async def test_stale_phase_done_does_not_drain_the_live_run():
     """The regression itself: run 1 finishing late must not complete run 2."""
     svc = _Svc()
-    svc._generation.begin()          # run 1 starts
-    svc._generation.begin()          # run 2 supersedes it
-    svc._post_sync_pending = {"metadata", "artwork", "proton_meta"}
+    svc._generation.begin()          # run 1 started and was superseded
+    svc.begin_run()                  # run 2 is live
 
     # Run 1's orphaned artwork batch finally reports done.
-    svc._on_post_sync_phase(
+    await svc._on_post_sync_phase(
         phase="artwork", active=False, total=645, run_id=1,
     )
 
-    assert svc._post_sync_pending == {"metadata", "artwork", "proton_meta"}
+    assert svc._tracker.pending == {"metadata", "artwork", "proton_meta"}
     assert svc._progress.status != "complete"
     assert svc.backfills == 0
+    svc._tracker.abort("test teardown")
 
 
-def test_current_run_phase_done_drains_normally():
+@pytest.mark.asyncio
+async def test_current_run_phase_done_drains_normally():
     svc = _Svc()
-    svc._generation.begin()
-    svc._generation.begin()          # run 2 is current
-    svc._post_sync_pending = {"metadata", "artwork"}
+    run_id = svc.begin_run(phases={"metadata", "artwork"})
 
-    svc._on_post_sync_phase(phase="metadata", active=False, run_id=2)
-    assert svc._post_sync_pending == {"artwork"}
+    await svc._on_post_sync_phase(phase="metadata", active=False, run_id=run_id)
+    assert svc._tracker.pending == {"artwork"}
 
-    svc._on_post_sync_phase(phase="artwork", active=False, run_id=2)
-    assert svc._post_sync_pending == set()
+    await svc._on_post_sync_phase(phase="artwork", active=False, run_id=run_id)
+    assert svc._tracker.is_idle()
     assert svc._progress.status == "complete"
     assert svc.backfills == 1
+    assert svc._bus.progress_cleared == 1
 
 
-def test_untagged_phase_done_still_drains():
-    """Fail open: a phase-done with no run id must not strand the set."""
+@pytest.mark.asyncio
+async def test_untagged_phase_done_is_ignored():
+    """A phase-done with no run id cannot say which run it ends.
+
+    Every emitter now tags its events, so the tracker ignores an untagged
+    one instead of counting it against whichever run is live. The
+    watchdog still ends a run whose phases never report.
+    """
     svc = _Svc()
-    svc._generation.begin()
-    svc._post_sync_pending = {"artwork"}
+    svc.begin_run(phases={"artwork"})
 
-    svc._on_post_sync_phase(phase="artwork", active=False)
+    await svc._on_post_sync_phase(phase="artwork", active=False)
 
-    assert svc._post_sync_pending == set()
-    assert svc._progress.status == "complete"
+    assert svc._tracker.pending == {"artwork"}
+    assert svc._progress.status != "complete"
+    svc._tracker.abort("test teardown")
 
 
-def test_active_phase_events_are_ignored():
+@pytest.mark.asyncio
+async def test_active_phase_events_are_ignored():
     """Only the completion flank matters."""
     svc = _Svc()
-    svc._generation.begin()
-    svc._post_sync_pending = {"artwork"}
+    run_id = svc.begin_run(phases={"artwork"})
 
-    svc._on_post_sync_phase(phase="artwork", active=True, run_id=1)
+    await svc._on_post_sync_phase(phase="artwork", active=True, run_id=run_id)
 
-    assert svc._post_sync_pending == {"artwork"}
+    assert svc._tracker.pending == {"artwork"}
+    svc._tracker.abort("test teardown")
 
 
-def test_cancelled_run_does_not_record_a_completed_chain():
+@pytest.mark.asyncio
+async def test_cancelled_run_does_not_record_a_completed_chain():
     """A cancelled chain must never let the next identical run skip.
 
     Recording it would mean the next sync short-circuits metadata,
@@ -183,16 +208,33 @@ def test_cancelled_run_does_not_record_a_completed_chain():
     exactly the state that left thirteen Ubisoft games with no artwork.
     """
     svc = _Svc()
-    svc._generation.begin()
     svc._all_games = {"ubisoft": []}
-    svc._post_sync_pending = {"artwork"}
-    svc._progress.status = "cancelled"
+    svc.begin_run(phases={"artwork"})
+    svc._progress.mark_cancelled()
 
-    svc._on_post_sync_phase(phase="artwork", active=False, run_id=1)
+    svc._tracker.cancel()
 
-    assert svc._post_sync_pending == set()
+    assert svc._tracker.is_idle()
+    assert svc._progress.status == "cancelled"
     assert svc._generation.chain_is_redundant(frozenset({"ubisoft"}), 0) is False
     assert svc.backfills == 0
+
+
+@pytest.mark.asyncio
+async def test_a_phase_that_starts_after_cancel_keeps_the_run_cancelled():
+    """Compat starting after a cancel used to overwrite "cancelled".
+
+    The run then completed, was recorded as a completed chain, and the
+    next sync skipped the artwork the cancel had cut short.
+    """
+    progress = SyncProgress()
+    progress.mark_cancelled()
+
+    progress.start_compat(10)
+    progress.start_artwork(10)
+    progress.start_metadata(10)
+
+    assert progress.status == "cancelled"
 
 
 # ── the chain-skip gate ─────────────────────────────────
@@ -216,12 +258,15 @@ def _libraries(counts: dict[str, int]) -> dict[str, list[Any]]:
     return {store: [object()] * n for store, n in counts.items()}
 
 
+def _run(*stores: str, force: bool = False, resync_artwork: bool = False):
+    """A Library Sync run over ``stores``."""
+    return sync_plan(force=force, resync_artwork=resync_artwork).resolve(stores)
+
+
 def test_chain_is_not_skipped_before_any_chain_completes():
     svc = _FinalizeSvc()
     libs = _libraries({"amazon": 105})
-    assert svc._chain_is_redundant(
-        libs, 105, is_force=False, resync_artwork=False,
-    ) is False
+    assert svc._chain_is_redundant(libs, 105, _run("amazon")) is False
 
 
 def test_chain_is_skipped_when_nothing_changed():
@@ -232,9 +277,7 @@ def test_chain_is_skipped_when_nothing_changed():
     svc._generation.record_chain_complete(frozenset(stores), 1242)
 
     libs = _libraries(dict.fromkeys(stores, 1))
-    assert svc._chain_is_redundant(
-        libs, 1242, is_force=False, resync_artwork=False,
-    ) is True
+    assert svc._chain_is_redundant(libs, 1242, _run(*stores)) is True
 
 
 def test_a_new_store_reruns_the_chain():
@@ -245,8 +288,7 @@ def test_a_new_store_reruns_the_chain():
 
     six = five | {"ubisoft"}
     assert svc._chain_is_redundant(
-        _libraries(dict.fromkeys(six, 1)), 1242,
-        is_force=False, resync_artwork=False,
+        _libraries(dict.fromkeys(six, 1)), 1242, _run(*six),
     ) is False
 
 
@@ -258,8 +300,8 @@ def test_force_and_resync_never_skip():
     libs = _libraries({"epic": 295})
 
     assert svc._chain_is_redundant(
-        libs, 295, is_force=True, resync_artwork=False,
+        libs, 295, _run("epic", force=True),
     ) is False
     assert svc._chain_is_redundant(
-        libs, 295, is_force=False, resync_artwork=True,
+        libs, 295, _run("epic", resync_artwork=True),
     ) is False

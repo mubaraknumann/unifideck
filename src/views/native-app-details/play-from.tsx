@@ -23,6 +23,7 @@ import { launchOnceWithToken } from "../../lib/steam-bridge/one-run-launch";
 import { ensureGamepadConfigForApp } from "../../utils/controllerConfig";
 import { findClassMap } from "../../lib/steam-bridge/native-app-details/webpack";
 import type { PlaySectionState } from "../../hooks/resolvePlaySection";
+import i18n from "i18next";
 
 export type PlayTarget = "local" | "cloud";
 
@@ -99,10 +100,15 @@ export function showPlayFromMenu(
 ): void {
   const mark = (t: PlayTarget): string => (target === t ? "✓  " : "");
   showContextMenu(
-    <Menu label={steamText("#GameAction_PlayFrom", "Play from")}>
+    <Menu label={steamText("#GameAction_PlayFrom", i18n.t("play.playFrom"))}>
       <MenuItem onSelected={() => onSelect("local")}>
         {mark("local") +
-          steamText("#StreamingClient_Select_ThisSteamDeck", "This Steam Deck")}
+          // Steam's own token names the device; our fallback stays neutral,
+          // since this can be a desktop or a Steam Machine.
+          steamText(
+            "#StreamingClient_Select_ThisSteamDeck",
+            i18n.t("play.thisDevice"),
+          )}
       </MenuItem>
       <MenuItem onSelected={() => onSelect("cloud")}>
         {mark("cloud") + CLOUD_TARGET_NAME}

@@ -1,15 +1,14 @@
 """Sync execution mixin for :class:`SyncService`.
 
 Extracted from ``core/sync_service.py`` to keep that file under the
-550-LOC volumetry cap. Owns the per-run orchestration: setup,
-per-store fetch loop, cancellation handling, and the single-store path,
-plus the ``STORE_LIBRARY_READY`` handler that re-runs a sync when a store
-finishes a read the per-store cap stopped waiting for.
+550-LOC volumetry cap. Owns the run of one
+:class:`~unifideck.core.sync_queue.SyncPlan`: setup, the per-store fetch
+loop and cancellation handling.
 
-Post-sync finalization (dedup + SYNC_COMPLETE, the phase set, and the
-watchdog) lives in ``_SyncFinalizeMixin`` (``sync_finalize_mixin.py``),
-also split out for the cap. Construction, queueing (``sync_all`` /
-``_enqueue``), the bus event handlers, and ``cancel`` stay in
+Post-sync finalization (dedup + SYNC_COMPLETE + starting the run
+tracker) lives in ``_SyncFinalizeMixin`` (``sync_finalize_mixin.py``),
+the queue and ``cancel`` in ``_SyncWorkerMixin``
+(``sync_worker_mixin.py``), construction and the bus handlers in
 ``SyncService``; read-only queries live in ``_SyncQueriesMixin`` and
 result aggregation in ``_SyncResultsMixin``. All consumed state +
 sibling-mixin methods are declared as ``TYPE_CHECKING`` annotations —
@@ -23,7 +22,7 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any
 
-from .sync_availability import refresh_store_availability
+from .sync_queue import ResolvedRun, SyncPlan
 from .types import Events, Game, SyncResult
 
 if TYPE_CHECKING:
@@ -58,10 +57,8 @@ class _SyncRunMixin:
     _last_sync_time: float | None
     _current_store: str | None
     _progress: SyncProgress
-    _post_sync_pending: set[str]
     _registered_phases: set[str]
     _generation: SyncGeneration
-    _watchdog_task: asyncio.Task[None] | None
     _current_store_task: asyncio.Task[tuple[list[Game], str | None]] | None
     _cache_snapshot: dict[str, dict[str, Any]] | None
 
@@ -76,6 +73,14 @@ class _SyncRunMixin:
             total: int,
         ) -> SyncResult: ...
         def _flatten(self, libraries: dict[str, list[Game]]) -> list[Game]: ...
+        def _start_tracking(self, run_id: int, *, partial: bool) -> None: ...
+        # Scope helpers live in ``_SyncScopeMixin``.
+        async def _available_in_scope(
+            self, stores: frozenset[str] | None,
+        ) -> list[StoreBase]: ...
+        def _library_for_run(
+            self, fetched: dict[str, list[Game]], run: ResolvedRun,
+        ) -> dict[str, list[Game]]: ...
         # Post-sync finalize lives in ``_SyncFinalizeMixin``.
         async def _finalize_sync(
             self,
@@ -84,82 +89,73 @@ class _SyncRunMixin:
             total: int,
             started: float,
             *,
-            fetch_artwork: bool = ...,
-            resync_artwork: bool = ...,
-            is_force: bool = ...,
-        ) -> SyncResult: ...
-        # Queueing lives on the host ``SyncService``.
-        async def sync_all(
-            self,
-            *,
-            force: bool = ...,
-            fetch_artwork: bool = ...,
-            resync_artwork: bool = ...,
-            source: str = ...,
+            run: ResolvedRun,
         ) -> SyncResult: ...
 
-    def _subscribe_store_library_ready(self) -> None:
-        """Sync again when a store finishes a read a sync stopped waiting for."""
-        self._library_ready_syncs: set[asyncio.Task[SyncResult]] = set()
-        self._bus.on(Events.STORE_LIBRARY_READY, self._on_store_library_ready)
+    async def _run_sync(self, plan: SyncPlan) -> SyncResult:
+        """Run one plan: fetch what it asks for, then finalize.
 
-    async def _on_store_library_ready(self, **kwargs: Any) -> None:
-        """Queue the sync and return: awaiting it here would hold the bus.
-
-        ``sync_all`` queues behind a sync already running, so this never
-        races one.
-        """
-        store = str(kwargs.get("store") or "")
-        logger.info("[SyncService] %s library ready — queueing a sync", store)
-        task = asyncio.create_task(
-            self.sync_all(source=f"library_ready:{store}"),
-            name=f"sync-library-ready-{store}",
-        )
-        self._library_ready_syncs.add(task)
-        task.add_done_callback(self._library_ready_syncs.discard)
-
-    async def _run_sync(
-        self,
-        *,
-        fetch_artwork: bool = True,
-        resync_artwork: bool = False,
-        is_force: bool = False,
-    ) -> SyncResult:
-        """Core sync loop — emits events + handles cancellation.
-
-        Walks every available store sequentially (not parallel, to
-        avoid hammering the network and to keep progress linear),
-        checking the cancel flag between stores. Each phase is
-        delegated to a focused helper so this stays a flat read of
-        the orchestration skeleton. The empty-store case is a
+        Walks the stores the plan fetches sequentially (not in parallel,
+        to avoid hammering the network and to keep progress linear),
+        checking the cancel flag between stores. A store the plan only
+        wants artwork for is not fetched; its last-known library is
+        carried over (``core/sync_scope.py``). The empty-store case is a
         legitimate state, not an error.
         """
-        started, available_stores = await self._setup_sync()
+        started, available_stores, run = await self._setup_sync(plan)
         total = len(available_stores)
         if total == 0:
-            return await self._sync_no_stores_shortcircuit()
+            return await self._sync_no_stores_shortcircuit(
+                scoped=not run.everyone,
+            )
         libraries: dict[str, list[Game]] = {}
         errors: dict[str, str] = {}
+        to_fetch = [s for s in available_stores if s.store_name in run.fetched]
+        cancelled = await self._fetch_stores(to_fetch, libraries, errors, run)
+        if cancelled is not None:
+            return cancelled
+        self._current_store = None
+        return await self._finalize_guarded(
+            self._library_for_run(libraries, run),
+            errors, total, started, run=run,
+        )
+
+    async def _fetch_stores(
+        self,
+        available_stores: list[StoreBase],
+        libraries: dict[str, list[Game]],
+        errors: dict[str, str],
+        run: ResolvedRun,
+    ) -> SyncResult | None:
+        """Fetch each store's library in turn, filling ``libraries``/``errors``.
+
+        A store in ``run.fetch_force`` bypasses its own library cache.
+
+        Returns the cancelled result when the user cancels part-way,
+        otherwise ``None``.
+        """
+        total = len(available_stores)
         for idx, store in enumerate(available_stores):
             if self._cancel_event.is_set():
                 return await self._sync_cancelled_result(idx, total, libraries)
             self._current_store = store.store_name
             await self._emit_progress(store.store_name, idx, total, libraries)
-            games, err = await self._fetch_one(store, is_force)
+            games, err = await self._fetch_one(
+                store, store.store_name in run.fetch_force,
+            )
+            if self._cancel_event.is_set():
+                # The user cancelled while this store was fetching. That
+                # interrupted fetch is not the store failing: recording it
+                # as an error left its row on "Sync failed" while every
+                # other row read "Cancelled".
+                return await self._sync_cancelled_result(
+                    idx, total, libraries,
+                )
             libraries[store.store_name] = games
+            self._progress.finish_store_fetch(store.store_name, len(games), err)
             if err is not None:
                 errors[store.store_name] = err
-            if self._cancel_event.is_set():
-                return await self._sync_cancelled_result(
-                    idx + 1, total, libraries,
-                )
-        self._current_store = None
-        return await self._finalize_guarded(
-            libraries, errors, total, started,
-            fetch_artwork=fetch_artwork,
-            resync_artwork=resync_artwork,
-            is_force=is_force,
-        )
+        return None
 
     async def _fetch_one(
         self, store: StoreBase, is_force: bool = False,
@@ -202,23 +198,20 @@ class _SyncRunMixin:
         total: int,
         started: float,
         *,
-        fetch_artwork: bool,
-        resync_artwork: bool,
-        is_force: bool,
+        run: ResolvedRun,
     ) -> SyncResult:
         """``_finalize_sync`` wrapped in the cache-snapshot rollback guard.
 
         ``_finalize_sync`` does cache-destructive work; if anything
         raises after a partial clear, the snapshot captured in
         ``_setup_sync`` restores the pre-sync state so the next sync
-        starts from known-good caches.
+        starts from known-good caches. The worker that called this ends
+        the run (``_SyncWorkerMixin._end_failed_run``), so a failure here
+        never leaves the queue or the progress tracker stuck.
         """
         try:
             return await self._finalize_sync(
-                libraries, errors, total, started,
-                fetch_artwork=fetch_artwork,
-                resync_artwork=resync_artwork,
-                is_force=is_force,
+                libraries, errors, total, started, run=run,
             )
         except Exception:
             logger.exception(
@@ -227,12 +220,17 @@ class _SyncRunMixin:
             self._restore_cache_snapshot()
             raise
 
-    async def _setup_sync(self) -> tuple[float, list[StoreBase]]:
+    async def _setup_sync(
+        self, plan: SyncPlan,
+    ) -> tuple[float, list[StoreBase], ResolvedRun]:
         """Reset cancel flag, snapshot the registry, emit SYNC_STARTED.
 
-        Returns ``(started, available_stores)`` — monotonic start
-        marker (consumed by ``_finalize_sync``) and the store snapshot
-        used as the progress denominator.
+        Returns ``(started, available_stores, run)``: the monotonic start
+        marker (consumed by ``_finalize_sync``), the stores the run
+        covers (the progress denominator) and the plan pinned to them. A
+        plan naming stores that are all unavailable returns an empty
+        list *without* announcing a run, so the UI never sees a sync
+        start that has nothing to do.
         """
         self._cancel_event.clear()
         # Stand down any background size warm-up for the duration of the
@@ -260,41 +258,42 @@ class _SyncRunMixin:
         # compare against it to ignore a superseded run's late phase-done
         # (``core/sync_generation.py`` has the measured case).
         run_id = self._generation.begin()
-        await refresh_store_availability(self._registry)
-        available_stores = self._registry.available()
-        store_names = [s.store_name for s in available_stores]
-        # Surface stores excluded from this sync. A dropped store never
-        # reaches its per-store "fetched N games" log, so without this a
-        # silently-skipped store (e.g. GOG after a transient availability
-        # probe blip) looks identical to "0 games" in an all-green log
-        # (UD-005).
-        dropped = [
-            s.store_name
-            for s in self._registry.all()
-            if s.store_name not in store_names
-        ]
-        if dropped:
-            logger.warning(
-                "[SyncService] stores excluded from sync "
-                "(not available): %s",
-                dropped,
-            )
-        self._progress.start_fetching(len(available_stores))
-        self._bus.set_sync_progress(self._progress)
-        await self._emit_sync_started(store_names, run_id)
-        logger.info(
-            "[SyncService] sync starting (%d stores)", len(available_stores),
+        in_scope = await self._available_in_scope(plan.store_filter())
+        run = plan.resolve(s.store_name for s in in_scope)
+        available_stores = [s for s in in_scope if s.store_name in run.stores]
+        if not available_stores and not run.everyone:
+            return started, [], run
+        await self._announce_run(
+            run_id, [s.store_name for s in available_stores], run,
         )
-        return started, available_stores
+        return started, available_stores, run
+
+    async def _announce_run(
+        self, run_id: int, store_names: list[str], run: ResolvedRun,
+    ) -> None:
+        """Point the progress tracker at the new run and emit SYNC_STARTED."""
+        self._progress.run_id = run_id
+        self._progress.start_fetching(len(run.fetched))
+        self._progress.begin_stores(store_names, fetching=run.fetched)
+        self._bus.set_sync_progress(self._progress)
+        await self._emit_sync_started(
+            store_names, run_id, scoped=not run.everyone,
+        )
+        logger.info(
+            "[SyncService] sync starting (%d stores, %d fetched, %d forced, "
+            "art: %d missing / %d replace)",
+            len(store_names), len(run.fetched), len(run.fetch_force),
+            len(run.art_missing), len(run.art_replace),
+        )
 
     async def _emit_sync_started(
-        self, store_names: list[str], run_id: int,
+        self, store_names: list[str], run_id: int, *, scoped: bool = False,
     ) -> None:
         """Announce the run on both the ephemeral and durable channels."""
         await self._bus.emit(
             Events.SYNC_STARTED,
             stores=store_names,
-            scope="all",
+            scope="stores" if scoped else "all",
             # Authoritative post-sync phase set for the frontend to drain
             # before prompting the Steam restart — hardcoding it there
             # over-counted and the modal never fired (UD-006).
@@ -364,18 +363,39 @@ class _SyncRunMixin:
                 "[SyncService] populated app_id for %d games", filled,
             )
 
-    async def _sync_no_stores_shortcircuit(self) -> SyncResult:
+    async def _sync_no_stores_shortcircuit(
+        self, *, scoped: bool = False,
+    ) -> SyncResult:
         """Emit SYNC_COMPLETE with an empty payload and return.
 
         Used when the registry exposes zero available stores — a
         legitimate state (e.g. all stores offline), not an error. The
         empty SYNC_COMPLETE keeps any UI listener in sync with reality.
+
+        A scoped run is different: its stores are unavailable, not the
+        whole registry, and ``_setup_sync`` announced nothing. Emitting
+        an empty SYNC_COMPLETE there would hand the post-sync services
+        an empty library, so it returns quietly instead.
         """
+        if scoped:
+            logger.warning(
+                "[SyncService] requested stores are not available — "
+                "nothing to sync",
+            )
+            return SyncResult(
+                success=False, games=[], count=0, duration_ms=0,
+                error="stores_unavailable",
+            )
         logger.warning("[SyncService] no available stores — nothing to sync")
+        # Tagged and tracked like any run, so its phase-done events end
+        # this run and cannot count against another.
+        run_id = self._generation.run_id
+        self._start_tracking(run_id, partial=True)
         await self._bus.emit(
             Events.SYNC_COMPLETE,
             games=[],
             stores_synced=[],
+            run_id=run_id,
         )
         return SyncResult(
             success=True,
@@ -401,7 +421,8 @@ class _SyncRunMixin:
         )
         self._restore_cache_snapshot()
         self._progress.mark_cancelled()
-        await self._bus.emit(Events.SYNC_CANCELLED)
+        # SYNC_CANCELLED itself was emitted by ``cancel()``, the only
+        # thing that sets the cancel flag.
         await self._bus.emit(
             Events.LIBRARY_SYNC_CANCELLED,
             store_count=total,

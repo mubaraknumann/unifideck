@@ -5,8 +5,15 @@
  * `ActionRow > [ActionButtonAndStatusPanel, StatusAndStats, AppButtons]`.
  * It is not exported, so it is found once at runtime: the action-button
  * host renders a hidden probe inside the row, and this walks the probe's
- * React fiber up to the forwardRef that renders `ActionButtonAndStatusPanel`
- * and `AppButtons`. Its `render` is then wrapped like any other forwardRef.
+ * React fiber up to the row. Its `render` is then wrapped like any other
+ * forwardRef.
+ *
+ * The row and its `PlaySection` parent are recognised without CSS class
+ * names, which Vite builds of Steam no longer keep in component code
+ * (verified live 2026-12-02): the row is the forwardRef with a `details`
+ * prop that renders Steam's action button (`bShowStreamingSelector`); the
+ * section is the nearest forwardRef above it that takes `onNav` and also
+ * gets `details`.
  *
  * For our app ids the wrapper swaps the stats element (the child carrying a
  * `statusPanelType` prop) for ours, and appends our icon buttons inside
@@ -17,6 +24,11 @@ import type { ReactElement } from "react";
 import { isUnifideckAppId } from "./gate";
 import { patchSlot } from "./slot-patch";
 import { isForwardRef, type ForwardRefObject } from "./webpack";
+import { reportSurface } from "../steam-modules/health";
+
+const SURFACE = "native-play-bar";
+const COST =
+  "our stats, Uninstall button and cloud-save line in the game's play bar";
 
 export interface ActionRowProps {
   overview?: { appid?: number };
@@ -47,28 +59,31 @@ function fiberOf(node: Element): Fiber | null {
   return key ? (node as unknown as Record<string, Fiber>)[key] ?? null : null;
 }
 
+/** The forwardRef's own render source; Steam's original when a previous
+ *  plugin instance already wrapped it (`slot-patch` stashes it). */
 function renderSource(fiber: Fiber): string {
   if (!isForwardRef(fiber.type)) return "";
+  const type = fiber.type as ForwardRefObject & {
+    __unifideckOrig_render?: unknown;
+  };
   try {
-    return String(fiber.type.render);
+    return String(type.__unifideckOrig_render ?? type.render);
   } catch {
     return "";
   }
 }
 
-function isActionRow(fiber: Fiber): boolean {
+/** The row: gets `details` and renders Steam's action button. */
+export function isActionRow(fiber: Fiber): boolean {
   if (!fiber.memoizedProps?.details) return false;
-  const src = renderSource(fiber);
-  return (
-    src.includes("ActionButtonAndStatusPanel") && src.includes("AppButtons")
-  );
+  return renderSource(fiber).includes("bShowStreamingSelector");
 }
 
-/** `PlaySection`: the row's parent forwardRef, whose element is followed
- *  by Steam's own cloud-status line. */
-function isPlaySection(fiber: Fiber): boolean {
-  const src = renderSource(fiber);
-  return src.includes(".PlaySection") && src.includes("onNav");
+/** `PlaySection`: the row's parent forwardRef (takes `onNav`, gets
+ *  `details`), whose element is followed by Steam's own cloud-status line. */
+export function isPlaySection(fiber: Fiber): boolean {
+  if (!fiber.memoizedProps?.details) return false;
+  return renderSource(fiber).includes("onNav");
 }
 
 /** Wrap a forwardRef's render with `decorate` for our app ids. */
@@ -123,7 +138,10 @@ export function patchActionRowFrom(node: Element): boolean {
   if (!decorator) return false;
   let fiber = fiberOf(node);
   while (fiber && !isActionRow(fiber)) fiber = fiber.return ?? null;
-  if (!fiber) return false;
+  if (!fiber) {
+    reportSurface(SURFACE, "off", { detail: "play bar row", cost: COST });
+    return false;
+  }
   let section: Fiber | null = fiber.return ?? null;
   while (section && !isPlaySection(section)) section = section.return ?? null;
   try {
@@ -143,8 +161,19 @@ export function patchActionRowFrom(node: Element): boolean {
     console.error("[Unifideck NativeDetails] play bar patch failed:", e);
     unpatchSection?.();
     unpatchSection = null;
+    reportSurface(SURFACE, "off", { detail: String(e), cost: COST });
     return false;
   }
+  reportSurface(
+    SURFACE,
+    unpatchSection ? "ok" : "degraded",
+    unpatchSection
+      ? {}
+      : {
+          detail: "play section",
+          cost: "the cloud-save line's place after Steam's play section",
+        },
+  );
   // The row rendered once without us; re-render it through the patches.
   for (let up = (section ?? fiber).return; up; up = up.return ?? null) {
     if (typeof up.stateNode?.forceUpdate === "function") {
@@ -154,6 +183,8 @@ export function patchActionRowFrom(node: Element): boolean {
   }
   return true;
 }
+
+export type { Fiber as ActionRowFiber };
 
 export function unpatchActionRow(): void {
   unpatchRow?.();

@@ -49,6 +49,7 @@ from unifideck.stores.shared.cli_install_helpers import (
     terminate_process_tree,
     wait_with_timeout,
 )
+from unifideck.stores.shared.install_target import announce_install_target
 
 from . import amazon_fuel
 from .amazon_library import AmazonLibraryReader
@@ -149,6 +150,12 @@ class AmazonInstaller:
                 error=f"mkdir_failed: {e}",
                 store="amazon",
                 game_id=game_id,
+            )
+        if verb == "update":
+            # nile names a new game's folder itself and logs no path, so only
+            # an update, whose folder already exists, can name it up front.
+            await announce_install_target(
+                progress_cb, await self._resolve_install_path(game_id, base),
             )
         outcome = await self._run_install(base, game_id, progress_cb, verb)
         if outcome.rc != 0:

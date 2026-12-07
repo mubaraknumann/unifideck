@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
+// The fallback window lives on Steam's own store (what `@decky/ui`'s
+// `Router` is): window.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.
 let routerMock: { WindowStore?: unknown } = {};
-vi.mock("@decky/ui", () => ({
-  get Router() {
-    return routerMock;
-  },
-}));
+function setStore(store: Record<string, unknown>): void {
+  (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    ...store,
+    get WindowStore() {
+      return routerMock.WindowStore;
+    },
+  };
+}
 
 import { navigateToApp } from "./navigate-to-app";
 
@@ -23,9 +28,9 @@ describe("navigateToApp", () => {
 
   it("calls Navigator.App on the focused window instance", () => {
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => ({ Navigator: { App } }),
-    };
+    });
 
     navigateToApp(12345);
 
@@ -34,9 +39,9 @@ describe("navigateToApp", () => {
 
   it("falls back to the Gamepad UI main window when nothing is focused", () => {
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => undefined,
-    };
+    });
     routerMock = {
       WindowStore: { GamepadUIMainWindowInstance: { Navigator: { App } } },
     };
@@ -48,11 +53,11 @@ describe("navigateToApp", () => {
 
   it("falls back when GetFocusedWindowInstance throws", () => {
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => {
         throw new Error("boom");
       },
-    };
+    });
     routerMock = {
       WindowStore: { GamepadUIMainWindowInstance: { Navigator: { App } } },
     };
@@ -70,9 +75,9 @@ describe("navigateToApp", () => {
     // shortcut whose unsigned form is 3710483745) — this is what silently
     // broke every click.
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => ({ Navigator: { App } }),
-    };
+    });
 
     navigateToApp(-584483551);
 
@@ -81,9 +86,9 @@ describe("navigateToApp", () => {
 
   it("passes a small real Steam appid through unchanged (sign-invariant range)", () => {
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => ({ Navigator: { App } }),
-    };
+    });
 
     navigateToApp(632470); // Disco Elysium's real Steam appid
 
@@ -91,9 +96,9 @@ describe("navigateToApp", () => {
   });
 
   it("does not throw when no window with a Navigator can be found", () => {
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => undefined,
-    };
+    });
     routerMock = {};
 
     expect(() => navigateToApp(1)).not.toThrow();
@@ -102,9 +107,9 @@ describe("navigateToApp", () => {
   it("replaces the current page when asked, with the unsigned route", () => {
     const App = vi.fn();
     const Navigate = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => ({ Navigator: { App }, Navigate }),
-    };
+    });
 
     navigateToApp(-1222327091, { replace: true });
 
@@ -114,9 +119,9 @@ describe("navigateToApp", () => {
 
   it("falls back to Navigator.App when the window has no Navigate", () => {
     const App = vi.fn();
-    (window as unknown as { SteamUIStore?: unknown }).SteamUIStore = {
+    setStore({
       GetFocusedWindowInstance: () => ({ Navigator: { App } }),
-    };
+    });
 
     navigateToApp(409710, { replace: true });
 

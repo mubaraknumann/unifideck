@@ -42,7 +42,6 @@
     "defaultUpdated": "既定のストレージを更新しました",
     "isDefault": "既定",
     "setDefault": "既定に設定",
-    "customPath": "カスタムパス",
     "up": "↑ 上へ",
     "refresh": "更新",
     "useThisPath": "このパスを使用する"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "ストレージの場所を更新しました",
     "toastUpdatedBody": "新しいゲームは {{location}} にインストールされます",
     "toastFailedTitle": "更新に失敗しました",
-    "toastFailedBody": "{{error}}",
     "unknown": "不明",
     "browseButton": "参照...",
     "clearCustom": "カスタムの場所をクリア",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "指定した場所への書き込み権限がありません",
     "validationErrors.notFound": "ディレクトリが存在しません",
     "validationErrors.homeRoot": "ホームのルートディレクトリは指定できません",
-    "freeSpaceLabel": "{{label}} (空き容量 {{freeSpace}} GB)"
+    "freeSpaceLabel": "{{label}} (空き容量 {{freeSpace}} GB)",
+    "listFailed": "このフォルダーを開けません",
+    "parentFolder": "親フォルダー"
   },
   "downloadsTab": {
     "currentDownload": "現在のダウンロード",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "{{client}} でインストール中",
     "extractingMessage": "ファイルを展開しています...",
     "verifyingMessage": "ファイルを検証しています... {{pct}}%",
-    "installingViaClientMessage": "{{client}} のウィンドウに従ってインストールを完了してください..."
+    "installingViaClientMessage": "{{client}} のウィンドウに従ってインストールを完了してください...",
+    "installedLoadFailed": "インストール済みゲームを読み込めません",
+    "loadFailed": "ダウンロードを読み込めません"
   },
   "cloudSave": {
     "title": "クラウドセーブの競合",
@@ -139,17 +141,12 @@
     "useCloud": "クラウドを使用する",
     "useLocal": "ローカルを使用する",
     "unknownDate": "不明",
-    "toastUsingCloudTitle": "クラウドセーブを使用中",
-    "toastUsingCloudBody": "{{game}} のクラウドセーブをダウンロードしています",
-    "toastUsingLocalTitle": "ローカルセーブを使用中",
-    "toastUsingLocalBody": "{{game}} のローカルセーブをクラウドにアップロードしています",
-    "toastErrorTitle": "エラー",
-    "toastErrorBody": "競合を解決できませんでした",
     "filesSize": "{{count}} 個のファイル · {{size}}",
-    "uploadBlockedEmpty": "{{game}} のクラウドアップロードをスキップしました。ローカルのセーブが見つかりません"
+    "uploadBlockedEmpty": "{{game}} のクラウドアップロードをスキップしました。ローカルのセーブが見つかりません",
+    "decideLater": "後で決める"
   },
   "storeConnections": {
-    "title": "ストア連携",
+    "title": "ストア",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -160,7 +157,30 @@
     "authenticate": "ログインする",
     "error": "エラー。ログを確認してください",
     "storefrontOpening": "{{store}} ストアを開いています...",
-    "storefrontFailed": "{{store}} ストアを開けませんでした"
+    "storefrontFailed": "{{store}} ストアを開けませんでした",
+    "expired": "ログインの期限切れ",
+    "loadFailed": "ストアを読み込めません",
+    "openStore": "{{store}}ストアを開く",
+    "signInProblem": "ログイン状態を確認できません",
+    "signOut": "ログアウト",
+    "signOutBody": "ゲームを使うには再ログインが必要です。",
+    "signOutTitle": "{{store}}からログアウトしますか？",
+    "queued": "順番待ち",
+    "done": "完了",
+    "failed": "同期に失敗しました",
+    "cancelled": "キャンセルしました",
+    "syncGames": "ゲームを同期",
+    "syncImages": "画像を同期",
+    "progressGames": "{{done}}/{{count}} 本のゲーム",
+    "progressGames_other": "{{done}}/{{count}} 本のゲーム",
+    "progressImages": "{{done}}/{{count}} 枚の画像",
+    "progressImages_other": "{{done}}/{{count}} 枚の画像",
+    "options": "{{store}} のオプション",
+    "gamesListed": "登録済みのゲーム：{{count}}",
+    "replaceImages": "すべての画像を置き換え",
+    "replaceImagesTitle": "{{store}} の画像を置き換えますか？",
+    "replaceImagesBody": "すべての画像を再ダウンロードします。自分で設定した画像も置き換えられます。",
+    "replaceImagesConfirm": "置き換え"
   },
   "librarySync": {
     "title": "ライブラリ同期",
@@ -178,18 +198,19 @@
     "rawgMetadataDownloaded": "RAWGメタデータ: {{synced}} / {{total}}",
     "compatChecked": "互換性データ: {{synced}} / {{total}}",
     "cancelling": "キャンセル中…",
-    "error": "エラー"
+    "cooldown": "{{secs}}秒後に再同期できます",
+    "storesFailed": "同期できませんでした：{{stores}}"
   },
   "cleanup": {
     "title": "クリーンアップ",
-    "deleteAll": "UNIFIDECK のすべてのライブラリとキャッシュを削除",
     "modalTitle": "Unifideck のすべてのデータを削除しますか？",
     "modalDescription": "これにより、すべての Unifideck ショートカット、Steam アートワーク、保存されたストアのログイン情報、およびキャッシュデータが削除されます。インストールされたゲームはディスク上に残り、再同期が可能です。インストールされたゲームのファイルも削除するには、以下の破壊的モードを有効にしてください。",
     "deleteFilesLabel": "インストールされたゲームのファイルも削除する (破壊的)",
     "deleteFilesDescription": "安全なルートディレクトリ配下にある各 Unifideck ゲームのディスク上のインストールディレクトリを削除します。",
     "confirmDelete": "はい、すべて削除します",
     "cancel": "キャンセル",
-    "deleting": "削除中..."
+    "deleting": "削除中...",
+    "removeAll": "Unifideckのデータをすべて削除"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ja-JP).",
@@ -257,7 +278,8 @@
       "openStorageManager": "空き容量を増やす",
       "retryLibrarySync": "ライブラリを更新",
       "retrySync": "再試行",
-      "signInToStore": "ログインする"
+      "signInToStore": "ログインする",
+      "openSetupGuide": "設定ガイド"
     },
     "auth": {
       "accessDenied": "ログインが拒否されました",
@@ -272,7 +294,9 @@
       "networkBody": "ネットに未接続です",
       "noXboxProfile": "Xboxプロフィールなし",
       "regionUnavailable": "地域で利用できません",
-      "signingIn": "ログイン中…"
+      "signingIn": "ログイン中…",
+      "signOutFailed": "ログアウト失敗",
+      "signedOut": "ログアウト済み"
     },
     "backendUnavailableMessage": "応答がありません",
     "cancelFailed": "キャンセルできません",
@@ -302,6 +326,7 @@
     "downloadError": {
       "authExpired": "ログインの期限切れ",
       "claimRequired": "itchで入手してください",
+      "eaClaimFailed": "追加できません",
       "directoryNotFound": "ファイルが見つかりません",
       "diskSpace": "空き容量が足りません",
       "folderInUse": "フォルダー使用中",
@@ -332,6 +357,7 @@
       "xboxPcNeedsChoice": "複数のエディション",
       "xboxPcNoPackage": "PC版パッケージなし",
       "xboxPcOldPartial": "古いデータが残存",
+      "xboxPcPackageUnreadable": "パッケージ読込不可",
       "xboxPcRepairNoRecord": "未インストールです",
       "xboxPcResolveFailed": "取得に失敗しました",
       "xboxPcRuntimeDamaged": "ランタイムが破損",
@@ -340,7 +366,12 @@
       "xboxPcUnsupportedPlan": "プラン非対応",
       "xboxPcUnsupportedPackage": "UWP 非対応",
       "xboxPcUpdatePending": "更新を完了してください",
-      "xboxRefused": "Xboxに拒否されました"
+      "xboxRefused": "Xboxに拒否されました",
+      "xboxPcDlcFailed": "DLCの失敗",
+      "xboxPcDlcUnavailable": "PC版DLCなし",
+      "xboxPcDlcRemoveFailed": "削除できません",
+      "xboxPcDlcNothingPending": "取得するものなし",
+      "xboxPcDlcUnknown": "DLCを読めません"
     },
     "downloadQueued": "待機列に追加しました",
     "edgeInstallFailed": "インストール失敗",
@@ -361,6 +392,7 @@
       "epic": "Epic Games",
       "executable": "ゲーム実行ファイル",
       "fullReset": "完全リセット",
+      "game": "{{gameTitle}}",
       "gameLaunch": "ゲーム起動",
       "gameRepair": "ゲーム修復",
       "gameSetup": "ゲーム設定",
@@ -378,6 +410,7 @@
       "xboxLibrary": "Xboxライブラリ",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "プレイできます",
     "itchKeyRejectedMessage": "再ログインしてください",
     "launcher": {
       "attemptingInstall": "取得中：{{version}}",
@@ -410,14 +443,19 @@
       "installingPrerequisites": "必須項目を導入中…",
       "installingRedistMessage": "ランタイム追加中…",
       "installingRedistributables": "ライブラリ追加中",
-      "installingUbisoftMessage": "アプリから導入",
       "invalidCountry": "無効な国",
+      "activationLimit": "PC台数の上限",
+      "fingerprintChanged": "PC IDが変更",
+      "licenceRefused": "ライセンスなし",
       "launcherError": "起動できません",
       "nativeExitedEarly": "すぐ終了しました",
       "prefixInitialized": "プレフィックス準備完了",
       "prerequisitesFailedMessage": "必須項目が一部失敗",
       "prerequisitesInstalled": "必須項目の準備完了",
       "protonDamagedMessage": "再ダウンロード中",
+      "protonRepairHeld": "破損: {{version}}",
+      "chosenProtonMissing": "未導入: {{version}}",
+      "chosenProtonFailed": "失敗: {{version}}",
       "protonReadyBody": "導入完了：{{version}}",
       "protonSwitchedTo": "使用中：{{version}}",
       "redistributablesInstalled": "ライブラリを追加しました",
@@ -451,6 +489,7 @@
       "xboxPcLaunchFailed": "起動できません",
       "xboxPcLicenseDenied": "ライセンスなし",
       "xboxPcNotDownloaded": "ファイル取得中…",
+      "xboxPcDlcPending": "DLCを取得中…",
       "xboxPcNotInstalled": "未インストールです",
       "xboxPcPrefixFailed": "プレフィックス失敗",
       "xboxPcRestartLoop": "再起動を繰り返し",
@@ -460,7 +499,10 @@
       "xboxPcSteamRootMissing": "Steamフォルダーなし",
       "xboxPcVcRedistMissing": "VC++がありません",
       "xboxPcVcRuntimeFailed": "VC++の導入に失敗",
-      "launchingGame": "起動中…"
+      "launchingGame": "起動中…",
+      "eacRuntimeMissing": "EACが必要です",
+      "antiCheatSteamOs": "SteamOS非対応",
+      "antiCheatHostUnsupported": "このPCは非対応"
     },
     "library": {
       "syncStoreFailed": "失敗：{{store}}",
@@ -483,9 +525,11 @@
       "xboxPcOnly": "PCゲームのみ",
       "xboxPcSignInNeeded": "再ログインが必要です"
     },
+    "ubisoftLibraryUnreadableMessage": "ゲームを読み込めません",
     "ubisoftSignInExpiredMessage": "再ログインしてください",
     "uninstallDone": "アンインストールしました",
     "updateQueued": "待機列に追加しました",
+    "updateReady": "アップデート完了",
     "updater": {
       "checkComplete": "確認が完了しました",
       "checkFailed": "確認に失敗しました",
@@ -550,7 +594,11 @@
       "xodusFailed": "確認に失敗しました",
       "xodusNotReady": "Xodusが未準備です"
     },
-    "xboxPcSignedInBody": "ログインしました"
+    "xboxPcSignedInBody": "ログインしました",
+    "actionFailed": "操作に失敗",
+    "clearFailed": "消去できません",
+    "migrateFailed": "移行に失敗",
+    "syncIncomplete": "同期が不完全"
   },
   "uninstallModal": {
     "title": "アンインストールの確認",
@@ -612,6 +660,7 @@
       "ubisoftUmuMissing": "umu-run が見つかりません。Ubisoft のゲームの起動に必要です",
       "generic": "インストールに失敗しました。詳細はログを確認してください",
       "claimRequired": "先に itch.io のバンドルからこのゲームを受け取ってください",
+      "eaClaimFailed": "EAがこのゲームをライブラリに追加しませんでした。EA Playのサブスクリプションが有効か確認してください。",
       "xboxPcDisabled": "先に Unifideck の設定で Xbox PC ゲームをオンにしてください。",
       "xboxPcRuntimeMissing": "先に Unifideck の設定で Xbox PC コンポーネントをインストールしてください。",
       "xboxPcRuntimeDamaged": "Xbox PC コンポーネントがチェックサム検査に失敗しました。Unifideck の設定で再インストールしてください。",
@@ -634,12 +683,18 @@
       "xboxPcUpdatePending": "このゲームのアップデートが完了していません。先にアップデートを実行してください。",
       "xboxPcDriveMissing": "このゲームが入っているドライブが接続されていません。接続してから、もう一度お試しください。",
       "xboxPcOldPartial": "別のドライブにあるこのゲームの未完了のダウンロードを削除できませんでした。そこで削除してから、もう一度お試しください。",
+      "xboxPcPackageUnreadable": "このパッケージ形式はまだ未対応です。",
       "xboxPcRepairNoRecord": "修復するインストールがありません。ゲームをインストールしてください。",
       "xboxPcGameRunning": "先にゲームを終了してから、もう一度お試しください。",
       "xboxPcComponentsBusy": "Xbox PC コンポーネントを更新中です。1 分ほどしてから、もう一度お試しください。",
       "xboxPcBackendFailed": "Xodus がエラーで停止しました。もう一度お試しください。失敗が続く場合はログを収集してください。",
       "uninstallRefused": "このフォルダーには別のゲームも含まれているため、削除しませんでした。",
-      "uninstallIncomplete": "ゲームの一部のファイルを削除できませんでした。"
+      "uninstallIncomplete": "ゲームの一部のファイルを削除できませんでした。",
+      "xboxPcDlcFailed": "一部のDLCをダウンロードできませんでした。「アップデート」を押して再試行するか、ゲームのDLCページで選択を外すとDLCなしでプレイできます。",
+      "xboxPcDlcUnavailable": "このDLCには、このゲーム用のPCパッケージがありません。",
+      "xboxPcDlcRemoveFailed": "DLCのファイルを削除できませんでした。ゲームを終了してもう一度お試しください。",
+      "xboxPcDlcNothingPending": "このゲームでダウンロード待ちのDLCはありません。",
+      "xboxPcDlcUnknown": "ゲームのDLCを読み込めませんでした。接続を確認して、ゲームページを開き直してください。"
     },
     "unknown": "不明なエラー",
     "steamAppsUnavailable": "SteamClient.Apps API が利用できません"
@@ -701,18 +756,8 @@
     "microsoft": "Microsoft",
     "battlenet": "Battle.net",
     "gamevault": "GameVault",
-    "itch": "itch.io"
-  },
-  "unifiedLibrary": {
-    "error": "Unifideck エラー",
-    "errorLoadingView": "ライブラリ表示のロードに失敗しました",
-    "checkConsole": "詳細はブラウザのコンソールを確認してください",
-    "errorLoadingGames": "ゲームの読み込み中にエラーが発生しました",
-    "tryReloading": "プラグインの再ロードを試すか、コンソールを確認してください",
-    "storeLabel": "ストア:",
-    "allStores": "すべてのストア",
-    "searchPlaceholder": "ゲームを検索...",
-    "library": "ライブラリ"
+    "itch": "itch.io",
+    "ea": "EA"
   },
   "gameInfoPanel": {
     "loading": "ゲーム情報を読み込み中...",
@@ -761,12 +806,12 @@
       "unknown": "不明"
     },
     "failedToLoadMetadata": "メタデータの読み込みに失敗しました",
-    "lastSession": "前回のセッション: {{names}} を解除"
+    "lastSession": "前回のセッション: {{names}} を解除",
+    "collectionsHeader": "このゲームが含まれるコレクション"
   },
   "gameDetailsSettings": {
     "title": "ゲーム詳細表示",
-    "simple": "シンプル",
-    "detailed": "詳細表示"
+    "simpleLabel": "シンプルなゲーム詳細"
   },
   "installLanguageModal": {
     "title": "言語を選択",
@@ -783,6 +828,22 @@
     "openFailed": "itch.io の受け取りページを開けませんでした",
     "notClaimed": "ゲームが受け取られなかったため、インストールは開始されませんでした"
   },
+  "antiCheatModal": {
+    "title": "Linux版 Easy Anti-Cheat（ベータ）",
+    "ready": "{{title}} は Epic の Linux 版 Easy Anti-Cheat（ベータ）を使います。この PC は Unifideck が確認できる項目を満たしています。残りはゲーム起動時に Epic が確認します。",
+    "steamos": "{{title}} はまだ SteamOS で動きません。Epic のアンチチートは現在、一部のデスクトップ Linux のみ対応しています。インストールはできますが、このデバイスでは起動しません。",
+    "unsupported": "{{title}} には Epic のガイドにあるとおり Secure Boot、TPM 2.0、IOMMU が必要です。この PC に足りないもの：{{missing}}。今インストールして、プレイ前に設定を済ませることもできます。",
+    "install": "インストールする",
+    "guide": "設定ガイド",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "カーネルロックダウン",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU",
+      "iommuKargs": "カーネル引数 {{kargs}}"
+    },
+    "desktopFirst": "初回起動はデスクトップモードで行ってください。アンチチートサービスのインストールのため、Epic がそこでパスワードを求めます。"
+  },
   "accountSwitch": {
     "title": "アカウントの変更を検出しました",
     "description": "別のSteamアカウントでログインしています。Unifideckのデータをどう処理しますか？",
@@ -791,10 +852,7 @@
     "freshStart": "新規開始",
     "freshStartDescription": "他のEpic/GOG/Amazon/Ubisoftアカウントを連携するために、保存されたログイン情報をクリアする",
     "skip": "スキップ",
-    "toastMigrateTitle": "移行が完了しました",
-    "toastMigrateBody": "{{shortcuts}} 個のショートカットと {{artwork}} 枚のアートワークを移行しました",
-    "toastClearTitle": "認証トークンをクリアしました",
-    "toastClearBody": "ストアのログイン情報がリセットされました。別のアカウントでログインできます。"
+    "freshStartConfirmTitle": "すべてのストアからログアウトしますか？"
   },
   "ubisoftAuth": {
     "title": "Ubisoft Connect ログイン",
@@ -836,7 +894,8 @@
     "working": "処理中…",
     "loading": "読み込み中…",
     "free": "無料",
-    "close": "閉じる"
+    "close": "閉じる",
+    "retry": "再試行"
   },
   "info": {
     "expandDetails": "詳細を展開",
@@ -905,7 +964,7 @@
       "download": "クラウドセーブをダウンロード",
       "filesCount": "{{count}} 個のファイル",
       "label": "クラウドセーブ",
-      "menuTitle": "クラウドセーブ。{{game}}",
+      "menuTitle": "クラウドセーブ：{{game}}",
       "noCloudData": "不明",
       "noCloudSupport": "クラウドセーブ非対応",
       "setLocation": "セーブデータの場所を設定",
@@ -921,9 +980,10 @@
       "changeLocation": "場所を変更",
       "resetLocation": "自動に戻す",
       "statusInSync": "クラウドセーブは最新です",
-      "xboxWaitingUpload": "アップロード待ち",
-      "xboxWaitingLaunch": "起動待ち",
-      "checkConnection": "接続を確認してください"
+      "statusWaitingUpload": "アップロード待ち",
+      "statusWaitingLaunch": "起動待ち",
+      "checkConnection": "接続を確認してください",
+      "unknownDetails": "詳細不明"
     },
     "exe": {
       "browse": "参照…",
@@ -933,9 +993,11 @@
       "reset": "デフォルトの実行ファイルに戻す",
       "resetButton": "デフォルトに戻す",
       "subtitle": "このゲームが起動するファイルを選択します（ランチャーをスキップしてゲームを直接実行する場合など）。作業ディレクトリとクラウドセーブは影響を受けません。",
-      "title": "実行ファイルの変更。{{game}}",
+      "title": "実行ファイルの変更：{{game}}",
       "unavailable": "このゲームのフォルダを読み取れませんでした。"
-    }
+    },
+    "playFrom": "プレイ元",
+    "thisDevice": "このデバイス"
   },
   "playMeta": {
     "spaceRequired": "必要な空き容量",
@@ -955,24 +1017,21 @@
     "empty": "アクティブなダウンロードはありません。ライブラリからゲームをインストールすると、ここに表示されます。",
     "current": "ダウンロード中",
     "queued": "キューリスト",
-    "finished": "最近の完了項目",
     "cancel": "キャンセル",
     "removeFromQueue": "削除",
     "play": "プレイ",
     "update": "アップデート",
-    "outcome": {
-      "queued": "待機中",
-      "downloading": "ダウンロード中",
-      "completed": "完了",
-      "cancelled": "キャンセル済み",
-      "error": "エラー"
-    },
     "installedCount": "インストール済み ({{count}})",
     "failed": "失敗",
     "clearFailed": "失敗した項目を消去",
     "uninstall": "アンインストール",
     "locationInternal": "内部",
-    "locationExternal": "外部"
+    "locationExternal": "外部",
+    "dismiss": "閉じる",
+    "installed": "インストール済み",
+    "pause": "一時停止",
+    "resume": "再開",
+    "retry": "再試行"
   },
   "navigation": {
     "loading": "読み込み中...",
@@ -1140,18 +1199,20 @@
     "customOption": "別のフォルダを選択...",
     "customLabel": "カスタムフォルダ",
     "change": "変更...",
-    "gameSize": "インストールサイズ"
+    "folderRejected": "このフォルダーは使用できません",
+    "freeSpace": "空き {{size}} GB",
+    "gameSizeValue": "インストールサイズ：{{size}}"
   },
   "restart": {
     "title": "同期が完了しました！",
     "body": "新しいゲームとアートワークを反映するには、Steam を再起動してください",
     "confirm": "今すぐ再起動",
-    "later": "後で"
+    "later": "後で",
+    "migrateTitle": "データを移行しました"
   },
   "updater": {
     "checkButton": "アップデートを確認",
     "checkingButton": "確認中...",
-    "currentTitle": "現在",
     "downgradeButton": "v{{version}} にダウングレード",
     "installedLabel": "インストール済み",
     "installingButton": "インストール中...",
@@ -1159,7 +1220,7 @@
     "manageButton": "アップデート",
     "manageButtonAvailable": "アップデート (v{{version}} が利用可能)",
     "manageTitle": "プラグインのアップデート",
-    "modalTitle": "UNIFIDECK v{{version}}。リリースノート",
+    "modalTitle": "Unifideck v{{version}}：リリースノート",
     "noBackend": "Decky バックエンドが利用できません。",
     "noReleaseNotes": "リリースノートはありません。",
     "noticeBody": "v{{version}} を Unifideck の設定からインストールできます。",
@@ -1173,11 +1234,15 @@
     "stageRemove": "旧バージョンを削除中…",
     "stageStart": "起動中…",
     "stageWorking": "インストール中…",
-    "titleLoading": "バージョンを確認中",
+    "titleLoading": "バージョンを確認中…",
     "typeDowngrade": "以下へダウングレード:",
     "typeReinstall": "再インストール",
     "typeUpdate": "以下へアップデート:",
-    "updateButton": "v{{version}} にアップデート"
+    "updateButton": "v{{version}} にアップデート",
+    "currentTitleBuild": "現在：v{{version}}（{{build}}）",
+    "currentTitleVersion": "現在：v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "バージョン不明"
   },
   "achievementsModal": {
     "title": "実績",
@@ -1194,11 +1259,10 @@
     "errorUnavailable": "このゲームでは実績を利用できません。"
   },
   "collectionSettings": {
-    "title": "ライブラリのゲーム項目",
-    "enabled": "コレクションが有効",
-    "disabled": "コレクションが無効",
     "groupDuplicates": "重複をグループ化",
-    "tabMasterHint": "TabMaster は Unifideck のライブラリタブを非表示にします。TabMaster でストア別のタブを作るには、コレクションをオンにしてください。"
+    "tabMasterHint": "TabMaster は Unifideck のライブラリタブを非表示にします。TabMaster でストア別のタブを作るには、コレクションをオンにしてください。",
+    "sectionTitle": "コレクション",
+    "steamCollections": "Steamコレクション"
   },
   "storeOwnership": {
     "settingsTitle": "STEAM ストア",
@@ -1309,7 +1373,8 @@
       "runtimeUpdateAvailable": "ランタイム {{version}}（更新あり）",
       "backendVersion": "バックエンド {{version}}",
       "runtimeDownloading": "ダウンロード中… {{percent}}%",
-      "runtimeInstalling": "インストール中…"
+      "runtimeInstalling": "インストール中…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Xbox PC ゲームをオンにする前に",
@@ -1332,5 +1397,28 @@
       "needsChoice": "このタイトルには選択可能なパッケージが複数あります。パッケージの選択にはまだ対応していません。",
       "unavailable": "このタイトルの PC 版はインストールできません。"
     }
+  },
+  "dlcModal": {
+    "title": "DLC",
+    "description": {
+      "install": "{{title}}には大きなDLCがあります。ゲームと一緒にダウンロードするものを選んでください。",
+      "manage": "所有している{{title}}のDLCです。チェックしたものがインストールされます。新しくチェックしたものは「アップデート」を押すとダウンロードされます。"
+    },
+    "chooseAtInstall": "所有している{{title}}のDLCです。",
+    "install": "インストール",
+    "save": "保存",
+    "sizeUnknown": "サイズ不明",
+    "total": "選択中: {{size}}",
+    "smallIncluded": "ゲームと一緒にダウンロードされる小さなDLC: {{count}}",
+    "state": {
+      "not_installed": "未インストール",
+      "selected": "アップデート時にダウンロード",
+      "partial": "一部ダウンロード済み",
+      "installed": "インストール済み",
+      "failed": "ダウンロード失敗"
+    },
+    "totalDownload": "合計ダウンロード: {{size}}",
+    "breakdown": "ゲーム {{game}} + DLC {{addons}}",
+    "addonsOnly": "DLC {{addons}}（ゲームのサイズ不明）"
   }
 }

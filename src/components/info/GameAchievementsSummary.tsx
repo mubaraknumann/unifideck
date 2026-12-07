@@ -15,6 +15,7 @@ import { FaTrophy } from "react-icons/fa";
 import { useLastSessionAchievements } from "../../hooks/useAchievements";
 import { useStoreCapability } from "../../hooks/useStoreCapability";
 import { GameAchievementsModal } from "./GameAchievementsModal";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   store: string;
@@ -52,6 +53,8 @@ export const GameAchievementsSummary: FC<Props> = ({
     <Focusable
       className="unifideck-nav-button"
       onActivate={open}
+      // onActivate is the gamepad A press; a tap needs onClick as well.
+      onClick={open}
       onFocus={(e: React.FocusEvent<HTMLDivElement>) =>
         e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest" })
       }
@@ -63,10 +66,10 @@ export const GameAchievementsSummary: FC<Props> = ({
         borderRadius: 6,
         background: "rgba(0,0,0,0.25)",
         fontSize: 13,
-        color: "#c7d5e0",
+        color: UI.text,
       }}
     >
-      <FaTrophy style={{ color: "#ffc82c", flexShrink: 0 }} />
+      <FaTrophy style={{ color: UI.gold, flexShrink: 0 }} />
       <span>{t("gameInfoPanel.lastSession", { names })}</span>
     </Focusable>
   );

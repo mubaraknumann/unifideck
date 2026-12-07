@@ -42,7 +42,6 @@
     "defaultUpdated": "Almacenamiento predeterminado actualizado",
     "isDefault": "Predeterminado",
     "setDefault": "Establecer como predeterminado",
-    "customPath": "Ruta personalizada",
     "up": "↑ Subir",
     "refresh": "Actualizar",
     "useThisPath": "Usar esta ruta"
@@ -56,7 +55,6 @@
     "toastUpdatedTitle": "Ubicación de almacenamiento actualizada",
     "toastUpdatedBody": "Los juegos nuevos se instalarán en {{location}}",
     "toastFailedTitle": "Error al actualizar",
-    "toastFailedBody": "{{error}}",
     "unknown": "Desconocido",
     "browseButton": "Examinar...",
     "clearCustom": "Limpiar ubicación personalizada",
@@ -81,7 +79,9 @@
     "validationErrors.notWritable": "La ubicación no tiene permisos de escritura",
     "validationErrors.notFound": "El directorio no existe",
     "validationErrors.homeRoot": "No se puede usar la raíz del directorio personal",
-    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB libres)"
+    "freeSpaceLabel": "{{label}} ({{freeSpace}} GB libres)",
+    "listFailed": "No se pudo abrir esta carpeta",
+    "parentFolder": "Carpeta superior"
   },
   "downloadsTab": {
     "currentDownload": "DESCARGA ACTUAL",
@@ -128,7 +128,9 @@
     "installingViaClientLabel": "Instalando con {{client}}",
     "extractingMessage": "Extrayendo archivos...",
     "verifyingMessage": "Verificando archivos... {{pct}}%",
-    "installingViaClientMessage": "Sigue la ventana de {{client}} para completar la instalación..."
+    "installingViaClientMessage": "Sigue la ventana de {{client}} para completar la instalación...",
+    "installedLoadFailed": "No se cargaron los juegos instalados",
+    "loadFailed": "No se cargaron las descargas"
   },
   "cloudSave": {
     "title": "Conflicto de guardado en la nube",
@@ -139,17 +141,12 @@
     "useCloud": "Usar la nube",
     "useLocal": "Usar local",
     "unknownDate": "Desconocido",
-    "toastUsingCloudTitle": "Usando guardados en la nube",
-    "toastUsingCloudBody": "Descargando datos de la nube para {{game}}",
-    "toastUsingLocalTitle": "Usando guardados locales",
-    "toastUsingLocalBody": "Subiendo datos locales para {{game}}",
-    "toastErrorTitle": "Error",
-    "toastErrorBody": "Error al resolver el conflicto",
     "filesSize": "{{count}} archivos · {{size}}",
-    "uploadBlockedEmpty": "Subida a la nube omitida para {{game}}: no se encontraron guardados locales"
+    "uploadBlockedEmpty": "Subida a la nube omitida para {{game}}: no se encontraron guardados locales",
+    "decideLater": "Decidir más tarde"
   },
   "storeConnections": {
-    "title": "CONEXIONES DE TIENDAS",
+    "title": "TIENDAS",
     "epicGames": "Epic Games",
     "gog": "GOG",
     "amazonGames": "Amazon Games",
@@ -160,7 +157,30 @@
     "authenticate": "Iniciar sesión",
     "error": "Error - Ver registros",
     "storefrontOpening": "Abriendo la tienda de {{store}}...",
-    "storefrontFailed": "No se pudo abrir la tienda de {{store}}"
+    "storefrontFailed": "No se pudo abrir la tienda de {{store}}",
+    "expired": "Sesión caducada",
+    "loadFailed": "No se cargaron las tiendas",
+    "openStore": "Abrir la tienda de {{store}}",
+    "signInProblem": "No se pudo comprobar la sesión",
+    "signOut": "Cerrar sesión",
+    "signOutBody": "Tendrás que iniciar sesión de nuevo para usar sus juegos.",
+    "signOutTitle": "¿Cerrar sesión en {{store}}?",
+    "queued": "En cola",
+    "done": "Listo",
+    "failed": "Error de sincronización",
+    "cancelled": "Cancelada",
+    "syncGames": "Sincronizar juegos",
+    "syncImages": "Sincronizar imágenes",
+    "progressGames": "{{done}}/{{count}} juego",
+    "progressGames_other": "{{done}}/{{count}} juegos",
+    "progressImages": "{{done}}/{{count}} imagen",
+    "progressImages_other": "{{done}}/{{count}} imágenes",
+    "options": "Opciones de {{store}}",
+    "gamesListed": "Juegos listados: {{count}}",
+    "replaceImages": "Reemplazar todas las imágenes",
+    "replaceImagesTitle": "¿Reemplazar las imágenes de {{store}}?",
+    "replaceImagesBody": "Se vuelven a descargar todas las imágenes. Las que elegiste tú se reemplazan.",
+    "replaceImagesConfirm": "Reemplazar"
   },
   "librarySync": {
     "title": "SINC. DE BIBLIOTECA",
@@ -178,18 +198,19 @@
     "rawgMetadataDownloaded": "Metadatos de RAWG: {{synced}} / {{total}}",
     "compatChecked": "Compatibilidad de datos: {{synced}} / {{total}}",
     "cancelling": "Cancelando…",
-    "error": "Error"
+    "cooldown": "Sincroniza de nuevo en {{secs}} s",
+    "storesFailed": "Sin sincronizar: {{stores}}"
   },
   "cleanup": {
     "title": "Limpieza",
-    "deleteAll": "Eliminar todas las bibliotecas y el caché de UNIFIDECK",
     "modalTitle": "¿Eliminar todos los datos de Unifideck?",
     "modalDescription": "Esto eliminará todos los accesos directos de Unifideck, las portadas de Steam, las sesiones guardadas y los datos de caché. Los juegos instalados permanecerán en el disco y podrán volver a sincronizarse. Activa el modo destructivo a continuación para eliminar también los archivos de los juegos instalados.",
     "deleteFilesLabel": "Eliminar también los archivos de juegos instalados (Destructivo)",
     "deleteFilesDescription": "Elimina el directorio de instalación en el disco de cada juego de Unifideck dentro de una ruta segura.",
     "confirmDelete": "Sí, eliminar todo",
     "cancel": "Cancelar",
-    "deleting": "Eliminando..."
+    "deleting": "Eliminando...",
+    "removeAll": "Quitar todos los datos de Unifideck"
   },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (es-ES).",
@@ -257,7 +278,8 @@
       "openStorageManager": "Liberar espacio",
       "retryLibrarySync": "Actualizar",
       "retrySync": "Reintentar",
-      "signInToStore": "Iniciar sesión"
+      "signInToStore": "Iniciar sesión",
+      "openSetupGuide": "Guía"
     },
     "auth": {
       "accessDenied": "Acceso rechazado",
@@ -272,7 +294,9 @@
       "networkBody": "Sin conexión",
       "noXboxProfile": "Sin perfil Xbox",
       "regionUnavailable": "Región bloqueada",
-      "signingIn": "Entrando…"
+      "signingIn": "Entrando…",
+      "signOutFailed": "Error al salir",
+      "signedOut": "Sesión cerrada"
     },
     "backendUnavailableMessage": "Sin respuesta",
     "cancelFailed": "No se canceló",
@@ -302,6 +326,7 @@
     "downloadError": {
       "authExpired": "Sesión caducada",
       "claimRequired": "Resérvalo antes",
+      "eaClaimFailed": "Canje fallido",
       "directoryNotFound": "Faltan archivos",
       "diskSpace": "Sin espacio",
       "folderInUse": "Carpeta en uso",
@@ -332,6 +357,7 @@
       "xboxPcNeedsChoice": "Varias ediciones",
       "xboxPcNoPackage": "Sin versión PC",
       "xboxPcOldPartial": "Copia anterior",
+      "xboxPcPackageUnreadable": "Paquete ilegible",
       "xboxPcRepairNoRecord": "No instalado",
       "xboxPcResolveFailed": "Búsqueda fallida",
       "xboxPcRuntimeDamaged": "Entorno dañado",
@@ -340,7 +366,12 @@
       "xboxPcUnsupportedPlan": "Plan no admitido",
       "xboxPcUnsupportedPackage": "UWP no admitido",
       "xboxPcUpdatePending": "Falta actualizar",
-      "xboxRefused": "Xbox lo rechaza"
+      "xboxRefused": "Xbox lo rechaza",
+      "xboxPcDlcFailed": "Fallo de DLC",
+      "xboxPcDlcUnavailable": "Sin DLC para PC",
+      "xboxPcDlcRemoveFailed": "No se quitó",
+      "xboxPcDlcNothingPending": "Nada pendiente",
+      "xboxPcDlcUnknown": "DLC no leídos"
     },
     "downloadQueued": "En cola",
     "edgeInstallFailed": "No se instaló",
@@ -361,6 +392,7 @@
       "epic": "Epic Games",
       "executable": "Ejecutable",
       "fullReset": "Restablecimiento",
+      "game": "{{gameTitle}}",
       "gameLaunch": "Inicio del juego",
       "gameRepair": "Reparar juego",
       "gameSetup": "Ajuste de juego",
@@ -378,6 +410,7 @@
       "xboxLibrary": "Biblioteca Xbox",
       "xboxPc": "Xbox PC"
     },
+    "installReady": "Listo para jugar",
     "itchKeyRejectedMessage": "Vuelve a entrar",
     "launcher": {
       "attemptingInstall": "Bajando {{version}}",
@@ -410,14 +443,19 @@
       "installingPrerequisites": "Requisitos…",
       "installingRedistMessage": "Instalando",
       "installingRedistributables": "Instalando libs.",
-      "installingUbisoftMessage": "Instala allí",
       "invalidCountry": "País no válido",
+      "activationLimit": "Demasiados PC",
+      "fingerprintChanged": "ID de PC cambió",
+      "licenceRefused": "Sin licencia",
       "launcherError": "No arrancó",
       "nativeExitedEarly": "Cierre inmediato",
       "prefixInitialized": "Prefijo listo",
       "prerequisitesFailedMessage": "Posible fallo",
       "prerequisitesInstalled": "Requisitos OK",
       "protonDamagedMessage": "Se redescarga",
+      "protonRepairHeld": "Dañado: {{version}}",
+      "chosenProtonMissing": "Falta: {{version}}",
+      "chosenProtonFailed": "Falló: {{version}}",
       "protonReadyBody": "Instalado {{version}}",
       "protonSwitchedTo": "Usando {{version}}",
       "redistributablesInstalled": "Librerías listas",
@@ -451,6 +489,7 @@
       "xboxPcLaunchFailed": "No arrancó",
       "xboxPcLicenseDenied": "Sin licencia",
       "xboxPcNotDownloaded": "Descargando…",
+      "xboxPcDlcPending": "Descargando DLC…",
       "xboxPcNotInstalled": "No instalado",
       "xboxPcPrefixFailed": "Error de prefijo",
       "xboxPcRestartLoop": "Bucle sin fin",
@@ -460,7 +499,10 @@
       "xboxPcSteamRootMissing": "Falta carpeta",
       "xboxPcVcRedistMissing": "Falta VC++",
       "xboxPcVcRuntimeFailed": "Error de VC++",
-      "launchingGame": "Iniciando…"
+      "launchingGame": "Iniciando…",
+      "eacRuntimeMissing": "Requiere EAC",
+      "antiCheatSteamOs": "No en SteamOS",
+      "antiCheatHostUnsupported": "PC no compatible"
     },
     "library": {
       "syncStoreFailed": "Falló {{store}}",
@@ -483,9 +525,11 @@
       "xboxPcOnly": "Solo juegos PC",
       "xboxPcSignInNeeded": "Vuelve a entrar"
     },
+    "ubisoftLibraryUnreadableMessage": "Juegos ilegibles",
     "ubisoftSignInExpiredMessage": "Vuelve a entrar",
     "uninstallDone": "Desinstalado",
     "updateQueued": "En cola",
+    "updateReady": "Actualizado",
     "updater": {
       "checkComplete": "Búsqueda lista",
       "checkFailed": "Búsqueda fallida",
@@ -550,7 +594,11 @@
       "xodusFailed": "Revisión fallida",
       "xodusNotReady": "Xodus no listo"
     },
-    "xboxPcSignedInBody": "Sesión iniciada"
+    "xboxPcSignedInBody": "Sesión iniciada",
+    "actionFailed": "Acción fallida",
+    "clearFailed": "No se borró",
+    "migrateFailed": "Error al migrar",
+    "syncIncomplete": "Sinc. incompleta"
   },
   "uninstallModal": {
     "title": "Confirmar desinstalación",
@@ -612,6 +660,7 @@
       "ubisoftUmuMissing": "no se encontró umu-run. Requerido para juegos de Ubisoft",
       "generic": "La instalación falló. Ver registros para detalles",
       "claimRequired": "Primero reclama este juego desde su lote en itch.io",
+      "eaClaimFailed": "EA no añadió este juego a tu biblioteca. Comprueba que tu suscripción a EA Play esté activa.",
       "xboxPcDisabled": "Activa primero los juegos de Xbox PC en los ajustes de Unifideck.",
       "xboxPcRuntimeMissing": "Instala primero los componentes de Xbox PC en los ajustes de Unifideck.",
       "xboxPcRuntimeDamaged": "Los componentes de Xbox PC no superaron la comprobación de suma de verificación. Vuelve a instalarlos en los ajustes de Unifideck.",
@@ -634,12 +683,18 @@
       "xboxPcUpdatePending": "Una actualización de este juego no ha terminado. Ejecuta primero la actualización.",
       "xboxPcDriveMissing": "La unidad que contiene este juego no está conectada. Conéctala e inténtalo de nuevo.",
       "xboxPcOldPartial": "No se pudo eliminar una descarga sin terminar de este juego en otra unidad. Elimínala allí e inténtalo de nuevo.",
+      "xboxPcPackageUnreadable": "Formato de paquete aún no compatible.",
       "xboxPcRepairNoRecord": "No hay ninguna instalación que reparar. Instala el juego.",
       "xboxPcGameRunning": "Cierra primero el juego e inténtalo de nuevo.",
       "xboxPcComponentsBusy": "Se están actualizando los componentes de Xbox PC. Inténtalo de nuevo dentro de un minuto.",
       "xboxPcBackendFailed": "Xodus se detuvo con un error. Inténtalo de nuevo y captura los registros si sigue fallando.",
       "uninstallRefused": "La carpeta también contiene otro juego, así que no se ha eliminado.",
-      "uninstallIncomplete": "No se pudieron eliminar algunos archivos del juego."
+      "uninstallIncomplete": "No se pudieron eliminar algunos archivos del juego.",
+      "xboxPcDlcFailed": "Algunos DLC no se descargaron. Pulsa Actualizar para reintentarlo o desmárcalos en la página de DLC del juego para jugar sin ellos.",
+      "xboxPcDlcUnavailable": "Este DLC no tiene paquete de PC para este juego.",
+      "xboxPcDlcRemoveFailed": "No se pudieron quitar los archivos del DLC. Cierra el juego e inténtalo de nuevo.",
+      "xboxPcDlcNothingPending": "No hay DLC pendientes de descarga para este juego.",
+      "xboxPcDlcUnknown": "No se pudieron leer los DLC del juego. Comprueba la conexión y vuelve a abrir la página del juego."
     },
     "unknown": "Error desconocido",
     "steamAppsUnavailable": "API SteamClient.Apps no disponible"
@@ -701,18 +756,8 @@
     "microsoft": "Microsoft",
     "battlenet": "Battle.net",
     "gamevault": "GameVault",
-    "itch": "itch.io"
-  },
-  "unifiedLibrary": {
-    "error": "Error de Unifideck",
-    "errorLoadingView": "Error al cargar la vista de biblioteca unificada",
-    "checkConsole": "Comprueba la consola del navegador para más detalles",
-    "errorLoadingGames": "Error al cargar juegos",
-    "tryReloading": "Intenta recargar el plugin o comprueba la consola para más detalles",
-    "storeLabel": "Tienda:",
-    "allStores": "Todas las tiendas",
-    "searchPlaceholder": "Buscar juegos...",
-    "library": "Biblioteca"
+    "itch": "itch.io",
+    "ea": "EA"
   },
   "gameInfoPanel": {
     "loading": "Cargando información del juego...",
@@ -761,12 +806,12 @@
       "unknown": "DESCONOCIDO"
     },
     "failedToLoadMetadata": "Error al cargar metadatos",
-    "lastSession": "Última sesión: desbloqueado {{names}}"
+    "lastSession": "Última sesión: desbloqueado {{names}}",
+    "collectionsHeader": "En estas colecciones"
   },
   "gameDetailsSettings": {
     "title": "VISTA DE DETALLES DEL JUEGO",
-    "simple": "Simple",
-    "detailed": "Detallada"
+    "simpleLabel": "Detalles simples del juego"
   },
   "installLanguageModal": {
     "title": "Seleccionar idioma",
@@ -783,6 +828,22 @@
     "openFailed": "No se pudo abrir la página de itch.io para reclamar el juego",
     "notClaimed": "El juego no se reclamó, así que la instalación no empezó"
   },
+  "antiCheatModal": {
+    "title": "Easy Anti-Cheat en Linux (beta)",
+    "ready": "{{title}} usa Easy Anti-Cheat de Epic para Linux, que está en beta. Este PC supera las comprobaciones que Unifideck puede leer. Epic comprueba el resto al iniciar el juego.",
+    "steamos": "{{title}} aún no funciona en SteamOS. Por ahora el antitrampas de Epic solo admite algunos sistemas Linux de escritorio. Puedes instalarlo, pero no se iniciará en este dispositivo.",
+    "unsupported": "{{title}} necesita Secure Boot, TPM 2.0 e IOMMU activados, como explica la guía de Epic. A este PC le falta: {{missing}}. Puedes instalarlo ahora y terminar la configuración antes de jugar.",
+    "install": "Instalar igualmente",
+    "guide": "Guía",
+    "checks": {
+      "secureBoot": "Secure Boot",
+      "lockdown": "bloqueo del kernel",
+      "tpm2": "TPM 2.0",
+      "iommu": "IOMMU",
+      "iommuKargs": "los argumentos del kernel {{kargs}}"
+    },
+    "desktopFirst": "Haz el primer inicio en el modo Escritorio: allí Epic pide tu contraseña para instalar su servicio antitrampas."
+  },
   "accountSwitch": {
     "title": "Cambio de cuenta detectado",
     "description": "Se ha iniciado sesión con una cuenta de Steam diferente. ¿Qué te gustaría hacer con tus datos de Unifideck?",
@@ -791,10 +852,7 @@
     "freshStart": "Comenzar de cero",
     "freshStartDescription": "Limpiar inicios de sesión de tiendas para conectar diferentes cuentas de Epic/GOG/Amazon/Ubisoft",
     "skip": "Omitir",
-    "toastMigrateTitle": "Migración completada",
-    "toastMigrateBody": "Se migraron {{shortcuts}} accesos directos y {{artwork}} archivos de portadas",
-    "toastClearTitle": "Tokens de autenticación limpiados",
-    "toastClearBody": "Se han limpiado los inicios de sesión de las tiendas. Ahora puedes iniciar sesión con cuentas diferentes."
+    "freshStartConfirmTitle": "¿Cerrar sesión en todas las tiendas?"
   },
   "ubisoftAuth": {
     "title": "Inicio de sesión de Ubisoft Connect",
@@ -836,7 +894,8 @@
     "working": "Trabajando…",
     "loading": "Cargando…",
     "free": "gratis",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "retry": "Reintentar"
   },
   "info": {
     "expandDetails": "Mostrar detalles",
@@ -905,7 +964,7 @@
       "download": "Descargar guardado en la nube",
       "filesCount": "{{count}} archivos",
       "label": "Guardados en la nube",
-      "menuTitle": "Guardados en la nube. {{game}}",
+      "menuTitle": "Guardados en la nube: {{game}}",
       "noCloudData": "Desconocido",
       "noCloudSupport": "Sin soporte de guardado en la nube",
       "setLocation": "Definir ubicación de guardado",
@@ -921,9 +980,10 @@
       "changeLocation": "Cambiar ubicación",
       "resetLocation": "Restablecer a automática",
       "statusInSync": "Guardados en la nube al día",
-      "xboxWaitingUpload": "Pendiente de subir",
-      "xboxWaitingLaunch": "Esperando el inicio",
-      "checkConnection": "Comprueba la conexión"
+      "statusWaitingUpload": "Pendiente de subir",
+      "statusWaitingLaunch": "Esperando el inicio",
+      "checkConnection": "Comprueba la conexión",
+      "unknownDetails": "Detalles desconocidos"
     },
     "exe": {
       "browse": "Buscar…",
@@ -933,9 +993,11 @@
       "reset": "Restablecer al ejecutable predeterminado",
       "resetButton": "Restablecer al predeterminado",
       "subtitle": "Elige qué archivo inicia este juego (por ejemplo, omitir un lanzador y ejecutar el juego directamente). El directorio de trabajo y los guardados en la nube no se verán afectados.",
-      "title": "Cambiar ejecutable. {{game}}",
+      "title": "Cambiar ejecutable: {{game}}",
       "unavailable": "No se pudo leer la carpeta de este juego."
-    }
+    },
+    "playFrom": "Jugar desde",
+    "thisDevice": "Este dispositivo"
   },
   "playMeta": {
     "spaceRequired": "Espacio requerido",
@@ -955,24 +1017,21 @@
     "empty": "No hay descargas. Instala juegos desde tu biblioteca para verlos aquí.",
     "current": "Descargando ahora",
     "queued": "En cola",
-    "finished": "Terminado recientemente",
     "cancel": "Cancelar",
     "removeFromQueue": "Eliminar",
     "play": "Jugar",
     "update": "Actualizar",
-    "outcome": {
-      "queued": "En cola",
-      "downloading": "Descargando",
-      "completed": "Completado",
-      "cancelled": "Cancelado",
-      "error": "Fallido"
-    },
     "installedCount": "Instalados ({{count}})",
     "failed": "Fallidos",
     "clearFailed": "Borrar fallidos",
     "uninstall": "Desinstalar",
     "locationInternal": "Interno",
-    "locationExternal": "Externo"
+    "locationExternal": "Externo",
+    "dismiss": "Descartar",
+    "installed": "Instalados",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "retry": "Reintentar"
   },
   "navigation": {
     "loading": "Cargando...",
@@ -1140,18 +1199,20 @@
     "customOption": "Elegir otra ubicación...",
     "customLabel": "Ubicación personalizada",
     "change": "Cambiar...",
-    "gameSize": "Tamaño de instalación"
+    "folderRejected": "No se puede usar esta carpeta",
+    "freeSpace": "{{size}} GB libres",
+    "gameSizeValue": "Tamaño de instalación: {{size}}"
   },
   "restart": {
     "title": "¡Sincronización completada!",
     "body": "Por favor, reinicia Steam para aplicar tus nuevos juegos y portadas",
     "confirm": "Reiniciar ahora",
-    "later": "Más tarde"
+    "later": "Más tarde",
+    "migrateTitle": "Datos migrados"
   },
   "updater": {
     "checkButton": "Buscar actualizaciones",
     "checkingButton": "Comprobando...",
-    "currentTitle": "Actual",
     "downgradeButton": "Downgrade a v{{version}}",
     "installedLabel": "instalado",
     "installingButton": "Instalando...",
@@ -1159,7 +1220,7 @@
     "manageButton": "Actualizar",
     "manageButtonAvailable": "Actualizar (v{{version}} disponible)",
     "manageTitle": "Actualización del complemento",
-    "modalTitle": "UNIFIDECK v{{version}}. Notas de versión",
+    "modalTitle": "Unifideck v{{version}}: Notas de versión",
     "noBackend": "El backend de Decky no está disponible.",
     "noReleaseNotes": "No hay notas de versión disponibles.",
     "noticeBody": "La v{{version}} está lista para instalarse desde los ajustes de Unifideck.",
@@ -1173,11 +1234,15 @@
     "stageRemove": "Eliminando versión anterior…",
     "stageStart": "Iniciando…",
     "stageWorking": "Instalando…",
-    "titleLoading": "Comprobando versión",
+    "titleLoading": "Comprobando versión…",
     "typeDowngrade": "Haciendo downgrade a",
     "typeReinstall": "Reinstalando",
     "typeUpdate": "Actualizando a",
-    "updateButton": "Actualizar a v{{version}}"
+    "updateButton": "Actualizar a v{{version}}",
+    "currentTitleBuild": "Actual: v{{version}} ({{build}})",
+    "currentTitleVersion": "Actual: v{{version}}",
+    "devTag": "[Dev]",
+    "versionUnknown": "Versión desconocida"
   },
   "achievementsModal": {
     "title": "Logros",
@@ -1194,11 +1259,10 @@
     "errorUnavailable": "Los logros no están disponibles para este juego."
   },
   "collectionSettings": {
-    "title": "ENTRADAS DE JUEGOS",
-    "enabled": "Colecciones activadas",
-    "disabled": "Colecciones desactivadas",
     "groupDuplicates": "Agrupar duplicados",
-    "tabMasterHint": "TabMaster oculta las pestañas de biblioteca de Unifideck. Activa las colecciones para crear pestañas por tienda en TabMaster."
+    "tabMasterHint": "TabMaster oculta las pestañas de biblioteca de Unifideck. Activa las colecciones para crear pestañas por tienda en TabMaster.",
+    "sectionTitle": "COLECCIONES",
+    "steamCollections": "Colecciones de Steam"
   },
   "storeOwnership": {
     "settingsTitle": "TIENDA DE STEAM",
@@ -1309,7 +1373,8 @@
       "runtimeUpdateAvailable": "Runtime {{version}} (actualización lista)",
       "backendVersion": "Backend {{version}}",
       "runtimeDownloading": "Descargando… {{percent}} %",
-      "runtimeInstalling": "Instalando…"
+      "runtimeInstalling": "Instalando…",
+      "title": "XBOX PC"
     },
     "notice": {
       "title": "Antes de activar los juegos de Xbox PC",
@@ -1332,5 +1397,28 @@
       "needsChoice": "Este título tiene varios paquetes entre los que elegir. Aún no se puede elegir uno.",
       "unavailable": "La versión para PC de este título no se puede instalar."
     }
+  },
+  "dlcModal": {
+    "title": "DLC",
+    "description": {
+      "install": "{{title}} tiene DLC grandes. Elige cuáles descargar con el juego.",
+      "manage": "DLC que tienes de {{title}}. Los marcados se instalan. Uno recién marcado se descarga al pulsar Actualizar."
+    },
+    "chooseAtInstall": "DLC que tienes de {{title}}.",
+    "install": "Instalar",
+    "save": "Guardar",
+    "sizeUnknown": "Tamaño desconocido",
+    "total": "Seleccionado: {{size}}",
+    "smallIncluded": "DLC pequeños que se descargan con el juego: {{count}}",
+    "state": {
+      "not_installed": "No instalado",
+      "selected": "Se descarga al actualizar",
+      "partial": "Descarga parcial",
+      "installed": "Instalado",
+      "failed": "Error de descarga"
+    },
+    "totalDownload": "Descarga total: {{size}}",
+    "breakdown": "Juego {{game}} + DLC {{addons}}",
+    "addonsOnly": "DLC {{addons}} (tamaño del juego desconocido)"
   }
 }

@@ -3,7 +3,8 @@
  *
  * Ported from ``staging:src/components/settings/LibrarySync.tsx``.
  * While a sync is in flight the component shows:
- *  - A colour-coded progress bar (blue=sync, orange=artwork/metadata, green=complete)
+ *  - A progress bar (blue while syncing, amber while downloading artwork)
+ *  - After the run, a line naming any store whose sync failed
  *  - The current phase label via i18n (e.g. "Syncing Epic Games…")
  *  - Per-phase X / Y counter lines (games synced, artwork downloaded, metadata extracted)
  *
@@ -11,17 +12,16 @@
  * loop inside the provider feeds ``sync.progress``.
  */
 import { FC } from "react";
-import {
-  PanelSection,
-  PanelSectionRow,
-  ButtonItem,
-  showModal,
-} from "@decky/ui";
+import { ButtonItem, showModal } from "@decky/ui";
+import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
 import { FaSync } from "react-icons/fa";
 import { useSync } from "../../contexts/SyncContext";
 import { useSyncCooldown } from "../../hooks/useSyncCooldown";
 import { ForceSyncModal } from "../modals/ForceSyncModal";
+import { STORE_VISUALS } from "../../types/store";
+import type { StoreId } from "../../types/api";
+import { UI, TEXT_MIN } from "../../lib/ui-colors";
 
 // The progress block hides only on terminal statuses (sync not
 // running). Allow-listing in-progress phases is fragile because
@@ -37,6 +37,14 @@ import { ForceSyncModal } from "../modals/ForceSyncModal";
 // left "Checking compatibility data… 1304 / 1305" on screen after a
 // finished sync.
 const TERMINAL_STATUSES = new Set(["idle", "complete", "error", "cancelled"]);
+
+const SPIN_CSS = `
+@keyframes unifideck-sync-spin { to { transform: rotate(360deg); } }
+.unifideck-sync-spin { animation: unifideck-sync-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .unifideck-sync-spin { animation: none; }
+}
+`;
 
 export const LibrarySync: FC = () => {
   const { t } = useTranslation();
@@ -57,18 +65,16 @@ export const LibrarySync: FC = () => {
   };
 
   const isArtwork = progress?.status === "artwork";
-  const isComplete = progress?.status === "complete";
-  const isError = progress?.status === "error";
-  const barColor = isError
-    ? "#ff6b6b"
-    : isComplete
-    ? "#4caf50"
-    : isArtwork
-    ? "#ff9800"
-    : "#1a9fff";
+  const barColor = isArtwork ? UI.amber : UI.blue;
+  const failedNames = sync.failedStores.map(
+    (id) => STORE_VISUALS[id as StoreId]?.display_name ?? id,
+  );
 
   return (
     <PanelSection title={t("librarySync.title")}>
+      {/* The spin lives here: this section renders in the QAM's own
+          document, where the play-section stylesheet is not loaded. */}
+      <style>{SPIN_CSS}</style>
       <PanelSectionRow>
         <ButtonItem
           layout="below"
@@ -84,15 +90,13 @@ export const LibrarySync: FC = () => {
             }}
           >
             <FaSync
-              style={{
-                animation: isSyncing ? "spin 1s linear infinite" : "none",
-                opacity: cooldown.canSync ? 1 : 0.5,
-              }}
+              className={isSyncing ? "unifideck-sync-spin" : undefined}
+              style={{ opacity: cooldown.canSync ? 1 : 0.5 }}
             />
             {isSyncing
               ? t("librarySync.syncing")
               : !cooldown.canSync
-              ? `${cooldown.remainingSecs}s`
+              ? t("librarySync.cooldown", { secs: cooldown.remainingSecs })
               : t("librarySync.syncLibraries")}
           </div>
         </ButtonItem>
@@ -112,7 +116,7 @@ export const LibrarySync: FC = () => {
             }}
           >
             <FaSync style={{ opacity: cooldown.canSync ? 1 : 0.5 }} />
-            {isSyncing ? "…" : t("librarySync.forceSync")}
+            {t("librarySync.forceSync")}
           </div>
         </ButtonItem>
       </PanelSectionRow>
@@ -140,10 +144,14 @@ export const LibrarySync: FC = () => {
               : "…"}
           </div>
           <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress.progress_percent ?? 0)}
             style={{
               width: "100%",
               height: 4,
-              backgroundColor: "#333",
+              backgroundColor: UI.fillSoft,
               borderRadius: 2,
               overflow: "hidden",
             }}
@@ -211,12 +219,24 @@ export const LibrarySync: FC = () => {
               </div>
             )}
           </div>
-          {progress.error && (
-            <div style={{ color: "#ff6b6b", marginTop: 5 }}>
-              {t("librarySync.error")}: {progress.error}
-            </div>
-          )}
         </div>
+      )}
+      {/* Kept after the run ends: a store that failed to sync must not look
+          like one that synced. The backend error text stays in the log. */}
+      {failedNames.length > 0 && (
+        <PanelSectionRow>
+          <div
+            role="status"
+            style={{
+              fontSize: TEXT_MIN,
+              color: UI.amber,
+              lineHeight: 1.35,
+              padding: "4px 0",
+            }}
+          >
+            {t("librarySync.storesFailed", { stores: failedNames.join(", ") })}
+          </div>
+        </PanelSectionRow>
       )}
     </PanelSection>
   );

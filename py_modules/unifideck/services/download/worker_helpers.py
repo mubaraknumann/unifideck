@@ -11,7 +11,7 @@ from typing import Any
 
 from unifideck.core.native_entry import gog_linux_start_script
 from unifideck.launcher.types.context import is_windows_executable
-from unifideck.launcher.wrapper_stores import uses_manual_download_phase
+from unifideck.launcher.wrapper_stores import is_wrapper_store, uses_manual_download_phase
 
 from .models import DownloadItem
 
@@ -104,3 +104,71 @@ def apply_dict_progress(item: DownloadItem, progress: dict[str, Any]) -> None:
     for pkey, attr, conv in _PROGRESS_FIELDS:
         if pkey in progress:
             setattr(item, attr, conv(progress[pkey]))
+
+
+async def pick_new_install_proton(
+    item: DownloadItem, gets_prefix_setup: bool, launcher_path: str = "",
+) -> None:
+    """Set ``item.proton_tool`` to the latest GE for a fresh install nobody chose a Proton for.
+
+    The install-time prefix setup builds the prefix on it, and the frontend
+    makes it the game's Steam compatibility tool (Properties > Compatibility),
+    which every launch then reads first. Only when the game's and the global
+    Steam setting are both "Default": a Proton the user chose is what the
+    prefix is set up on, and it is never overwritten. Never for an update or
+    an existing game (they keep their Proton), never for a wrapper store
+    (client and games share one prefix), and only for a game that gets a
+    prefix setup, i.e. one that runs through Proton.
+
+    Also records the shortcut appid on ``item`` (same formula as the install's
+    ``Game`` record), so the install-time setup reads the game's own setting.
+    """
+    if launcher_path:
+        from unifideck.services.shortcut.games_map import generate_app_id
+
+        item.steam_app_id = generate_app_id(launcher_path, f"{item.store}:{item.game_id}")
+    if item.is_update or not gets_prefix_setup or is_wrapper_store(item.store):
+        return
+    from unifideck.launcher.proton import select_managed_ge_proton
+    from unifideck.launcher.proton.infrastructure.selector import chosen_proton
+
+    choice = await asyncio.to_thread(
+        chosen_proton, item.steam_app_id or None, f"{item.store}:{item.game_id}",
+    )
+    if choice is not None:
+        logger.info("[DownloadWorker] %s:%s keeps the chosen Proton %s (%s setting)", item.store, item.game_id, *choice)
+        return
+    try:
+        _path, tool = await asyncio.to_thread(select_managed_ge_proton)
+    except Exception as e:
+        logger.warning("[DownloadWorker] no GE-Proton for %s:%s, Steam's default stays: %s", item.store, item.game_id, e)
+        return
+    flat = "".join(ch for ch in tool.lower() if ch.isalnum())
+    if "geproton" in flat or "protonge" in flat:  # not the Proton Experimental fallback
+        item.proton_tool = tool
+
+
+async def announce_install_ready(bus: Any, item: DownloadItem) -> None:
+    """Toast that an install or update is finished and the game can be played.
+
+    Sent once the item is terminal: after the post-install prefix setup when
+    there is one, so the game really is ready. The header is the game's
+    title; the body says what happened. Best-effort: a toast must never fail
+    an install.
+    """
+    if not bus:
+        return
+    from unifideck.core.types.events import Events
+
+    try:
+        await bus.emit(
+            Events.LAUNCHER_STAGE,
+            i18n_title_key="toasts.header.game",
+            i18n_key="toasts.updateReady" if item.is_update else "toasts.installReady",
+            game_title=item.title or item.game_id,
+            store=item.store,
+            game_id=item.game_id,
+            severity="info",
+        )
+    except Exception:
+        logger.exception("[DownloadWorker] install-ready toast failed")

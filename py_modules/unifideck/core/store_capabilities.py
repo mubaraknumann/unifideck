@@ -39,24 +39,35 @@ from __future__ import annotations
 #: overlay, Xbox via the runtime's Xbox Live session). Consumed by
 #: ``rpc/mixins/achievements.py``, the achievement watcher (unlock toasts)
 #: and, through the payload, by the game page's achievements section.
-ACHIEVEMENT_STORES = frozenset({"gog", "epic", "microsoft"})
+ACHIEVEMENT_STORES = frozenset({"gog", "epic", "microsoft", "ea"})
 
 #: Stores with a ``CloudSaveStrategy``. Must equal the keys of
 #: ``CloudSaveService._strategies`` — pinned by
 #: ``tests/unit/test_store_capabilities.py``, because this set describing a
 #: strategy that does not exist is worse than no set at all.
-CLOUD_SAVE_STORES = frozenset({"gog", "epic"})
+CLOUD_SAVE_STORES = frozenset({"gog", "epic", "ea"})
 
-#: Stores that expose a per-game language list at install time, i.e. those
-#: with a ``get_<store>_game_languages`` RPC.
-LANGUAGE_PICKER_STORES = frozenset({"gog", "epic"})
+#: Stores that expose a per-game language list at install time: GOG through
+#: ``get_gog_game_languages``, the others through ``get_install_languages``
+#: (their store's ``get_install_language_options``). The download worker
+#: passes the picked language only to these.
+LANGUAGE_PICKER_STORES = frozenset({"gog", "epic", "ea"})
 
 #: Stores whose storefront opens in the embedded browser rather than in a
 #: vendor client running inside a Wine prefix. The complement of
 #: ``WRAPPER_STORES`` among the stores that have a storefront at all; kept as
 #: its own set because "has a browser storefront" and "is not a wrapper
 #: store" are not the same claim and a future store could be neither.
-BROWSER_STOREFRONT_STORES = frozenset({"epic", "gog", "amazon", "microsoft", "itch"})
+BROWSER_STOREFRONT_STORES = frozenset({"epic", "gog", "amazon", "microsoft", "itch", "ea"})
+
+#: Stores whose launcher runs the games.map ``exe`` itself (through umu), so an
+#: exe override is that column (``rpc/mixins/executable.py``).
+EXE_OVERRIDE_DIRECT_STORES = frozenset({"gog", "amazon", "gamevault", "itch", "ea"})
+
+#: Stores where the user can pick another launch exe ("Change executable…" on
+#: the game's menu): the direct-launch stores, plus Epic, whose override is the
+#: ``games.<id>.executable`` config key that legendary's ``--override-exe`` reads.
+EXE_OVERRIDE_STORES = EXE_OVERRIDE_DIRECT_STORES | {"epic"}
 
 #: Stores whose library lists titles the user can *play* rather than titles
 #: the user *bought*. Microsoft's catalog returns every entitled title, Game
@@ -66,6 +77,21 @@ BROWSER_STOREFRONT_STORES = frozenset({"epic", "gog", "amazon", "microsoft", "it
 #: ownership ribbon (``core/cross_store_ownership``), which words these rows
 #: as "playable" instead. Not a ``capability_flags`` key: no frontend reads it.
 SUBSCRIPTION_LIBRARY_STORES = frozenset({"microsoft"})
+
+#: Stores whose install can be paused: the download is killed and re-run
+#: later, and the store CLI picks up from the data already on disk (legendary
+#: ``.resume``, gogdl ``.gogdl-resume``, maxima ``.maxima-files``, Xodus's
+#: journal; nile skips files that verify). itch and GameVault are absent:
+#: their cancel path deletes the partial data, so a "pause" would restart
+#: from zero. Vendor-client stores are absent: the client owns the download.
+PAUSABLE_STORES = frozenset({"epic", "gog", "amazon", "ea", "microsoft"})
+
+#: Stores whose CLI, after a resume, reports progress over the REMAINING work
+#: only (legendary's percentage, gogdl's written/total). The download worker
+#: re-bases those reports onto where the pause left off.
+RESUME_REPORTS_REMAINING_STORES = frozenset({"epic", "gog"})
+# Neither set is a ``capability_flags`` key: the backend decides
+# (``DownloadItem.can_pause``) and the UI reads the per-item answer.
 
 
 def capability_flags(store: str) -> dict[str, bool]:
@@ -82,4 +108,5 @@ def capability_flags(store: str) -> dict[str, bool]:
         "supports_cloud_saves": store in CLOUD_SAVE_STORES,
         "has_language_picker": store in LANGUAGE_PICKER_STORES,
         "has_browser_storefront": store in BROWSER_STOREFRONT_STORES,
+        "supports_exe_override": store in EXE_OVERRIDE_STORES,
     }

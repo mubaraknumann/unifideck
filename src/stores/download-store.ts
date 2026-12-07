@@ -30,6 +30,8 @@ import { headerText } from "../services/toast-text";
 import { showToast } from "../services/show-toast";
 import { launchUbisoftInstallViaShortcut } from "../utils/ubisoftShortcutLaunch";
 import { launchBattlenetInstallViaShortcut } from "../utils/battlenetShortcutLaunch";
+import { specifyNamedCompatTool } from "../lib/steam-bridge/shortcut-types";
+import { toUnsignedAppId } from "../lib/steam-bridge/appid";
 
 /**
  * Wrapper stores whose install flow needs the frontend to open their vendor
@@ -81,6 +83,22 @@ function extractAppId(payload: unknown): number | null {
   return typeof id === "number" ? id : null;
 }
 
+/**
+ * A fresh install names the Proton its prefix was set up on (latest GE).
+ * Make it the game's Steam compatibility tool (Properties > Compatibility),
+ * which every launch reads first, so the user sees it and can change it.
+ * Updates and existing games carry none and keep their setting.
+ */
+function applyInstallProton(payload: unknown): void {
+  const tool = extractItem(payload)?.proton_tool;
+  const appId = extractAppId(payload);
+  if (!tool || appId == null) return;
+  specifyNamedCompatTool(toUnsignedAppId(appId), tool);
+  console.log(
+    `[DownloadStore] compatibility tool for appId=${appId} set to ${tool}`,
+  );
+}
+
 /** Pull the failure reason + title out of a `download_failed` payload.
  *  The event carries both `item.error_message` (the folded CLI tail)
  *  and a top-level `error` — prefer the item's message, fall back to
@@ -121,11 +139,25 @@ export function mergeProgressIntoSnapshot(
 ): DownloadSnapshot {
   const queue = prev.queue;
   const item = extractItem(payload);
-  if (!queue || !queue.current || !item) return prev;
-  if (queue.current.id !== item.id) return prev;
+  if (!queue || !item) return prev;
+  const active = queue.active ?? [];
+  const idx = active.findIndex((row) => row.id === item.id);
+  const isCurrent = queue.current?.id === item.id;
+  if (idx < 0 && !isCurrent) return prev;
+  const nextActive =
+    idx < 0
+      ? active
+      : active.map((row, i) => (i === idx ? { ...row, ...item } : row));
   return {
     ...prev,
-    queue: { ...queue, current: { ...queue.current, ...item } },
+    queue: {
+      ...queue,
+      active: nextActive,
+      current:
+        isCurrent && queue.current
+          ? { ...queue.current, ...item }
+          : queue.current,
+    },
   };
 }
 
@@ -146,12 +178,19 @@ function adaptQueue(raw: unknown): DownloadQueueInfo {
     : [];
   const current =
     (obj.current as DownloadItem | undefined) ?? running[0] ?? null;
+  // `current` first, then any other running row (a finished game still
+  // setting up its prefix next to the one downloading).
+  const active = current
+    ? [current, ...running.filter((row) => row.id !== current.id)]
+    : running;
   return {
     success: true,
     queued,
     finished,
     current,
+    active,
     state: running.length > 0 ? "running" : "idle",
+    suspended: obj.suspended === true,
   };
 }
 
@@ -160,6 +199,10 @@ function adaptQueue(raw: unknown): DownloadQueueInfo {
 export interface DownloadSnapshot {
   queue: DownloadQueueInfo | null;
   loading: boolean;
+  /** Set when the last queue read failed; cleared by the next success. A
+   *  failed first read used to leave `loading` true forever, so the
+   *  Downloads tab rendered nothing at all. */
+  error?: boolean;
 }
 
 // ── Store implementation ────────────────────────────────
@@ -231,7 +274,10 @@ class DownloadStoreImpl {
     };
 
     this._unsubs.push(
-      EventBusClient.subscribe("download_complete", onTerminal),
+      EventBusClient.subscribe("download_complete", (payload) => {
+        applyInstallProton(payload);
+        onTerminal(payload);
+      }),
     );
     this._unsubs.push(EventBusClient.subscribe("download_failed", onFailed));
     this._unsubs.push(
@@ -325,6 +371,8 @@ class DownloadStoreImpl {
       this._setSnapshot({ queue: adaptQueue(data), loading: false });
     } catch (e) {
       console.warn("[DownloadStore] fetch failed:", e);
+      // Keep any queue already shown; only say "failed" when there is none.
+      this._setSnapshot((prev) => ({ ...prev, loading: false, error: true }));
     }
   }
 

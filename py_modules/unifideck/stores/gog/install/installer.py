@@ -35,8 +35,10 @@ from typing import Any, cast
 from unifideck.core.types import InstallResult, Result
 from unifideck.stores.gog.config import GOGConfig
 from unifideck.stores.gog.tokens import GOGTokenManager
+from unifideck.stores.shared.install_target import announce_install_target
 
 from .helpers import _InstallHelpers
+from .install_size import disk_size_for
 from .marker import _PostInstallMarker
 from .planner import INSTALL_MODE_BLOCKED, GOGInstallPlanner
 from .progress import _GogdlProgressMonitor, format_gogdl_error
@@ -56,6 +58,7 @@ class _InstallContext:
     platform: str = ""
     folder_name: str | None = None
     supported_langs: list[str] = field(default_factory=list)
+    size_info: dict[str, Any] = field(default_factory=dict)
     existing_dirs: set[Any] = field(default_factory=set)
     support_dir: str = ""
     install_mode: str = ""
@@ -252,6 +255,7 @@ class GOGInstaller:
             ctx.platform,
             ctx.folder_name,
             ctx.supported_langs,
+            ctx.size_info,
         ) = await self._helpers.probe_game_info(ctx.game_id)
         ctx.existing_dirs = self._snapshot_dirs(ctx.base_path)
         await self._setup_support_dir(ctx)
@@ -322,6 +326,11 @@ class GOGInstaller:
             ctx.supported_langs,
         )
         started_as_repair = ctx.install_mode == "repair"
+        await announce_install_target(
+            ctx.progress_cb,
+            str(Path(ctx.base_path) / ctx.folder_name) if ctx.folder_name else None,
+            disk_size_for(ctx.size_info, languages),
+        )
         outcome = await self._progress_monitor.run_gogdl_with_progress(
             install_mode=ctx.install_mode,
             game_id=ctx.game_id,

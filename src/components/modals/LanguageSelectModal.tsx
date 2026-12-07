@@ -4,8 +4,8 @@
  *
  * Games can ship their languages as separate downloads. When the
  * backend's `get_gog_game_languages` (GOG) or
- * `get_epic_game_languages` (Epic Selective Downloads titles)
- * returns more than one option, the install flow defers to this
+ * `get_install_languages` (Epic Selective Downloads titles, EA
+ * builds) returns more than one option, the install flow defers to this
  * modal so the user picks before the download is queued. With one
  * language available the modal is skipped entirely (queued with
  * the default).
@@ -23,37 +23,46 @@ import { ConfirmModal, Dropdown, DropdownOption } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { pickDefaultLanguage } from "../../lib/i18n/pick-default-language";
+import { UI } from "../../lib/ui-colors";
 
-/** Display labels for bare locale codes, which is what GOG reports.
- *  Falls back to the raw code if one isn't recognised — the modal
- *  still works, just without the localised name. Stores that ship
- *  their own labels pass them via `labels` instead. */
-const LANGUAGE_NAMES: Record<string, string> = {
-  "en-US": "English",
-  "de-DE": "Deutsch (German)",
-  "fr-FR": "Français (French)",
-  "es-ES": "Español (Spanish)",
-  "it-IT": "Italiano (Italian)",
-  "pt-BR": "Português (Brasil)",
-  "ru-RU": "Русский (Russian)",
-  "pl-PL": "Polski (Polish)",
-  "zh-CN": "简体中文 (Simplified Chinese)",
-  "zh-Hans": "简体中文 (Simplified Chinese)",
-  "zh-TW": "繁體中文 (Traditional Chinese)",
-  "ja-JP": "日本語 (Japanese)",
-  "ko-KR": "한국어 (Korean)",
-  "nl-NL": "Nederlands (Dutch)",
-  "tr-TR": "Türkçe (Turkish)",
-  "uk-UA": "Українська (Ukrainian)",
-  "cs-CZ": "Čeština (Czech)",
-  "hu-HU": "Magyar (Hungarian)",
-  "sv-SE": "Svenska (Swedish)",
-  "da-DK": "Dansk (Danish)",
-  "fi-FI": "Suomi (Finnish)",
-  "no-NO": "Norsk (Norwegian)",
-  "ar-SA": "العربية (Arabic)",
-  "th-TH": "ไทย (Thai)",
-};
+/**
+ * Display label for a bare locale code (what GOG reports): the language's
+ * own name, then its name in the UI language when that differs, e.g.
+ * "Deutsch (German)" for an English UI, "Deutsch (allemand)" for a French
+ * one. The gloss used to be English in every UI language. Falls back to the
+ * raw code when the runtime does not know it. Stores that ship their own
+ * labels pass them via `labels` instead.
+ */
+export function languageLabel(code: string, uiLanguage: string): string {
+  // The region only matters where it changes the written language
+  // (Simplified/Traditional Chinese, Brazilian Portuguese); elsewhere it
+  // made "Deutsch (Deutschland)".
+  const SCRIPT: Record<string, string> = {
+    "zh-CN": "zh-Hans",
+    "zh-TW": "zh-Hant",
+  };
+  const base = code.split("-")[0];
+  const id = SCRIPT[code] ?? (base === "zh" || code === "pt-BR" ? code : base);
+  const capital = (name: string, locale: string): string =>
+    name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  try {
+    const own = new Intl.DisplayNames([id], { type: "language" }).of(id);
+    const inUi = new Intl.DisplayNames([uiLanguage], { type: "language" }).of(
+      id,
+    );
+    if (!own) return inUi ?? code;
+    const ownLabel = capital(own, id);
+    if (!inUi || inUi === own) return ownLabel;
+    const gloss = capital(inUi, uiLanguage);
+    // A gloss that already has parentheses ("Portugiesisch (Brasilien)")
+    // is set off with a dot instead of nesting them.
+    return gloss.includes("(")
+      ? `${ownLabel} · ${gloss}`
+      : `${ownLabel} (${gloss})`;
+  } catch {
+    return code;
+  }
+}
 
 interface Props {
   gameTitle: string;
@@ -64,7 +73,7 @@ interface Props {
    *  the active UI language (which reflects the "auto" preference
    *  resolved to the system language). */
   preferredTag?: string;
-  /** Per-option display names, consulted ahead of {@link LANGUAGE_NAMES}.
+  /** Per-option display names, consulted ahead of {@link languageLabel}.
    *  Epic's SDL configs ship their own labels (e.g. `zh-Hans` →
    *  "中文 (简体中文）"), which beat guessing from the raw tag. */
   labels?: Record<string, string>;
@@ -91,7 +100,7 @@ export const LanguageSelectModal: FC<Props> = ({
 
   const options: DropdownOption[] = safeLanguages.map((lang) => ({
     data: lang,
-    label: labels?.[lang] ?? LANGUAGE_NAMES[lang] ?? lang,
+    label: labels?.[lang] ?? languageLabel(lang, i18n.language),
   }));
 
   return (
@@ -120,7 +129,7 @@ export const LanguageSelectModal: FC<Props> = ({
           style={{
             display: "block",
             marginBottom: 8,
-            color: "#fff",
+            color: UI.white,
             fontSize: 14,
           }}
         >

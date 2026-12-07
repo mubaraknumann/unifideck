@@ -15,6 +15,7 @@ interface ToastOptions {
   duration?: number;
   body?: ToastString;
   onClick?: () => void;
+  severity?: "success" | "error";
 }
 
 /**
@@ -47,6 +48,7 @@ export function useToast(): UseToastResult {
         body: body ?? options.body,
         duration: options.duration ?? DEFAULT_DURATION,
         ...(options.onClick ? { onClick: options.onClick } : {}),
+        ...(options.severity ? { severity: options.severity } : {}),
       });
     },
     [],
@@ -58,13 +60,14 @@ export function useToast(): UseToastResult {
   );
 
   const success = useCallback(
-    (title: ToastHeader, body?: ToastString) => show(title, body),
+    (title: ToastHeader, body?: ToastString) =>
+      show(title, body, { severity: "success" }),
     [show],
   );
 
   const error = useCallback(
     (title: ToastHeader, body?: ToastString) =>
-      show(title, body, { duration: ERROR_DURATION }),
+      show(title, body, { duration: ERROR_DURATION, severity: "error" }),
     [show],
   );
 

@@ -8,6 +8,7 @@
  */
 import { FC } from "react";
 import { Focusable } from "@decky/ui";
+import { UI } from "../../lib/ui-colors";
 
 interface Props {
   description: string;
@@ -25,7 +26,7 @@ export const GameInfoSynopsisSection: FC<Props> = ({ description }) => {
         borderRadius: 6,
         padding: "12px 16px",
         fontSize: 14,
-        color: "#acb2b8",
+        color: UI.subtle,
         lineHeight: 1.5,
         whiteSpace: "pre-wrap",
       }}

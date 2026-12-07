@@ -42,9 +42,18 @@ literals already carry `# noqa: S105 — test fixture, not a credential`;
 that silences ruff, not gitleaks, which reads the commit patch and so
 keeps reporting them from the commit that introduced them no matter what
 the working tree says.
+
+`4BDB3609-C1F1-4195-9B37-FEFF45DA8B8E` is the fixed `accessKey` of the
+xCloud stream's control-channel `authorizationRequest`. Every xCloud
+client sends the same value (upstream Greenlight's
+packages/player/src/client/lib/channel/control.ts and
+unknownskl/xbox-xcloud-player carry it), so it identifies the protocol,
+not an account. It appears in xcloud-player/src/lib/channel/control.ts
+and the built py_modules/unifideck/launcher/xcloud_player/web/bundle.js.
 """
 regexTarget = "match"
 regexes = [
   '''dBjftJeZ4CVPmB92K27uhbUJU1p1rwW1gFWFOEjXk9Qz2''',
   '''sk-SECRET-abc123''',
+  '''4BDB3609-C1F1-4195-9B37-FEFF45DA8B8E''',
 ]

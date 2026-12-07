@@ -91,6 +91,49 @@ def build_legendary_env(
     return env
 
 
+def apply_eac_runtime_env(plan: ProtonLaunchPlan, env: dict[str, str]) -> None:
+    """Point Proton at Steam's EasyAntiCheat Runtime for a game that ships EAC.
+
+    Steam sets ``PROTON_EAC_RUNTIME`` for its own games; a umu launch does
+    not, so an Epic game with Easy Anti-Cheat ran without it. A value the
+    user set in launch options (already in ``env``) wins. When the runtime is
+    not installed the game still starts, with a toast that opens Steam's
+    install dialog: online play is what it costs (CLAUDE.md rule 8).
+    """
+    from unifideck.launcher.anticheat.runtime import (
+        EAC_ENV,
+        EAC_RUNTIME_APPID,
+        EAC_RUNTIME_DIR,
+        apply_eac_runtime,
+        game_uses_eac,
+        installed_eac_runtime,
+    )
+    from unifideck.launcher.frontend_bridge import launcher_toast
+    from unifideck.utils.vdf_compat import steam_library_dirs
+
+    if not game_uses_eac(plan.context.exe_path):
+        return
+    libraries = steam_library_dirs()
+    if apply_eac_runtime(env, installed_eac_runtime(libraries)):
+        logger.info("[compat.epic] Easy Anti-Cheat game: %s=%s", EAC_ENV, env[EAC_ENV])
+        return
+    logger.warning(
+        "[compat.epic] %s ships Easy Anti-Cheat but Steam's Proton EasyAntiCheat "
+        "Runtime is missing (looked for %s in %s); online play may fail",
+        plan.context.game_key, EAC_RUNTIME_DIR, [str(p) for p in libraries],
+    )
+    launcher_toast(
+        "toasts.launcher.eacRuntimeMissing",
+        i18n_title_key="toasts.header.gameLaunch",
+        severity="warning",
+        action={
+            "verb": "open-url",
+            "args": [f"steam://install/{EAC_RUNTIME_APPID}"],
+            "i18n_label_key": "toasts.actions.installFromSteam",
+        },
+    )
+
+
 def detect_offline() -> bool:
     """True when Steam is in offline mode or there's no connectivity.
 

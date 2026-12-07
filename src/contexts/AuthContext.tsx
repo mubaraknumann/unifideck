@@ -28,7 +28,8 @@ interface AuthContextValue {
   statuses: StatusMap;
   loading: boolean;
   startAuth: (store: StoreId) => Promise<AuthResult | null>;
-  logout: (store: StoreId) => Promise<void>;
+  /** Resolves true when the store confirmed the sign-out. */
+  logout: (store: StoreId) => Promise<boolean>;
   logoutAll: () => Promise<void>;
   /** Called by useStoreAuth after AuthDispatcher reports
    *  success — bypasses EventBus race by setting status
@@ -64,8 +65,9 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   );
 
   const logout = useCallback(
-    async (store: StoreId) => {
-      await logoutMut.mutate(store, "logout");
+    async (store: StoreId): Promise<boolean> => {
+      const result = await logoutMut.mutate(store, "logout");
+      return result?.success === true;
     },
     [logoutMut],
   );

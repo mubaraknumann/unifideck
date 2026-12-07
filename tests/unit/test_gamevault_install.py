@@ -24,6 +24,7 @@ from unifideck.stores.gamevault.archive import (
     available_extractors,
     detect_format,
     extract_archive,
+    zip_install_size,
 )
 from unifideck.stores.gamevault.filename import ARCHIVE_EXTENSIONS
 from unifideck.stores.gamevault.install import GameVaultInstaller
@@ -303,6 +304,69 @@ async def test_install_reports_progress_phases(tmp_path, markers_in):
     await installer.install_game("g1", progress_callback=progress)
 
     assert "extracting" in seen
+
+
+async def test_install_sends_the_game_folder_and_unpacked_zip_size(tmp_path, markers_in):
+    archive = _zip_with(tmp_path, "g.zip", {"Game.exe": b"x" * 1500, "data/a.pak": b"y" * 500})
+    seen: list[dict] = []
+
+    async def progress(payload):
+        seen.append(payload)
+
+    installer = GameVaultInstaller(
+        source=_FakeSource(archive),
+        default_install_root=str(tmp_path / "installs"),
+    )
+    await installer.install_game("g1", progress_callback=progress)
+
+    target = [p for p in seen if "install_dir" in p]
+    assert target == [{
+        "install_dir": str(tmp_path / "installs" / "My Game"),
+        "install_total_bytes": 2000,
+    }]
+    # Sent before extraction finishes, right after the extracting phase.
+    assert seen.index(target[0]) == seen.index({"phase": "extracting"}) + 1
+
+
+async def test_install_of_a_non_zip_sends_the_folder_without_a_size(
+    tmp_path, markers_in, monkeypatch,
+):
+    import unifideck.stores.gamevault.install as install_mod
+
+    archive = tmp_path / "g.7z"
+    archive.write_bytes(b"7z\xbc\xaf'\x1c" + b"\x00" * 32)
+    seen: list[dict] = []
+
+    async def progress(payload):
+        seen.append(payload)
+
+    async def fake_extract(_archive, dest):
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "Game.exe").write_bytes(b"x")
+
+    monkeypatch.setattr(install_mod, "extract_archive", fake_extract)
+    installer = GameVaultInstaller(
+        source=_FakeSource(archive),
+        default_install_root=str(tmp_path / "installs"),
+    )
+    await installer.install_game("g1", progress_callback=progress)
+
+    assert [p for p in seen if "install_dir" in p] == [
+        {"install_dir": str(tmp_path / "installs" / "My Game")},
+    ]
+
+
+def test_zip_install_size_reads_only_zips(tmp_path):
+    archive = _zip_with(tmp_path, "g.zip", {"a": b"x" * 7, "b/": b"", "b/c": b"y" * 3})
+    assert zip_install_size(archive) == 10
+    empty = _zip_with(tmp_path, "e.zip", {})
+    assert zip_install_size(empty) is None
+    rar = tmp_path / "g.rar"
+    rar.write_bytes(b"Rar!\x1a\x07\x00" + b"\x00" * 20)
+    assert zip_install_size(rar) is None
+    broken = tmp_path / "broken.zip"
+    broken.write_bytes(b"PK\x03\x04" + b"\x00" * 20)
+    assert zip_install_size(broken) is None
 
 
 async def test_install_releases_the_source_on_success(tmp_path, markers_in):

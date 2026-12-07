@@ -2,16 +2,19 @@
  * CloudSaveConflictModal — picker when local and remote
  * cloud saves diverge.
  *
- * Three choices : keepLocal (push), keepRemote (pull),
- * cancel (skip launch). Visual treatment ported from staging:
+ * Three choices : keepLocal (push), keepRemote (pull), and
+ * "Decide later" (cancel). B is the same as Decide later; there is no
+ * footer "Confirm" that closes without a choice. Visual treatment ported from staging:
  * a yellow warning header, a side-by-side comparison panel
  * with desktop/cloud icons + timestamps + "newer" highlight,
  * and two prominent DialogButtons.
  */
 import { FC } from "react";
-import { ConfirmModal, DialogButton } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot } from "@decky/ui";
 import { useTranslation } from "react-i18next";
 import { FaCloud, FaDesktop, FaExclamationTriangle } from "react-icons/fa";
+import { formatBytes, formatTimestamp } from "../../utils/format";
+import { UI } from "../../lib/ui-colors";
 
 interface SaveSnapshot {
   timestamp: number;
@@ -29,29 +32,6 @@ interface Props {
   closeModal: () => void;
 }
 
-function formatTs(ts: number): string {
-  if (!ts) return "—";
-  return new Date(ts * 1000).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatBytes(n: number): string {
-  if (!n) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  let value = n;
-  let i = 0;
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024;
-    i += 1;
-  }
-  return `${value.toFixed(i > 0 && value < 10 ? 1 : 0)} ${units[i]}`;
-}
-
 export const CloudSaveConflictModal: FC<Props> = ({
   gameTitle,
   local,
@@ -63,24 +43,23 @@ export const CloudSaveConflictModal: FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const localNewer = local.timestamp >= remote.timestamp;
+  const later = (): void => {
+    onCancel();
+    closeModal();
+  };
   return (
-    <ConfirmModal
-      strTitle={t("cloudSave.title")}
-      strDescription=""
-      onOK={closeModal}
-      onCancel={() => {
-        onCancel();
-        closeModal();
-      }}
-    >
-      <div style={{ padding: "10px 0" }}>
+    <ModalRoot onCancel={later} closeModal={later}>
+      <div style={{ fontSize: 22, fontWeight: 500, marginBottom: 12 }}>
+        {t("cloudSave.title")}
+      </div>
+      <div>
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: 10,
             marginBottom: 15,
-            color: "#ffc107",
+            color: UI.amber,
           }}
         >
           <FaExclamationTriangle size={24} />
@@ -94,7 +73,7 @@ export const CloudSaveConflictModal: FC<Props> = ({
             flexDirection: "column",
             gap: 10,
             marginBottom: 20,
-            backgroundColor: "rgba(255,255,255,0.05)",
+            backgroundColor: UI.fillFaint,
             padding: 15,
             borderRadius: 8,
           }}
@@ -118,13 +97,14 @@ export const CloudSaveConflictModal: FC<Props> = ({
             >
               <span
                 style={{
-                  color: localNewer ? "#4caf50" : "#888",
+                  color: localNewer ? UI.green : UI.subtle,
                   fontWeight: localNewer ? "bold" : "normal",
                 }}
               >
-                {formatTs(local.timestamp)} {localNewer && t("cloudSave.newer")}
+                {formatTimestamp(local.timestamp)}{" "}
+                {localNewer && t("cloudSave.newer")}
               </span>
-              <span style={{ fontSize: 12, color: "#aaa" }}>
+              <span style={{ fontSize: 12, color: UI.subtle }}>
                 {t("cloudSave.filesSize", {
                   count: local.file_count ?? 0,
                   size: formatBytes(local.total_bytes ?? 0),
@@ -151,14 +131,14 @@ export const CloudSaveConflictModal: FC<Props> = ({
             >
               <span
                 style={{
-                  color: !localNewer ? "#4caf50" : "#888",
+                  color: !localNewer ? UI.green : UI.subtle,
                   fontWeight: !localNewer ? "bold" : "normal",
                 }}
               >
-                {formatTs(remote.timestamp)}{" "}
+                {formatTimestamp(remote.timestamp)}{" "}
                 {!localNewer && t("cloudSave.newer")}
               </span>
-              <span style={{ fontSize: 12, color: "#aaa" }}>
+              <span style={{ fontSize: 12, color: UI.subtle }}>
                 {t("cloudSave.filesSize", {
                   count: remote.file_count ?? 0,
                   size: formatBytes(remote.total_bytes ?? 0),
@@ -167,12 +147,16 @@ export const CloudSaveConflictModal: FC<Props> = ({
             </div>
           </div>
         </div>
-        <div
+        {/* One row container, so left/right moves between the choices;
+            loose buttons in a plain div are not reliably reachable with
+            the D-pad. */}
+        <Focusable
+          flow-children="row"
           style={{
             display: "flex",
             gap: 10,
             justifyContent: "center",
-            marginBottom: 15,
+            flexWrap: "wrap",
           }}
         >
           <DialogButton
@@ -205,8 +189,11 @@ export const CloudSaveConflictModal: FC<Props> = ({
           >
             <FaDesktop /> {t("cloudSave.useLocal")}
           </DialogButton>
-        </div>
+          <DialogButton onClick={later} style={{ minWidth: 120 }}>
+            {t("cloudSave.decideLater")}
+          </DialogButton>
+        </Focusable>
       </div>
-    </ConfirmModal>
+    </ModalRoot>
   );
 };
