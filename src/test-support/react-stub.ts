@@ -57,5 +57,7 @@ const React = {
   useSyncExternalStore,
 };
 
-export { useMemo, useState, useCallback, useSyncExternalStore };
+const { createElement } = React;
+
+export { createElement, useMemo, useState, useCallback, useSyncExternalStore };
 export default React;

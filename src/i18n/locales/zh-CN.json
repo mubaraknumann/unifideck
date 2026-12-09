@@ -1420,5 +1420,8 @@
     "totalDownload": "总下载量：{{size}}",
     "breakdown": "游戏 {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}}（游戏大小未知）"
+  },
+  "accessBadge": {
+    "gamePass": "Game Pass"
   }
 }

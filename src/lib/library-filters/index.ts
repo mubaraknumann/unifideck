@@ -23,6 +23,7 @@ import {
   meetsGreatOnCurrentDevice,
 } from "../protondb-cache";
 import { getCompatByShortcutAppId, loadFacets } from "../library-facets";
+import { readMicrosoftAccess, type MicrosoftAccess } from "../microsoft-access";
 import { activeCompatTrack } from "../device-type";
 import {
   isTopRated,
@@ -105,6 +106,8 @@ interface UnifideckCacheEntry {
    *  `steam_versions`): BioShock and BioShock Remastered when both are
    *  owned. The same list on every member of a group. */
   steamVersions?: SteamVersion[];
+  /** Which ways a Microsoft title can be played, for its tile badge. */
+  microsoftAccess?: MicrosoftAccess;
 }
 
 /** One owned Steam app that is a version of a Unifideck game. */
@@ -432,6 +435,7 @@ export interface UnifideckGameInput {
   steamOwnedAppId?: number;
   steamOwnedEditionLabel?: string;
   steamVersions?: SteamVersion[];
+  microsoftAccess?: MicrosoftAccess;
 }
 
 /** Every group's member list, keyed by ``dedupeGroupId`` — kept alive
@@ -535,6 +539,7 @@ export function updateUnifideckCache(games: UnifideckGameInput[]): void {
       steamOwnedAppId: g.steamOwnedAppId,
       steamOwnedEditionLabel: g.steamOwnedEditionLabel,
       steamVersions: g.steamVersions,
+      microsoftAccess: g.microsoftAccess,
     };
     if (g.steamOwnedAppId) {
       for (const id of variantIds(g.appId)) nonPrimaryDuplicateAppIds.add(id);
@@ -585,6 +590,7 @@ export function updateSingleGameStatus(g: UnifideckGameInput): void {
     steamOwnedEditionLabel:
       existing?.steamOwnedEditionLabel ?? g.steamOwnedEditionLabel,
     steamVersions: existing?.steamVersions ?? g.steamVersions,
+    microsoftAccess: g.microsoftAccess ?? existing?.microsoftAccess,
   };
   for (const id of variantIds(g.appId)) unifideckGameCache.set(id, entry);
   const installChanged = !existing || existing.isInstalled !== g.isInstalled;
@@ -672,6 +678,11 @@ export function getStoreForApp(
   if (cached) return cached.store;
   if (appType === NON_STEAM_APP_TYPE) return null;
   return "steam";
+}
+
+/** How a Microsoft shortcut can be played (Game Pass, Cloud, PC), or null. */
+export function getMicrosoftAccess(appId: number): MicrosoftAccess | null {
+  return unifideckGameCache.get(appId)?.microsoftAccess ?? null;
 }
 
 export function getInstalledStatus(
@@ -834,6 +845,7 @@ interface RpcGameRow {
   title?: string;
   installed?: boolean;
   metadata?: Record<string, unknown>;
+  tags?: string[];
   dedupe_group_id?: string | null;
   edition_label?: string | null;
   steam_owned_app_id?: number | null;
@@ -1016,6 +1028,10 @@ export async function loadUnifideckCache(): Promise<void> {
         steamOwnedAppId: g.steam_owned_app_id ?? undefined,
         steamOwnedEditionLabel: g.steam_owned_edition_label ?? undefined,
         steamVersions: _steamVersionsFromRow(g),
+        microsoftAccess:
+          g.store === "microsoft"
+            ? readMicrosoftAccess(g.tags, g.metadata)
+            : undefined,
       });
       counts[g.store] += 1;
     }
