@@ -290,3 +290,113 @@ def test_a_browser_that_dies_at_start_fails_the_wait(
 def test_a_window_closed_normally_is_not_an_abort() -> None:
     browser = _Browser(_Exits())
     assert asyncio.run(browser_window.wait_for_browser_exit(browser, 60, log_tag="t")) is True  # type: ignore[arg-type]
+
+
+# ── Touch in Gaming Mode ─────────────────────────────────────────────────
+# gamescope turns a finger into a left click by default (STEAM_TOUCH_CLICK_MODE
+# 1), so a drag only scrolled a sign-in page from its scrollbar. Passthrough
+# (4) hands the browser the raw touch. gamescope rewrites the mode on focus
+# changes (seen on an ROG Ally, 2026-12-08), so it is held, not set once.
+
+class _Prop:
+    def __init__(self, value: int) -> None:
+        self.value = [value]
+
+
+class _Root:
+    def __init__(self, mode: int | None) -> None:
+        self.mode = mode
+
+    def get_full_property(self, _atom: int, _type: int) -> _Prop | None:
+        return None if self.mode is None else _Prop(self.mode)
+
+    def change_property(self, _atom: int, _type: int, _fmt: int, data: list[int]) -> None:
+        self.mode = data[0]
+
+
+class _Display:
+    def __init__(self, root: _Root) -> None:
+        self.root = root
+        self.closed = False
+
+    def screen(self) -> Any:
+        return type("S", (), {"root": self.root})()
+
+    def intern_atom(self, _name: str, only_if_exists: bool = False) -> int:
+        return 1
+
+    def get_atom(self, _name: str) -> int:
+        return 6
+
+    def flush(self) -> None:
+        pass
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _until(cond: Any, timeout: float = 2.0) -> bool:
+    import time
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.01)
+    return cond()
+
+
+@pytest.mark.parametrize(("before", "after"), [(2, 2), (None, 1)])
+def test_touch_passthrough_is_held_then_restored(
+    monkeypatch: pytest.MonkeyPatch, before: int | None, after: int,
+) -> None:
+    import threading
+
+    from unifideck.launcher.proton.infrastructure import gamescope_window_tagger as tagger_mod
+
+    root = _Root(before)
+    display = _Display(root)
+    monkeypatch.setattr(tagger_mod, "_import_xlib", lambda: (None, lambda _d: display))
+    monkeypatch.setattr(tagger_mod, "_TOUCH_POLL", 0.01)
+    stop = threading.Event()
+    thread = threading.Thread(target=tagger_mod._hold_touch_passthrough, args=(stop, "t"))
+    thread.start()
+    try:
+        assert _until(lambda: root.mode == 4)
+        root.mode = 1  # gamescope's reset on a focus change
+        assert _until(lambda: root.mode == 4)
+    finally:
+        stop.set()
+        thread.join(2)
+    assert not thread.is_alive()
+    assert root.mode == after
+    assert display.closed
+
+
+def test_the_browser_wait_holds_touch_passthrough_in_gaming_mode(
+    monkeypatch: pytest.MonkeyPatch, gaming_mode: list[tuple[int, str | None]],
+) -> None:
+    import threading
+
+    from unifideck.launcher.proton.infrastructure import gamescope_window_tagger as tagger_mod
+
+    holders: list[threading.Event] = []
+
+    def start(*, log_tag: str) -> threading.Event:
+        holders.append(threading.Event())
+        return holders[-1]
+
+    monkeypatch.setattr(tagger_mod, "start_touch_passthrough", start)
+    browser = _Browser(_Exits())
+    asyncio.run(browser_window.wait_for_browser_exit(browser, 60, log_tag="t"))  # type: ignore[arg-type]
+    assert len(holders) == 1
+    assert holders[0].is_set()
+
+
+def test_desktop_mode_leaves_touch_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unifideck.auth.edge_browser import env as env_mod
+    from unifideck.launcher.proton.infrastructure import gamescope_window_tagger as tagger_mod
+
+    monkeypatch.setattr(env_mod, "clean_env", lambda: {"DISPLAY": ":0"})
+    monkeypatch.setattr(tagger_mod, "start_touch_passthrough",
+                        lambda **_: pytest.fail("touch mode changed outside Gaming Mode"))
+    assert browser_window._start_touch_passthrough(log_tag="t") is None

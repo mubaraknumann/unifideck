@@ -80,12 +80,14 @@ async def wait_for_browser_exit(
     proc = edge_browser.process
     if proc is not None:
         tagger = tag_browser_window(getattr(proc, "args", None), log_tag=log_tag)
+        touch = _start_touch_passthrough(log_tag=log_tag)
         started = time.monotonic()
         try:
             await _wait_or_close(edge_browser, proc, max_seconds, log_tag)
         finally:
-            if tagger is not None:
-                tagger.set()
+            for stopper in (tagger, touch):
+                if stopper is not None:
+                    stopper.set()
         return not _report_abort(proc, time.monotonic() - started, log_tag)
     elapsed = 0.0
     while elapsed < max_seconds:
@@ -142,6 +144,25 @@ def tag_browser_window(args: Any, *, log_tag: str) -> threading.Event | None:
         )
         return None
     return start_window_tagger(appid, wm_class)
+
+
+def _start_touch_passthrough(*, log_tag: str) -> threading.Event | None:
+    """In Gaming Mode, let a finger scroll the browser page.
+
+    Gamescope turns a touch into a left click by default, so dragging a
+    finger only moves the page when it lands on the scrollbar. Touch
+    passthrough hands the browser the raw touch, which it scrolls and taps
+    with. Gamescope resets the mode on focus changes, so it is held until
+    the window closes. Returns the holder's stop event, or None.
+    """
+    from unifideck.auth.edge_browser.env import clean_env
+    from unifideck.launcher.proton.infrastructure.gamescope_window_tagger import (
+        start_touch_passthrough,
+    )
+
+    if not clean_env().get("GAMESCOPE_WAYLAND_DISPLAY"):
+        return None
+    return start_touch_passthrough(log_tag=log_tag)
 
 
 async def _wait_or_close(

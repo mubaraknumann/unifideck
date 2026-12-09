@@ -169,7 +169,7 @@ def launch_auth(browser: EdgeBrowser, auth_url: str) -> bool:
     # panel vs. external monitor) for a readable login.
     env = browser_env()
     window_flags = auth_window_flags(env)
-    args = [*cmd, f"--app={auth_url}", "--class=unifideck-auth", f"--remote-debugging-port={browser.cdp_port}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-fullscreen", "--enable-touch-events", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}"]
+    args = [*cmd, f"--app={auth_url}", "--class=unifideck-auth", f"--remote-debugging-port={browser.cdp_port}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-fullscreen", "--touch-events=enabled", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}"]
     return _spawn_edge_process(browser, args, log_mode="w", label="Auth", env=env)
 
 
@@ -211,7 +211,7 @@ def launch_storefront(browser: EdgeBrowser, url: str) -> bool:
 
     env = browser_env()
     window_flags = auth_window_flags(env)
-    args = [*cmd, "--class=unifideck-store", f"--remote-debugging-port={browser.storefront_cdp_port()}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-maximized", "--enable-touch-events", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}", url]
+    args = [*cmd, "--class=unifideck-store", f"--remote-debugging-port={browser.storefront_cdp_port()}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-maximized", "--touch-events=enabled", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}", url]
     logger.info("[Edge] Launching storefront: %s", url[:80])
     return _spawn_edge_process(
         browser, args, log_mode="a", label="Storefront", env=env,
