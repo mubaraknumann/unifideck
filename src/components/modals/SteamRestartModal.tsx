@@ -4,12 +4,36 @@
  * Shown after a flow that writes to shortcuts.vdf : Steam
  * caches the file at startup, so changes only become visible
  * post-restart. The modal explains why and offers a
- * SteamClient.User.StartShutdown call (Steam's own restart
+ * SteamClient.User.StartRestart call (Steam's own restart
  * path). Restart-on-demand: never restart automatically.
  */
 import { FC } from "react";
 import { ConfirmModal } from "@decky/ui";
 import { useTranslation } from "react-i18next";
+
+/** Steam's user API, as observed; neither call is in the typings. */
+interface SteamUserApi {
+  StartRestart?: (force: boolean) => void;
+  StartShutdown?: (force: boolean) => void;
+}
+
+/**
+ * Restart Steam through Steam itself.
+ *
+ * `StartRestart` brings Steam back on its own. `StartShutdown` only
+ * stops it: SteamOS's Gaming Mode session starts it again, but a Flatpak
+ * Steam (Anatase, issue #531) stays closed. Shutdown is kept as the
+ * fallback for a client without `StartRestart`.
+ */
+export function restartSteam(): void {
+  const user = (window as { SteamClient?: { User?: SteamUserApi } })
+    .SteamClient?.User;
+  if (typeof user?.StartRestart === "function") {
+    user.StartRestart(false);
+  } else {
+    user?.StartShutdown?.(false);
+  }
+}
 
 /** Props. */
 interface Props {
@@ -49,15 +73,7 @@ export const SteamRestartModal: FC<Props> = ({ closeModal, store, reason }) => {
       strOKButtonText={t("restart.confirm")}
       strCancelButtonText={t("restart.later")}
       onOK={() => {
-        // SteamClient.User.StartShutdown is observed-not-typed
-        const sc = (
-          window as {
-            SteamClient?: {
-              User?: { StartShutdown?: (force: boolean) => void };
-            };
-          }
-        ).SteamClient;
-        sc?.User?.StartShutdown?.(false);
+        restartSteam();
         closeModal?.();
       }}
       onCancel={() => closeModal?.()}
