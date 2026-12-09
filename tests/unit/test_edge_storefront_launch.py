@@ -47,7 +47,7 @@ def captured(monkeypatch) -> dict[str, Any]:
     seen: dict[str, Any] = {}
 
     monkeypatch.setattr(launch_mod, "_prepare_for_launch", lambda b: ["edge"])
-    monkeypatch.setattr(launch_mod, "clean_env", lambda: {})
+    monkeypatch.setattr(launch_mod, "browser_env", lambda: {})
     # Display detection shells out to xrandr/xdpyinfo; pin it so the test
     # neither spawns subprocesses nor depends on the host's monitor.
     monkeypatch.setattr(

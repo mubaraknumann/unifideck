@@ -177,8 +177,8 @@ async def test_xbox_pc_auth_opens_the_microsoft_auth_window(
     url_file.write_text("about:blank")
     monkeypatch.setenv("UNIFIDECK_MICROSOFT_ACTION", "xbox-pc-auth")
 
-    async def no_wait(_edge: Any) -> None:
-        return None
+    async def no_wait(_edge: Any) -> bool:
+        return True
 
     monkeypatch.setattr(auth_flow, "_wait_for_auth_end", no_wait)
     opened: list[str] = []

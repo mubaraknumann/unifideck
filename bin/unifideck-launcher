@@ -55,6 +55,32 @@ _ESCAPE_PASS_ENV = (
 )
 
 
+#: Steam as a Flatpak (Anatase's ``org.anatase.Steam``, Flathub's
+#: ``com.valvesoftware.Steam``) starts this script inside its sandbox, where
+#: the browser aborts (``No usable sandbox!``: no user namespaces for
+#: Chromium) and the store CLIs, umu and Wine see the runtime's ``/usr``.
+#: ``_escape_flatpak`` re-runs the launcher on the host.
+_FLATPAK_INFO = "/.flatpak-info"
+_FLATPAK_SPAWN = "/usr/bin/flatpak-spawn"
+_FLATPAK_GUARD_ENV = "_UNIFIDECK_LAUNCHER_LEFT_FLATPAK"
+#: The host process starts from an EMPTY environment (``--clear-env``) plus
+#: these. The sandbox's own values must not reach the host: its ``PATH`` and
+#: ``LD_LIBRARY_PATH`` point into the runtime, its ``DBUS_SESSION_BUS_ADDRESS``
+#: is the sandbox's proxy socket, its ``XAUTHORITY`` a sandbox-only copy, and
+#: a Steam override may add ``LD_AUDIT`` (SLSsteam), which would load into
+#: every host process. ``auth.edge_browser.env.clean_env`` rebuilds the
+#: session variables on the host from the running gamescope/Steam.
+_FLATPAK_PASS_ENV = (
+    *_ESCAPE_PASS_ENV,
+    "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE",
+    "DISPLAY", "GAMESCOPE_WAYLAND_DISPLAY", "XDG_RUNTIME_DIR",
+    "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
+)
+_FLATPAK_PASS_PREFIXES = ("UNIFIDECK_", "LC_")
+#: ``PATH`` on the host: the sandbox's would name ``/app/bin``.
+_HOST_PATH = "/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin"
+
+
 def _in_pressure_vessel() -> bool:
     """Whether this process is running inside a pressure-vessel container.
 
@@ -165,6 +191,60 @@ def _escape_pressure_vessel() -> None:
         return
 
 
+def _in_flatpak() -> bool:
+    """Whether this process runs inside a Flatpak sandbox."""
+    return os.path.isfile(_FLATPAK_INFO)
+
+
+def _flatpak_escape_argv(environ: dict[str, str], script_path: str,
+                         args: list[str]) -> list[str]:
+    """The ``flatpak-spawn`` command that re-runs this script on the host.
+
+    ``--watch-bus`` ends the host process when this sandboxed one goes away
+    (Steam's Stop, Steam quitting); ``flatpak-spawn`` itself forwards
+    SIGTERM, waits for the host process and exits with its status, so Steam
+    still sees the shortcut running exactly as long as the launcher does.
+    """
+    env = {name: environ[name] for name in _FLATPAK_PASS_ENV if environ.get(name)}
+    env.update({name: value for name, value in environ.items()
+                if name.startswith(_FLATPAK_PASS_PREFIXES) and value})
+    env["PATH"] = _HOST_PATH
+    env[_FLATPAK_GUARD_ENV] = "1"
+    return [
+        _FLATPAK_SPAWN, "--host", "--watch-bus", "--clear-env",
+        *(f"--env={name}={value}" for name, value in sorted(env.items())),
+        "/usr/bin/env", "python3", script_path, *args,
+    ]
+
+
+def _escape_flatpak() -> None:
+    """Re-exec this script on the HOST when Steam itself is a Flatpak.
+
+    Runs after ``_escape_pressure_vessel``: with Force-Compat on a Flatpak
+    Steam, that escape lands ``--alongside-steam``, which is still the
+    Flatpak sandbox, and this one carries the launcher the rest of the way.
+    Everything the launcher starts (the browser, umu, Proton, the store
+    CLIs, the window tagger) then runs as it does under a native Steam.
+
+    Needs the Steam Flatpak to talk to ``org.freedesktop.Flatpak`` (Flathub's
+    Steam and Anatase's do). Without ``flatpak-spawn`` it stays in the
+    sandbox and logs why, which is the behaviour before this existed.
+    """
+    if not _in_flatpak() or os.environ.get(_FLATPAK_GUARD_ENV):
+        return
+    if not os.access(_FLATPAK_SPAWN, os.X_OK):
+        print(f"[unifideck-launcher] Steam runs as a Flatpak but {_FLATPAK_SPAWN} "
+              "is missing; staying in the sandbox", file=sys.stderr)
+        return
+    argv = _flatpak_escape_argv(dict(os.environ), os.path.abspath(__file__),
+                                sys.argv[1:])
+    try:
+        os.execv(_FLATPAK_SPAWN, argv)
+    except OSError as exc:
+        print(f"[unifideck-launcher] could not leave the Flatpak sandbox: {exc}",
+              file=sys.stderr)
+
+
 def _reexec_on_modern_python() -> None:
     """Re-exec this script onto a modern Python if the CURRENT one is too old.
 
@@ -196,6 +276,7 @@ def _reexec_on_modern_python() -> None:
 
 
 _escape_pressure_vessel()
+_escape_flatpak()
 _reexec_on_modern_python()
 
 

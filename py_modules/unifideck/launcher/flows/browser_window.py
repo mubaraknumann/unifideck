@@ -9,6 +9,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
+from collections import deque
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -16,13 +19,43 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+#: A browser that exits with an error this soon never showed a usable page:
+#: it aborted at start (``No usable sandbox!`` under a Flatpak Steam, a
+#: missing library). Nobody signs in or closes a window that fast.
+_ABORT_WINDOW_SECONDS = 10.0
+_ABORT_LOG_LINES = 15
+
+
+def _log_tail(path: str, lines: int) -> str:
+    """The last ``lines`` lines of ``path``, or "" when it cannot be read."""
+    try:
+        with Path(path).open(encoding="utf-8", errors="replace") as fh:
+            return "".join(deque(fh, maxlen=lines)).rstrip()
+    except OSError:
+        return ""
+
+
+def _report_abort(proc: Any, elapsed: float, log_tag: str) -> bool:
+    """Log a browser that died at start; True when it did."""
+    code = getattr(proc, "returncode", None)
+    if not isinstance(code, int) or code == 0 or elapsed >= _ABORT_WINDOW_SECONDS:
+        return False
+    from unifideck.auth.edge_browser.edge import LOG_FILE
+    logger.error(
+        "[%s] the browser exited with code %d after %.1fs, before showing a "
+        "page. Last lines of %s:\n%s",
+        log_tag, code, elapsed, LOG_FILE,
+        _log_tail(LOG_FILE, _ABORT_LOG_LINES) or "(empty)",
+    )
+    return True
+
 
 async def wait_for_browser_exit(
     edge_browser: EdgeBrowser,
     max_seconds: int,
     *,
     log_tag: str,
-) -> None:
+) -> bool:
     """Block until the Edge window closes, or ``max_seconds`` elapses.
 
     The block is the point: the launcher process must outlive the
@@ -38,20 +71,27 @@ async def wait_for_browser_exit(
     Falls back to a polling loop when there is no process handle:
     ``launch_*`` returned True but ``self.process`` was cleared, e.g.
     a crash detected in between.
+
+    Returns False when the browser died at start (an error exit within
+    ``_ABORT_WINDOW_SECONDS``), after logging the tail of its stderr log, so
+    the caller can fail the launch at once instead of reporting a window
+    the user never saw. True otherwise.
     """
     proc = edge_browser.process
     if proc is not None:
         tagger = tag_browser_window(getattr(proc, "args", None), log_tag=log_tag)
+        started = time.monotonic()
         try:
             await _wait_or_close(edge_browser, proc, max_seconds, log_tag)
         finally:
             if tagger is not None:
                 tagger.set()
-        return
+        return not _report_abort(proc, time.monotonic() - started, log_tag)
     elapsed = 0.0
     while elapsed < max_seconds:
         await asyncio.sleep(5.0)
         elapsed += 5.0
+    return True
 
 
 def _class_of(args: Any) -> str | None:

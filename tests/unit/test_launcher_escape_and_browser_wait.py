@@ -169,3 +169,124 @@ def test_the_tag_is_the_32_bit_app_id(
                         lambda: {"GAMESCOPE_WAYLAND_DISPLAY": "gamescope-0", **session})
     browser_window.tag_browser_window(["chrome", "--class=unifideck-auth"], log_tag="t")
     assert gaming_mode == [(2625890577, "unifideck-auth")]
+
+
+# ── Steam as a Flatpak (issue #531) ──────────────────────────────────────
+# Anatase runs ``org.anatase.Steam``: the launcher starts in the Flatpak
+# sandbox, where the browser aborts with "No usable sandbox!".
+
+_SANDBOX_ENV = {
+    # Values seen in the Steam Flatpak on Anatase (2026-12-08).
+    "SteamAppId": "2625890577", "SteamGameId": "11278114151123124224",
+    "UNIFIDECK_EPIC_ACTION": "auth", "LC_NUMERIC": "C",
+    "DISPLAY": ":0", "GAMESCOPE_WAYLAND_DISPLAY": "gamescope-0",
+    "XDG_RUNTIME_DIR": "/run/user/1000", "HOME": "/var/home/leo",
+    "PATH": "/app/bin:/usr/bin", "LD_LIBRARY_PATH": "/app/lib",
+    "LD_AUDIT": "/var/home/leo/.local/share/SLSsteam/SLSsteam.so",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/flatpak/bus",
+    "XAUTHORITY": "/run/flatpak/Xauthority", "container": "flatpak",
+}
+
+
+def test_the_flatpak_escape_runs_the_launcher_on_the_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    launcher = _load_launcher(monkeypatch)
+    argv = launcher._flatpak_escape_argv(dict(_SANDBOX_ENV), "/p/bin/unifideck-launcher",
+                                         ["launcher", "epic:auth-temp"])
+
+    assert argv[:5] == ["/usr/bin/flatpak-spawn", "--host", "--watch-bus", "--clear-env",
+                        argv[4]]
+    env = dict(a.removeprefix("--env=").split("=", 1) for a in argv if a.startswith("--env="))
+    tail = [a for a in argv[4:] if not a.startswith("--env=")]
+    assert tail == ["/usr/bin/env", "python3", "/p/bin/unifideck-launcher",
+                    "launcher", "epic:auth-temp"]
+    for name in ("SteamAppId", "SteamGameId", "UNIFIDECK_EPIC_ACTION", "LC_NUMERIC",
+                 "DISPLAY", "GAMESCOPE_WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "HOME"):
+        assert env[name] == _SANDBOX_ENV[name]
+    # The sandbox's own plumbing must not reach host processes.
+    for name in ("LD_LIBRARY_PATH", "LD_AUDIT", "DBUS_SESSION_BUS_ADDRESS",
+                 "XAUTHORITY", "container"):
+        assert name not in env
+    assert "/app" not in env["PATH"]
+    assert env[launcher._FLATPAK_GUARD_ENV] == "1"
+
+
+def test_the_flatpak_escape_happens_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    launcher = _load_launcher(monkeypatch)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(launcher, "_in_flatpak", lambda: True)
+    monkeypatch.setattr(os, "access", lambda path, mode: True)
+    monkeypatch.setattr(os, "execv", lambda path, argv: calls.append(argv))
+
+    monkeypatch.delenv(launcher._FLATPAK_GUARD_ENV, raising=False)
+    launcher._escape_flatpak()
+    assert len(calls) == 1 and calls[0][0] == "/usr/bin/flatpak-spawn"
+
+    monkeypatch.setenv(launcher._FLATPAK_GUARD_ENV, "1")
+    launcher._escape_flatpak()
+    assert len(calls) == 1
+
+
+def test_a_native_steam_stays_put(monkeypatch: pytest.MonkeyPatch) -> None:
+    launcher = _load_launcher(monkeypatch)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(launcher, "_in_flatpak", lambda: False)
+    monkeypatch.setattr(os, "execv", lambda path, argv: calls.append(argv))
+    launcher._escape_flatpak()
+    assert calls == []
+
+
+def test_without_flatpak_spawn_the_launcher_stays_in_the_sandbox(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    launcher = _load_launcher(monkeypatch)
+    calls: list[list[str]] = []
+    monkeypatch.delenv(launcher._FLATPAK_GUARD_ENV, raising=False)
+    monkeypatch.setattr(launcher, "_in_flatpak", lambda: True)
+    monkeypatch.setattr(os, "access", lambda path, mode: False)
+    monkeypatch.setattr(os, "execv", lambda path, argv: calls.append(argv))
+    launcher._escape_flatpak()
+    assert calls == []
+
+
+@pytest.mark.parametrize(("session", "display"), [
+    ({"GAMESCOPE_WAYLAND_DISPLAY": "gamescope-0", "DISPLAY": ":1"}, ":0"),
+    ({"DISPLAY": ":1"}, ":1"),  # Desktop Mode: no tagger, keep the session's
+])
+def test_the_browser_opens_on_the_display_the_tagger_watches(
+    monkeypatch: pytest.MonkeyPatch, session: dict[str, str], display: str,
+) -> None:
+    from unifideck.auth.edge_browser import env as env_mod
+    monkeypatch.delenv("UNIFIDECK_GAMESCOPE_DISPLAY", raising=False)
+    monkeypatch.setattr(env_mod, "clean_env", lambda: dict(session))
+    assert env_mod.browser_env()["DISPLAY"] == display
+
+
+class _Aborts:
+    """A browser that died at start, as Chromium does on "No usable sandbox!"."""
+    returncode = -5
+
+    def wait(self) -> int:
+        return self.returncode
+
+
+def test_a_browser_that_dies_at_start_fails_the_wait(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    from unifideck.auth.edge_browser import edge
+    log = tmp_path / "edge-auth.log"
+    log.write_text("[1:1:FATAL:zygote_host_impl_linux.cc(130)] No usable sandbox!\n")
+    monkeypatch.setattr(edge, "LOG_FILE", str(log))
+    browser = _Browser(_Aborts())
+
+    ok = asyncio.run(browser_window.wait_for_browser_exit(browser, 60, log_tag="t"))  # type: ignore[arg-type]
+
+    assert ok is False
+    assert browser.killed == 0
+    assert "No usable sandbox!" in caplog.text
+
+
+def test_a_window_closed_normally_is_not_an_abort() -> None:
+    browser = _Browser(_Exits())
+    assert asyncio.run(browser_window.wait_for_browser_exit(browser, 60, log_tag="t")) is True  # type: ignore[arg-type]

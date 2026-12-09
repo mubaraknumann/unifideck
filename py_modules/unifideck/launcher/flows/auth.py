@@ -111,17 +111,22 @@ async def handle_store_auth(
             error="edge_auth_launch_failed",
             store=store,
         )
-    await _wait_for_auth_end(edge_browser)
+    if not await _wait_for_auth_end(edge_browser):
+        return Result(
+            success=False,
+            error="edge_auth_browser_aborted",
+            store=store,
+        )
     logger.info(
         "[launcher.auth] %s auth browser closed", label,
     )
     return Result(success=True, store=store)
-async def _wait_for_auth_end(edge_browser: EdgeBrowser) -> None:
-    """Wait for auth end."""
+async def _wait_for_auth_end(edge_browser: EdgeBrowser) -> bool:
+    """Wait for the sign-in window to close; False when it died at start."""
     max_seconds = _read_config_int(
         "launcher.auth_max_seconds", _MAX_AUTH_SECONDS,
     )
-    await wait_for_browser_exit(
+    return await wait_for_browser_exit(
         edge_browser, max_seconds, log_tag="launcher.auth",
     )
 
