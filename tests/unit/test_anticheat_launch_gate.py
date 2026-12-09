@@ -1,7 +1,7 @@
-"""Easy Anti-Cheat at launch: the Fortnite gate and the Epic EAC env.
+"""Easy Anti-Cheat at launch: the EAC v2 host warning and the Epic EAC env.
 
-* A game in ``EAC_V2_GAMES`` on an ineligible host toasts why and never
-  reaches the Proton path. Every other game passes straight through.
+* A game in ``EAC_V2_GAMES`` on a host that may not qualify gets a warning
+  toast and still launches (#550). Every other game passes straight through.
 * An Epic game that ships Easy Anti-Cheat gets ``PROTON_EAC_RUNTIME``; a
   missing runtime still launches, with a toast (CLAUDE.md rule 8).
 """
@@ -77,47 +77,28 @@ async def _dispatch(monkeypatch: pytest.MonkeyPatch, ctx: LaunchContext) -> tupl
 
 
 @pytest.mark.asyncio
-async def test_steamos_refuses_fortnite_with_its_own_toast(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+async def test_steamos_warns_and_still_launches(monkeypatch: pytest.MonkeyPatch) -> None:
     _host(monkeypatch, host.STEAMOS, host.SECURE_BOOT)
-    _libraries(monkeypatch, _runtime_lib(tmp_path))
     result, reached, bus = await _dispatch(monkeypatch, _ctx())
-    assert reached == []
-    assert result.success is False and result.error_code == "anticheat_steamos"
+    assert reached == ["windows"] and result.success is True
     (stage,) = bus.stages()
     assert stage["i18n_key"] == "toasts.launcher.antiCheatSteamOs"
+    assert stage["severity"] == "warning"
     assert stage["action"]["args"][0].startswith("steam://openurl/https://www.easy.ac/")
 
 
 @pytest.mark.asyncio
-async def test_an_unqualified_desktop_refuses_with_the_host_toast(monkeypatch: pytest.MonkeyPatch) -> None:
-    _host(monkeypatch, host.IOMMU)
+async def test_a_failed_host_check_warns_and_still_launches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#550: a check stricter than Epic's must never block a game that runs."""
+    _host(monkeypatch, host.IOMMU_KARGS, host.LOCKDOWN)
     result, reached, bus = await _dispatch(monkeypatch, _ctx())
-    assert reached == [] and result.error_code == "anticheat_host_unsupported"
+    assert reached == ["windows"] and result.success is True
     assert [s["i18n_key"] for s in bus.stages()] == ["toasts.launcher.antiCheatHostUnsupported"]
 
 
 @pytest.mark.asyncio
-async def test_a_missing_runtime_refuses_on_an_eligible_host(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_an_eligible_host_launches_without_a_toast(monkeypatch: pytest.MonkeyPatch) -> None:
     _host(monkeypatch)
-    _libraries(monkeypatch)
-    result, reached, bus = await _dispatch(monkeypatch, _ctx())
-    assert reached == [] and result.error_code == "eac_runtime_missing"
-    (stage,) = bus.stages()
-    assert stage["action"]["args"] == ["steam://install/1826330"]
-
-
-@pytest.mark.asyncio
-async def test_a_user_runtime_override_lets_it_through(monkeypatch: pytest.MonkeyPatch) -> None:
-    _host(monkeypatch)
-    _libraries(monkeypatch)
-    _, reached, bus = await _dispatch(monkeypatch, _ctx(env_overrides={EAC_ENV: "/mine"}))
-    assert reached == ["windows"] and bus.stages() == []
-
-
-@pytest.mark.asyncio
-async def test_an_eligible_host_with_the_runtime_launches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    _host(monkeypatch)
-    _libraries(monkeypatch, _runtime_lib(tmp_path))
     _, reached, bus = await _dispatch(monkeypatch, _ctx())
     assert reached == ["windows"] and bus.stages() == []
 

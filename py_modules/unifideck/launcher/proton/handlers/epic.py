@@ -193,6 +193,10 @@ async def _prepare_epic_env(
         logger.exception(
             "[launcher.proton.epic] Easy Anti-Cheat runtime step failed (non-fatal)",
         )
+    from unifideck.launcher.proton.fixes.gpu_env import apply_gpu_env
+    added = apply_gpu_env(plan.context.game_key, env)
+    if added:
+        logger.info("[launcher.proton.epic] GPU driver env for %s: %s", plan.context.game_key, added)
     return legendary_bin, env
 
 

@@ -502,7 +502,7 @@
       "launchingGame": "Startet…",
       "eacRuntimeMissing": "EAC nötig",
       "antiCheatSteamOs": "Nicht in SteamOS",
-      "antiCheatHostUnsupported": "PC ungeeignet"
+      "antiCheatHostUnsupported": "Anti-Cheat: Risiko"
     },
     "library": {
       "syncStoreFailed": "Fehler: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "die Kernel-Parameter {{kargs}}"
     },
     "desktopFirst": "Starte das Spiel beim ersten Mal im Desktop-Modus: Dort fragt Epic nach deinem Passwort, um den Anti-Cheat-Dienst zu installieren."
+  },
+  "componentModal": {
+    "title": "Optionale Komponenten",
+    "description": "Das Basisspiel wird immer installiert. Wähle die optionalen Inhalte für {{title}}.",
+    "install": "Weiter"
+  },
+  "installDlcModal": {
+    "title": "Zu installierende DLCs",
+    "description": "Wähle die DLCs, die mit {{title}} installiert werden.",
+    "install": "Weiter",
+    "installed": "Wähle die DLCs für {{title}}. Speichern startet ein Update mit deiner Auswahl."
   },
   "accountSwitch": {
     "title": "Konto-Wechsel erkannt",

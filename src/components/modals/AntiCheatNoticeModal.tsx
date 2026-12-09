@@ -2,7 +2,7 @@
  * AntiCheatNoticeModal — "this game needs an Easy Anti-Cheat Linux v2 host".
  *
  * Shown before installing a game that runs under Proton only on a machine
- * Epic's anti-cheat can attest (Fortnite): Secure Boot, kernel lockdown,
+ * Epic's anti-cheat can attest: Secure Boot, kernel lockdown,
  * TPM 2.0, IOMMU, and not SteamOS. The install is the user's call, so the
  * modal informs and offers Epic's setup guide; it never blocks
  * (`services/store/anticheat-flow.tsx`).
@@ -81,7 +81,13 @@ export const AntiCheatNoticeModal: FC<Props> = ({
         onConfirm();
         closeModal?.();
       }}
-      onMiddleButton={onOpenGuide}
+      // The guide opens in a browser window: close the notice so it does
+      // not sit over it. The install stops; the user sets up the PC first
+      // and presses Install again.
+      onMiddleButton={() => {
+        onOpenGuide();
+        closeModal?.();
+      }}
       onCancel={closeModal}
       bHideCloseIcon={false}
     />

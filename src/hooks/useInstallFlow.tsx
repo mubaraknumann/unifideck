@@ -27,9 +27,15 @@
  *    retried once. No language picker: Xodus picks the package. When the
  *    game has DLC over 1 GiB, `DlcSelectModal` asks which to install
  *    first (small DLC always installs with the game).
- *  - A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): a
+ *  - A game that needs an Easy Anti-Cheat Linux v2 host: a
  *    notice says whether this machine qualifies and offers Epic's setup
  *    guide (`services/store/anticheat-flow.tsx`). It informs, never blocks.
+ *  - A game with optional components (Epic Selective Downloads extras such
+ *    as high-detail asset packs): `ToggleListModal` asks which to
+ *    include, before the storage picker (`services/store/component-flow.tsx`).
+ *  - An Epic or GOG game with owned DLC: the same picker asks which DLC to
+ *    install (`services/store/dlc-flow.tsx`). Xbox PC DLC has its own
+ *    picker above.
  *  - Other stores: pass straight through.
  */
 import { useCallback, useState } from "react";
@@ -56,6 +62,8 @@ import {
   runXboxPcSetup,
 } from "../services/store/xbox-pc-flow";
 import { confirmAntiCheatHost } from "../services/store/anticheat-flow";
+import { chooseInstallComponents } from "../services/store/component-flow";
+import { chooseInstallDlc } from "../services/store/dlc-flow";
 import { xboxPcSnapshot } from "./useXboxPcStatus";
 import { downloadSizeBytes } from "./useGameSize";
 import {
@@ -135,6 +143,15 @@ export function useInstallFlow(bridge: SteamBridgeShape): UseInstallFlowResult {
           if (!(await runXboxPcSetup())) return null;
         }
         if (!(await whileChoosing(() => confirmAntiCheatHost(game)))) {
+          return null;
+        }
+        if (!(await whileChoosing(() => chooseInstallComponents(game)))) {
+          return null;
+        }
+        if (
+          !isXboxPcRow(game) &&
+          !(await whileChoosing(() => chooseInstallDlc(game)))
+        ) {
           return null;
         }
         const install = async (opts: {

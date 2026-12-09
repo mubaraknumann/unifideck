@@ -502,7 +502,7 @@
       "launchingGame": "Starten…",
       "eacRuntimeMissing": "EAC nodig",
       "antiCheatSteamOs": "Niet op SteamOS",
-      "antiCheatHostUnsupported": "PC ongeschikt"
+      "antiCheatHostUnsupported": "Anti-cheat kan falen"
     },
     "library": {
       "syncStoreFailed": "Mislukt: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "de kernelparameters {{kargs}}"
     },
     "desktopFirst": "Start de game de eerste keer in de bureaubladmodus: Epic vraagt daar je wachtwoord om de anti-cheatdienst te installeren."
+  },
+  "componentModal": {
+    "title": "Optionele onderdelen",
+    "description": "De basisgame wordt altijd geïnstalleerd. Kies de optionele inhoud voor {{title}}.",
+    "install": "Doorgaan"
+  },
+  "installDlcModal": {
+    "title": "DLC om te installeren",
+    "description": "Kies de DLC die met {{title}} wordt geïnstalleerd.",
+    "install": "Doorgaan",
+    "installed": "Kies de DLC voor {{title}}. Opslaan start een update die je keuze toepast."
   },
   "accountSwitch": {
     "title": "Accountwijziging gedetecteerd",

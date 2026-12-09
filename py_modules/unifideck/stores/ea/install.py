@@ -269,6 +269,8 @@ class EAInstaller:
         )
         if drained.rc != 0 or not mapper.done:
             logger.error("%s %s failed (exit %s): %s", _LOG, game_id, drained.rc, drained.tail)
+            if "Not signed in" in drained.tail:
+                return _failed(game_id, "ea_not_signed_in")
             return _failed(game_id, f"ea_install_failed: {drained.tail[-300:]}")
         return await self._finish(game_id, entry, folder, mapper.build, mapper.locale)
 

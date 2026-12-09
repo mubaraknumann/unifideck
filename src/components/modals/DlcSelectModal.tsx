@@ -13,13 +13,14 @@
  *    with them. On an installed game, ticking a DLC makes Play show Update
  *    (it downloads when the user presses it) and unticking removes it.
  *
- * Pure presentational: the caller saves the choice.
+ * Built on the shared `ToggleListModal`; this file adds the Xbox sizes,
+ * states and totals. Pure presentational: the caller saves the choice.
  */
-import { FC, useMemo, useState } from "react";
-import { ConfirmModal, Focusable, ToggleField } from "@decky/ui";
+import { FC, ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { XboxPcDlc } from "../../types/api";
 import { formatDecimalSize } from "../../utils/format";
+import { ToggleListModal } from "./ToggleListModal";
 
 export type DlcModalMode = "install" | "manage";
 
@@ -56,12 +57,6 @@ export const DlcSelectModal: FC<Props> = ({
   );
   const smallCount =
     mode === "install" ? dlc.filter((d) => !d.large && d.chosen).length : 0;
-  const [ticked, setTicked] = useState<Set<string>>(
-    () => new Set(shown.filter((d) => d.chosen).map((d) => d.product_id)),
-  );
-  const total = shown
-    .filter((d) => ticked.has(d.product_id))
-    .reduce((sum, d) => sum + (d.size_bytes ?? 0), 0);
   // Install mode: the whole download, the game plus every add-on that
   // comes with it (the small ones the DLC page left ticked, and the
   // large ones ticked here).
@@ -71,54 +66,18 @@ export const DlcSelectModal: FC<Props> = ({
           .filter((d) => !d.large && d.chosen)
           .reduce((sum, d) => sum + (d.size_bytes ?? 0), 0)
       : 0;
-  const addonBytes = total + smallBytes;
-
-  const toggle = (pid: string, on: boolean) =>
-    setTicked((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(pid);
-      else next.delete(pid);
-      return next;
-    });
 
   // A DLC that is not chosen needs no state: its switch already says so.
   const stateText = (d: XboxPcDlc): string =>
     d.state === "declined" ? "" : t(`dlcModal.state.${d.state}`);
 
-  return (
-    <ConfirmModal
-      strTitle={t("dlcModal.title")}
-      strDescription={t(
-        mode === "manage" && !installed
-          ? "dlcModal.chooseAtInstall"
-          : `dlcModal.description.${mode}`,
-        { title: gameTitle },
-      )}
-      strOKButtonText={t(
-        mode === "install" ? "dlcModal.install" : "dlcModal.save",
-      )}
-      strCancelButtonText={t("common.cancel")}
-      onOK={() => {
-        onConfirm([...ticked]);
-        closeModal?.();
-      }}
-      onCancel={closeModal}
-      bHideCloseIcon={false}
-    >
-      <Focusable style={{ maxHeight: "50vh", overflowY: "auto" }}>
-        {shown.map((d) => (
-          <ToggleField
-            key={d.product_id}
-            label={d.title}
-            description={[sizeLabel(d, t("dlcModal.sizeUnknown")), stateText(d)]
-              .filter(Boolean)
-              .join(" · ")}
-            checked={ticked.has(d.product_id)}
-            onChange={(on: boolean) => toggle(d.product_id, on)}
-          />
-        ))}
-      </Focusable>
-      <div style={{ marginTop: 12, fontSize: 13, opacity: 0.8 }}>
+  const footer = (ticked: ReadonlySet<string>): ReactNode => {
+    const total = shown
+      .filter((d) => ticked.has(d.product_id))
+      .reduce((sum, d) => sum + (d.size_bytes ?? 0), 0);
+    const addonBytes = total + smallBytes;
+    return (
+      <>
         {mode === "install" ? (
           <>
             <div>
@@ -143,7 +102,31 @@ export const DlcSelectModal: FC<Props> = ({
         {smallCount > 0 && (
           <div>{t("dlcModal.smallIncluded", { count: smallCount })}</div>
         )}
-      </div>
-    </ConfirmModal>
+      </>
+    );
+  };
+
+  return (
+    <ToggleListModal
+      title={t("dlcModal.title")}
+      description={t(
+        mode === "manage" && !installed
+          ? "dlcModal.chooseAtInstall"
+          : `dlcModal.description.${mode}`,
+        { title: gameTitle },
+      )}
+      okText={t(mode === "install" ? "dlcModal.install" : "dlcModal.save")}
+      items={shown.map((d) => ({
+        key: d.product_id,
+        label: d.title,
+        description: [sizeLabel(d, t("dlcModal.sizeUnknown")), stateText(d)]
+          .filter(Boolean)
+          .join(" · "),
+      }))}
+      initial={shown.filter((d) => d.chosen).map((d) => d.product_id)}
+      footer={footer}
+      onConfirm={onConfirm}
+      closeModal={closeModal}
+    />
   );
 };

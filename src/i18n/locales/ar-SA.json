@@ -502,7 +502,7 @@
       "launchingGame": "جارٍ التشغيل…",
       "eacRuntimeMissing": "يلزم EAC",
       "antiCheatSteamOs": "ليس لـ SteamOS",
-      "antiCheatHostUnsupported": "الجهاز غير مدعوم"
+      "antiCheatHostUnsupported": "قد يفشل مكافح الغش"
     },
     "library": {
       "syncStoreFailed": "فشل {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "وسيطات النواة {{kargs}}"
     },
     "desktopFirst": "شغّل اللعبة أول مرة في وضع سطح المكتب: تطلب Epic كلمة المرور هناك لتثبيت خدمة مكافحة الغش."
+  },
+  "componentModal": {
+    "title": "مكونات اختيارية",
+    "description": "تُثبَّت اللعبة الأساسية دائمًا. اختر المحتوى الاختياري الذي تريد إضافته إلى {{title}}.",
+    "install": "متابعة"
+  },
+  "installDlcModal": {
+    "title": "المحتوى الإضافي للتثبيت",
+    "description": "اختر المحتوى الإضافي الذي تريد تثبيته مع {{title}}.",
+    "install": "متابعة",
+    "installed": "اختر المحتوى الإضافي لـ {{title}}. يبدأ الحفظ تحديثًا يطبق اختيارك."
   },
   "accountSwitch": {
     "title": "تم رصد تغيير الحساب",

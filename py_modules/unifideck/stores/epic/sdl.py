@@ -15,9 +15,14 @@ So we answer the question ourselves, up front, and pass explicit
 
 * ``""`` — the base game's untagged files, always;
 * every ``__required`` tag the config declares;
-* every **non-language** extra (``hd_textures``, Fortnite's ``stw``) —
-  content a user would want, and the only two such tags in the whole
-  catalog;
+* the **non-language** extras (HD textures, optional modes, high-detail
+  asset packs) the user picked in the install modal (#550). A title can
+  carry over 100 GB of them on top of a ~30 GB base. The choice is saved
+  per title (:func:`save_component_choice`) so a reinstall offers it
+  again. A title never offered the picker takes them all, as before;
+* on an **update**, the tags legendary recorded for the install
+  (``installed.json``), unchanged: an update must not add packs the user
+  left out or swap their language pack (``updates.update_game``);
 * exactly **one** language pack, matched to the user's language, so a
   Deck doesn't swallow nine voice packs it will never play.
 
@@ -44,6 +49,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from unifideck.stores.shared.choices import read_choice, save_choice
 from unifideck.utils.lang_normalize import normalize_language, smart_match_language
 
 from .legendary import legendary_config_dir
@@ -51,6 +57,9 @@ from .legendary import legendary_config_dir
 logger = logging.getLogger(__name__)
 
 _SDL_API = "https://api.legendary.gl/v1/sdl/{app_name}.json"
+# ``{app_name: [option keys]}``: the optional components each title was
+# last installed with, from the install modal's component picker.
+_CHOICES_FILE = "~/.local/share/unifideck/epic_sdl_components.json"
 # api.legendary.gl answers the default urllib/aiohttp User-Agent with a
 # blanket 403; any explicit UA is accepted.
 _USER_AGENT = "unifideck/1.0 (legendary SDL config lookup)"
@@ -323,10 +332,46 @@ def _match_one(
                 return key
     return None
 
+def component_options(sdl_data: dict[str, Any]) -> dict[str, str]:
+    """Return ``{option_key: display_name}`` for the non-language extras."""
+    return {
+        key: _display_name(key, option)
+        for key, option in _options(sdl_data).items()
+        if _language_of(key, _display_name(key, option)) is None
+    }
+
+
+def read_component_choice(app_name: str) -> list[str] | None:
+    """The extras ``app_name`` was last installed with, or None if never asked."""
+    return read_choice(_CHOICES_FILE, app_name)
+
+
+def save_component_choice(app_name: str, keys: list[str]) -> None:
+    """Record the extras the user picked for ``app_name``."""
+    save_choice(_CHOICES_FILE, app_name, keys)
+
+
+def recorded_install_tags(installed_entry: dict[str, Any]) -> list[str] | None:
+    """The tags legendary recorded for an install (``installed.json``), or None.
+
+    legendary stores exactly the ``--install-tag`` list it was given, the
+    base ``""`` included. None (no tags recorded: a non-SDL title, or an
+    install from before tags) lets the update resolve them as an install does.
+    """
+    tags = installed_entry.get("install_tags")
+    if not isinstance(tags, list) or not tags:
+        return None
+    return [tag for tag in tags if isinstance(tag, str)]
+
+
 def select_install_tags(
     sdl_data: dict[str, Any], requested_lang: str | None,
+    components: list[str] | None = None,
 ) -> list[str]:
     """Return the ``--install-tag`` values for one install.
+
+    ``components`` are the extras (``component_options`` keys) to include;
+    None takes every extra, for a title the user was never asked about.
 
     Order is stable and duplicates are dropped, so the resulting
     command line is deterministic (and therefore testable).
@@ -336,11 +381,9 @@ def select_install_tags(
     if isinstance(required, dict):
         tags.extend(_tags_of(required))
     options = _options(sdl_data)
-    # Every non-language extra: content the user wants, and cheap —
-    # `hd_textures` and Fortnite's `stw` are the only two in existence.
-    for key, option in options.items():
-        if _language_of(key, _display_name(key, option)) is None:
-            tags.extend(_tags_of(option))
+    for key in component_options(sdl_data):
+        if components is None or key in components:
+            tags.extend(_tags_of(options[key]))
     chosen = _pick_language_key(sdl_data, requested_lang)
     if chosen is not None:
         # ``.get`` because the base-language entry is synthetic: it has no
@@ -358,12 +401,30 @@ async def resolve_install_tags(
 ) -> list[str]:
     """Return install tags for ``app_name``, or ``[]`` if it has no SDL.
 
-    ``[]`` tells the caller to pass ``--skip-sdl`` alone.
+    ``[]`` tells the caller to pass ``--skip-sdl`` alone. The extras are
+    the ones saved by the component picker (:func:`read_component_choice`).
     """
     sdl_data = await fetch_sdl_data(app_name, timeout=timeout)
     if not sdl_data:
         return []
-    return select_install_tags(sdl_data, requested_lang)
+    components = read_component_choice(app_name)
+    logger.info(
+        "[epic_sdl] %s optional components: %s", app_name,
+        "all (never asked)" if components is None else (components or "none"),
+    )
+    return select_install_tags(sdl_data, requested_lang, components)
+
+
+async def resolve_component_options(
+    app_name: str, *, timeout: float = 10.0,  # noqa: ASYNC109 — timeout forwarded to aiohttp ClientTimeout, not an asyncio.timeout context
+) -> dict[str, str]:
+    """Return ``{option_key: display_name}`` optional components for a title.
+
+    Empty for a non-SDL title or one with no extras: the frontend then
+    skips the component picker.
+    """
+    sdl_data = await fetch_sdl_data(app_name, timeout=timeout)
+    return component_options(sdl_data) if sdl_data else {}
 
 async def resolve_language_options(
     app_name: str, *, timeout: float = 10.0,  # noqa: ASYNC109 — timeout forwarded to aiohttp ClientTimeout, not an asyncio.timeout context

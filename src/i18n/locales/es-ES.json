@@ -502,7 +502,7 @@
       "launchingGame": "Iniciando…",
       "eacRuntimeMissing": "Requiere EAC",
       "antiCheatSteamOs": "No en SteamOS",
-      "antiCheatHostUnsupported": "PC no compatible"
+      "antiCheatHostUnsupported": "Antitrampas: riesgo"
     },
     "library": {
       "syncStoreFailed": "Falló {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "los argumentos del kernel {{kargs}}"
     },
     "desktopFirst": "Haz el primer inicio en el modo Escritorio: allí Epic pide tu contraseña para instalar su servicio antitrampas."
+  },
+  "componentModal": {
+    "title": "Componentes opcionales",
+    "description": "El juego base siempre se instala. Elige el contenido opcional que añadir a {{title}}.",
+    "install": "Continuar"
+  },
+  "installDlcModal": {
+    "title": "DLC que instalar",
+    "description": "Elige los DLC que instalar con {{title}}.",
+    "install": "Continuar",
+    "installed": "Elige los DLC de {{title}}. Al guardar empieza una actualización que aplica tu elección."
   },
   "accountSwitch": {
     "title": "Cambio de cuenta detectado",

@@ -32,6 +32,17 @@ logger = logging.getLogger(__name__)
 _LANGUAGE_FALLBACK = ["en-US"]
 _LANG_PROBE_TIMEOUT_S = 30.0
 
+
+def _installer_size(product: dict[str, Any]) -> int | None:
+    """The first Windows installer's ``total_size`` in a GOG product, or None."""
+    downloads = product.get("downloads")
+    installers = downloads.get("installers") if isinstance(downloads, dict) else None
+    for installer in installers if isinstance(installers, list) else []:
+        size = installer.get("total_size") if isinstance(installer, dict) else None
+        if installer.get("os") == "windows" and isinstance(size, int) and size > 0:
+            return size
+    return None
+
 class GOGDlcManager:
     """Gogdlc manager."""
 
@@ -103,6 +114,30 @@ class GOGDlcManager:
         if isinstance(basic_products, list):
             return basic_products
         return []
+
+    async def get_owned_dlcs(self, game_id: str) -> list[dict[str, Any]]:
+        """``[{id, title, size_bytes}]`` for the DLC of ``game_id`` the user owns.
+
+        The install modal's DLC picker. ``get_game_dlcs`` lists every DLC
+        of the product; this keeps the owned ones, checked against the same
+        list gogdl reads (``embed.gog.com/user/data/games``). ``size_bytes``
+        is the Windows installer size when GOG gives one, else None.
+        """
+        dlcs = await self.get_game_dlcs(game_id)
+        if not dlcs:
+            return []
+        owned: Any = await self._http_get_json(
+            "https://embed.gog.com/user/data/games", bearer=self._tokens.access_token,
+        )
+        owned_ids = {str(i) for i in owned.get("owned", [])} if isinstance(owned, dict) else set()
+        if not owned_ids:
+            logger.warning("[GOGDlcManager] owned-games list unavailable; no DLC picker for %s", game_id)
+            return []
+        return [
+            {"id": str(d["id"]), "title": str(d.get("title") or d["id"]), "size_bytes": _installer_size(d)}
+            for d in dlcs
+            if isinstance(d, dict) and d.get("id") is not None and str(d["id"]) in owned_ids
+        ]
 
     async def get_available_languages(self, game_id: str) -> list[str]:
         """Get available languages.

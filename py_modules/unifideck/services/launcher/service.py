@@ -361,8 +361,8 @@ class LauncherService:
 
         In order: browser game, Xbox PC notice, Xbox PC game (Xodus),
         Windows (Proton/umu), native Linux. A Windows game that needs an
-        Easy Anti-Cheat Linux v2 host this machine is not stops at
-        ``anticheat_gate`` with a toast.
+        Easy Anti-Cheat Linux v2 host gets a warning from ``anticheat_gate``
+        when this machine may not qualify, and launches anyway.
 
         Pure dispatch: each branch is one async call. Extracted
         from ``launch`` (lot 13a) to keep that method's fan-out
@@ -380,10 +380,8 @@ class LauncherService:
             from .xbox_pc_game import run_xbox_pc_game
             return await run_xbox_pc_game(self, ctx, state)
         if ctx.is_windows_game:
-            from .anticheat_gate import refuse_if_anticheat_blocked
-            refused = await refuse_if_anticheat_blocked(self, ctx)
-            if refused is not None:
-                return refused
+            from .anticheat_gate import warn_if_anticheat_host_unready
+            await warn_if_anticheat_host_unready(self, ctx)
             return await self._launch_windows(ctx, state)
         return await self._launch_native(ctx, state)
 
