@@ -123,3 +123,58 @@ def test_ui_locale_default_is_auto_and_allowed():
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def _resolve(schema: dict[str, Any], node: Any) -> Any:
+    """Follow a local ``#/$defs/...`` reference, else return ``node``."""
+    while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        ref = node["$ref"]
+        if not ref.startswith("#/"):
+            break
+        target: Any = schema
+        for part in ref[2:].split("/"):
+            target = target[part]
+        node = target
+    return node
+
+
+def _iter_min_length(
+    schema: dict[str, Any], node: Any, data: Any, path: str,
+) -> list[tuple[str, str, int]]:
+    """``(dotted_path, value, minLength)`` for every string default under a
+    ``minLength`` — through ``$ref``s, which the pattern walk does not follow."""
+    node = _resolve(schema, node)
+    if not isinstance(node, dict):
+        return []
+    found: list[tuple[str, str, int]] = []
+    min_length = node.get("minLength")
+    if isinstance(min_length, int) and isinstance(data, str):
+        found.append((path, data, min_length))
+    props = node.get("properties")
+    if isinstance(props, dict) and isinstance(data, dict):
+        for key, sub in props.items():
+            if key in data:
+                child = f"{path}.{key}" if path else key
+                found.extend(_iter_min_length(schema, sub, data[key], child))
+    return found
+
+
+def test_shipped_defaults_satisfy_schema_min_lengths():
+    """No shipped default is shorter than the schema allows.
+
+    ``stores.microsoft.xbox_pc.source`` shipped as ``""`` (the GitHub
+    release) under a ``nonEmptyString`` schema, so every install booted in
+    degraded mode, which ignores the user's config file and saves no
+    setting changed in the UI.
+    """
+    schema = _load("py_modules/unifideck/config/schema.json")
+    defaults = _load("defaults/config.json")
+
+    constraints = _iter_min_length(schema, schema, defaults, path="")
+    # Sanity: the walk reached $ref'd string defaults at all.
+    assert len(constraints) > 5, "minLength walk found nothing — schema layout changed"
+    violations = [(p, v, n) for p, v, n in constraints if len(v) < n]
+    assert not violations, (
+        "shipped defaults are shorter than their schema allows: "
+        + "; ".join(f"{p}={v!r} (minLength {n})" for p, v, n in violations)
+    )
