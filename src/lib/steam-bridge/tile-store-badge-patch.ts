@@ -62,7 +62,12 @@ import {
 import { reportSurface } from "./steam-modules/health";
 import { gamepadMainWindow } from "./kit";
 import { StoreIcon } from "../../components/shared/StoreIcon";
-import { getGroupSiblings, getStoreForApp } from "../library-filters";
+import {
+  getGroupSiblings,
+  getMicrosoftAccess,
+  getStoreForApp,
+} from "../library-filters";
+import { ACCESS_BADGE_KEY, AccessBadges } from "./tile-access-badge";
 import { isGroupDuplicatesEnabled } from "../group-duplicates-setting";
 import { storePriorityRank } from "../game-grouping";
 import { getFacet } from "../library-facets";
@@ -430,6 +435,16 @@ function isNativeDeckBadge(child: unknown): boolean {
 
 const BADGE_KEY = "unifideck-store-badge";
 
+/** Add the Game Pass / Cloud / PC badges of a Microsoft tile to its icon
+ *  row (once; the row's children are always an array by now). */
+function addAccessBadges(rowProps: { children?: unknown }, appId: number): void {
+  const access = getMicrosoftAccess(appId);
+  const kids = rowProps.children;
+  if (!access || !Array.isArray(kids)) return;
+  if (kids.some((c) => (c as { key?: unknown } | null)?.key === ACCESS_BADGE_KEY)) return;
+  kids.push(createElement(AccessBadges, { key: ACCESS_BADGE_KEY, access }));
+}
+
 /**
  * Resolve the true original tile render fn at render time. The library
  * `React.memo` is a webpack singleton that survives plugin reload, but our
@@ -551,6 +566,9 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
         row.props.children = [kids, badge];
       } else {
         row.props.children = [badge];
+      }
+      if (ownStore === "microsoft" && !downloadsRow) {
+        addAccessBadges(row.props, app.appid);
       }
     }
   } catch (e) {

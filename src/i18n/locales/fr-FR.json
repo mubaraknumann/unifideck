@@ -1420,5 +1420,8 @@
     "totalDownload": "Téléchargement total : {{size}}",
     "breakdown": "Jeu {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}} (taille du jeu inconnue)"
+  },
+  "accessBadge": {
+    "gamePass": "Game Pass"
   }
 }

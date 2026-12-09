@@ -1420,5 +1420,8 @@
     "totalDownload": "총 다운로드: {{size}}",
     "breakdown": "게임 {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}} (게임 크기 알 수 없음)"
+  },
+  "accessBadge": {
+    "gamePass": "Game Pass"
   }
 }

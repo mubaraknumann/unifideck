@@ -312,5 +312,9 @@
   "dlcModal.title": {
     "locales": ["de-DE"],
     "reason": "German uses the English loanword 'Add-ons' for game add-ons, as the Xbox and Microsoft Store do."
+  },
+  "accessBadge.gamePass": {
+    "locales": "*",
+    "reason": "Brand name (Xbox Game Pass), shortened to fit a library tile badge. Microsoft's own localized pages keep 'Game Pass' untranslated."
   }
 }

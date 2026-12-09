@@ -54,6 +54,7 @@ import {
   getGroupSiblings,
   appIdsMatch,
   isHiddenSteamVersion,
+  getMicrosoftAccess,
   type UnifideckGameInput,
 } from "./index";
 import { isGroupDuplicatesEnabled, setGroupDuplicatesEnabled } from "../group-duplicates-setting";
@@ -1042,5 +1043,39 @@ describe("rank decides among same-store group members", () => {
     ]);
     expect(isHiddenDuplicate(2)).toBe(false);
     expect(isHiddenDuplicate(1)).toBe(true);
+  });
+});
+
+describe("Microsoft access on the library cache (tile badges)", () => {
+  beforeEach(() => {
+    mockCall.mockReset();
+  });
+
+  it("reads Game Pass, Cloud and PC from a Microsoft row", async () => {
+    mockCall.mockResolvedValueOnce([
+      { app_id: 701, store: "microsoft", installed: false, store_game_id: "9A",
+        tags: ["xcloud", "xbox_pc"], metadata: { game_pass: true } },
+      { app_id: 702, store: "microsoft", installed: false, store_game_id: "9B",
+        tags: ["xbox_pc"], metadata: { game_pass: false } },
+    ]);
+    await loadUnifideckCache();
+    expect(getMicrosoftAccess(701)).toEqual({ gamePass: true, cloud: true, pc: true });
+    expect(getMicrosoftAccess(702)).toEqual({ gamePass: false, cloud: false, pc: true });
+  });
+
+  it("another store's tags never give a Microsoft badge", async () => {
+    mockCall.mockResolvedValueOnce([
+      { app_id: 703, store: "itch", installed: false, store_game_id: "x",
+        tags: ["xcloud"], metadata: { game_pass: true } },
+    ]);
+    await loadUnifideckCache();
+    expect(getMicrosoftAccess(703)).toBeNull();
+  });
+
+  it("an install-state update keeps the badge", () => {
+    updateUnifideckCache([{ appId: 704, store: "microsoft", isInstalled: false,
+      microsoftAccess: { gamePass: false, cloud: true, pc: true } }]);
+    updateSingleGameStatus({ appId: 704, store: "microsoft", isInstalled: true });
+    expect(getMicrosoftAccess(704)).toEqual({ gamePass: false, cloud: true, pc: true });
   });
 });
