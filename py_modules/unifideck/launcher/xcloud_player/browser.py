@@ -5,7 +5,7 @@ downloads, the same one every other plugin window uses. It is not sandboxed by
 flatpak, so its Gamepad API reads ``/run/udev`` and identifies controllers
 directly (the Chromium flatpak could not, which is why controllers only ever
 worked in the Edge flatpak, to which the plugin had granted that access). The
-window inherits Steam's game identity from the launcher through ``clean_env``,
+window inherits Steam's game identity from the launcher through ``browser_env``,
 so it comes to the front in Gaming Mode.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 from unifideck.auth.edge_browser.display import auth_window_flags
-from unifideck.auth.edge_browser.env import clean_env
+from unifideck.auth.edge_browser.env import browser_env
 
 
 def profile_dir() -> Path:
@@ -42,8 +42,21 @@ def launch(cmd: list[str], url: str) -> subprocess.Popen[bytes]:
     """Open ``url`` full screen in its own profile. Raises ``OSError``."""
     profile = profile_dir()
     profile.mkdir(parents=True, exist_ok=True)
-    env = clean_env()
+    env = browser_env()
     args = [*cmd, f"--user-data-dir={profile}", *_FLAGS, *auth_window_flags(env),
             f"--app={url}"]
-    return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            env=env, start_new_session=True)
+    # stderr goes to the browser log, not DEVNULL: a browser that aborted at
+    # start (``No usable sandbox!`` under a Flatpak Steam, issue #531) left
+    # only "window closed" one second later in the launch log.
+    from unifideck.auth.edge_browser.edge import LOG_FILE
+    try:
+        stderr = Path(LOG_FILE).open("a")
+    except OSError:
+        stderr = None
+    try:
+        return subprocess.Popen(args, stdout=subprocess.DEVNULL,
+                                stderr=stderr or subprocess.DEVNULL,
+                                env=env, start_new_session=True)
+    finally:
+        if stderr is not None:
+            stderr.close()

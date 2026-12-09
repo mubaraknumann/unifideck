@@ -35,6 +35,16 @@ _DISPLAY = os.environ.get("UNIFIDECK_GAMESCOPE_DISPLAY", ":0")
 _POLL_INTERVAL = 0.3
 _MAX_RUNTIME = 300
 
+#: gamescope's per-session touch mode, on the compositor's X root. The default
+#: for a shortcut (``1``, left click) turns a finger drag into a click at one
+#: point, so a login or store page only scrolls by dragging its scrollbar.
+#: ``4`` is passthrough: raw touch reaches the browser, which flick-scrolls and
+#: taps as a touchscreen. gamescope rewrites this to the shortcut's own mode on
+#: a focus change, so it is held while the window is up, not set once.
+_TOUCH_ATOM = "STEAM_TOUCH_CLICK_MODE"
+_TOUCH_PASSTHROUGH = 4
+_TOUCH_POLL = 0.25
+
 
 def _plugin_root() -> Path:
     """This plugin's install root, derived from our own location."""
@@ -207,6 +217,81 @@ def start_window_tagger(appid: int, wm_class: str | None = None) -> threading.Ev
     )
     t.start()
     logger.info("[gamescope_tagger] started for appid=%d", appid)
+    return stop
+
+
+def _read_cardinal(window: Any, atom: int) -> int | None:
+    """The first value of a CARDINAL property, or None when unset."""
+    prop = window.get_full_property(atom, 0)
+    if prop is None or not prop.value:
+        return None
+    return int(prop.value[0])
+
+
+def _hold_touch_passthrough(stop: threading.Event, log_tag: str) -> None:
+    """Keep gamescope's touch mode at passthrough until ``stop`` is set.
+
+    Saves the mode in force when it starts and restores it at the end, so a
+    window that borrowed passthrough leaves the session as it found it. Polls
+    rather than waits on PropertyNotify: the reset gamescope does on a focus
+    change is a single property write this must undo within a frame or two,
+    and a quarter-second poll of one root property costs nothing.
+    """
+    imported = _import_xlib()
+    if imported is None:
+        return
+    _xlib_x, xlib_display = imported
+    try:
+        d = xlib_display(_DISPLAY)
+    except Exception as e:
+        logger.warning(
+            "[%s] cannot open display %s for touch passthrough: %s",
+            log_tag, _DISPLAY, e,
+        )
+        return
+    root = d.screen().root
+    atom = d.intern_atom(_TOUCH_ATOM, only_if_exists=False)
+    cardinal = d.get_atom("CARDINAL")
+
+    def apply(value: int) -> None:
+        root.change_property(atom, cardinal, 32, [value])
+        d.flush()
+
+    try:
+        original = _read_cardinal(root, atom)
+        apply(_TOUCH_PASSTHROUGH)
+        logger.info(
+            "[%s] touch passthrough on (was %s)", log_tag, original,
+        )
+        while not stop.is_set():
+            try:
+                if _read_cardinal(root, atom) != _TOUCH_PASSTHROUGH:
+                    apply(_TOUCH_PASSTHROUGH)
+            except Exception as e:
+                logger.debug("[%s] touch passthrough poll error: %s", log_tag, e)
+            stop.wait(_TOUCH_POLL)
+        # Restore the mode the session had; 1 (left click) is gamescope's
+        # own default when nothing was set, so an absent original maps to it.
+        with contextlib.suppress(Exception):
+            apply(original if original is not None else 1)
+        logger.info("[%s] touch passthrough off", log_tag)
+    finally:
+        with contextlib.suppress(Exception):
+            d.close()
+
+
+def start_touch_passthrough(*, log_tag: str) -> threading.Event:
+    """Hold gamescope touch passthrough for a browser window.
+
+    The caller checks for a gamescope session. Returns the thread's stop
+    event.
+    """
+    stop = threading.Event()
+    threading.Thread(
+        target=_hold_touch_passthrough, args=(stop, log_tag),
+        daemon=True, name="touch-passthrough",
+    ).start()
+    logger.info("[%s] touch passthrough requested", log_tag)
     return stop
 
 

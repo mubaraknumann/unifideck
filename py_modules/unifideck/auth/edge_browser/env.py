@@ -288,3 +288,21 @@ def clean_env() -> dict[str, Any]:
     for key in _INPUT_METHOD_KEYS:
         env.pop(key, None)
     return env
+
+
+def browser_env() -> dict[str, Any]:
+    """``clean_env`` for a browser window, on the display the tagger watches.
+
+    In Gaming Mode the window is only brought forward once
+    ``gamescope_window_tagger`` sets ``STEAM_GAME`` on it, and the tagger
+    watches one X display (``UNIFIDECK_GAMESCOPE_DISPLAY``, default ``:0``).
+    The Steam client's own ``DISPLAY`` can be another one (``:1`` after a
+    Steam restart, on a Flatpak Steam), and a window there was never tagged:
+    Steam kept its launch spinner up over it (issue #531). Same default as
+    the tagger's ``_DISPLAY``; read here because ``auth`` must not import
+    the launcher.
+    """
+    env = clean_env()
+    if env.get("GAMESCOPE_WAYLAND_DISPLAY"):
+        env["DISPLAY"] = os.environ.get("UNIFIDECK_GAMESCOPE_DISPLAY", ":0")
+    return env

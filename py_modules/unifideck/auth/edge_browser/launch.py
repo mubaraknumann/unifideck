@@ -32,7 +32,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .env import clean_env
+from .env import browser_env
 
 if TYPE_CHECKING:
     from .edge import EdgeBrowser
@@ -89,14 +89,14 @@ def _spawn_edge_process(
       label: ``"Auth"`` or ``"xCloud"`` for log messages.
       env: Pre-computed clean environment. ``launch_auth`` passes the
         same env it used for display detection so the browser spawns
-        with the DISPLAY we measured; defaults to a fresh ``clean_env``.
+        with the DISPLAY we measured; defaults to a fresh ``browser_env``.
 
     Returns True on successful spawn, False on Popen error.
     """
     from .edge import LOG_FILE
 
     if env is None:
-        env = clean_env()
+        env = browser_env()
     logger.info(
         "[Edge] Launching %s browser: %s...",
         label.lower(), " ".join(args[:7]),
@@ -167,9 +167,9 @@ def launch_auth(browser: EdgeBrowser, auth_url: str) -> bool:
     # Compute env once so display detection and the spawn see the same
     # DISPLAY, then size+scale the window to the active display (Deck
     # panel vs. external monitor) for a readable login.
-    env = clean_env()
+    env = browser_env()
     window_flags = auth_window_flags(env)
-    args = [*cmd, f"--app={auth_url}", "--class=unifideck-auth", f"--remote-debugging-port={browser.cdp_port}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-fullscreen", "--enable-touch-events", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}"]
+    args = [*cmd, f"--app={auth_url}", "--class=unifideck-auth", f"--remote-debugging-port={browser.cdp_port}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-fullscreen", "--touch-events=enabled", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}"]
     return _spawn_edge_process(browser, args, log_mode="w", label="Auth", env=env)
 
 
@@ -209,9 +209,9 @@ def launch_storefront(browser: EdgeBrowser, url: str) -> bool:
     from .display import auth_window_flags
     from .edge import _BASE_FLAGS, PROFILE_DIR
 
-    env = clean_env()
+    env = browser_env()
     window_flags = auth_window_flags(env)
-    args = [*cmd, "--class=unifideck-store", f"--remote-debugging-port={browser.storefront_cdp_port()}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-maximized", "--enable-touch-events", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}", url]
+    args = [*cmd, "--class=unifideck-store", f"--remote-debugging-port={browser.storefront_cdp_port()}", f"--user-data-dir={PROFILE_DIR}", *_BASE_FLAGS, "--start-maximized", "--touch-events=enabled", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}", url]
     logger.info("[Edge] Launching storefront: %s", url[:80])
     return _spawn_edge_process(
         browser, args, log_mode="a", label="Storefront", env=env,
@@ -283,7 +283,7 @@ def launch_browser_game(browser: EdgeBrowser, url: str, *, kind: str) -> bool:
     # This was pinned at 1024x720 @ 1.25 — the Deck's panel geometry —
     # which on a Steam Machine's TV is a small letterboxed window at
     # handheld scaling.
-    env = clean_env()
+    env = browser_env()
     window_flags = auth_window_flags(env)
     args = [*cmd, "--kiosk", "--class=unifideck-browser-game", f"--remote-debugging-port={game_cdp_port}", f"--user-data-dir={profile_dir}", *_BASE_FLAGS, "--autoplay-policy=no-user-gesture-required", *window_flags, f"--lang={browser.locale_fn().split('-')[0]}", url]
     logger.info("[Edge] Launching browser game kiosk (%s): %s", kind, url[:80])
