@@ -36,7 +36,6 @@ from unifideck.stores.shared.cli_install_helpers import (
     parse_transfer_progress,
     terminate_process_tree,
 )
-from unifideck.stores.shared.dlc import gogdl_dlc_flags
 
 from .repair import _GogdlRepairMixin
 
@@ -245,7 +244,7 @@ class _GogdlProgressMonitor(_GogdlRepairMixin):
             path,
             "--support",
             support_dir,
-            *gogdl_dlc_flags(game_id),
+            "--with-dlcs",
         ]
         for lang in languages:
             cmd.extend(["--lang", lang])

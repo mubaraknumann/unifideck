@@ -38,7 +38,6 @@ from unifideck.event_bus.event_bus import EventBus
 
 from .legendary import fetch_info
 from .library import EpicLibraryReader
-from .sdl import recorded_install_tags
 
 logger = logging.getLogger(__name__)
 
@@ -142,7 +141,6 @@ class EpicUpdateChecker:
             game_id,
             base_path=base_path,
             progress_cb=progress_cb,
-            install_tags=recorded_install_tags(entry),
         )
         if result.success:
             self._size_cache.pop(game_id, None)

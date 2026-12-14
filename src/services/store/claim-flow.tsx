@@ -20,21 +20,21 @@ import { call } from "@decky/api";
 import { showModal } from "@decky/ui";
 import i18n from "i18next";
 import { rpcRoutes } from "../../api/rpc-routes";
-import { unwrapRpcEnvelope } from "../../api/useRPC";
 import { ChromiumInstallModal } from "../../components/modals/ChromiumInstallModal";
 import { ClaimRequiredModal } from "../../components/modals/ClaimRequiredModal";
 import { watchAppStopped } from "../../lib/steam-bridge/shortcut-types";
 import { BROWSER_MISSING, openStorefrontWindow } from "./StorefrontLauncher";
 import type { Game, Result, StoreId } from "../../types/api";
 
-/** The `data` of `begin_store_claim` (the RPC envelope is unwrapped). */
 interface BeginClaimResponse {
+  success: boolean;
+  error?: string;
   url?: string;
   bundle_title?: string;
 }
 
-/** The `data` of `finish_store_claim`. */
 interface FinishClaimResponse {
+  success: boolean;
   claimed?: boolean;
 }
 
@@ -82,20 +82,11 @@ function windowClosed(appId: number): Promise<void> {
   });
 }
 
-/** Arm the claim page; null when it could not be armed. Both claim RPCs
- *  answer in the `{success, error, data}` envelope, so the fields are read
- *  from `data`: reading `claimed` off the envelope made every claim look
- *  undone. */
 const begin = (store: StoreId, gameId: string) =>
-  call<[StoreId, string], unknown>(
+  call<[StoreId, string], BeginClaimResponse>(
     rpcRoutes.beginStoreClaim,
     store,
     gameId,
-  ).then(
-    (raw) =>
-      unwrapRpcEnvelope<BeginClaimResponse | null>(raw, {
-        route: rpcRoutes.beginStoreClaim,
-      }) ?? {},
   );
 
 /** Walk the user through claiming `game`; see the module docstring. */
@@ -103,7 +94,7 @@ export async function claimBeforeInstall(game: Game): Promise<Result | null> {
   const store = game.store;
   const id = game.store_game_id;
   const first = await begin(store, id).catch(() => null);
-  if (!first) return failed("claimModal.openFailed");
+  if (!first?.success) return failed("claimModal.openFailed");
   if (!(await confirmViaModal(game, first.bundle_title ?? ""))) return null;
   // Re-armed: the page is one-time and expires, and the modal may have
   // sat open for a while.
@@ -117,16 +108,10 @@ export async function claimBeforeInstall(game: Game): Promise<Result | null> {
     return failed("claimModal.openFailed");
   }
   await windowClosed(launched.app_id);
-  const checked = await call<[StoreId, string], unknown>(
+  const checked = await call<[StoreId, string], FinishClaimResponse>(
     rpcRoutes.finishStoreClaim,
     store,
     id,
-  )
-    .then((raw) =>
-      unwrapRpcEnvelope<FinishClaimResponse | null>(raw, {
-        route: rpcRoutes.finishStoreClaim,
-      }),
-    )
-    .catch(() => null);
+  ).catch(() => null);
   return checked?.claimed ? { success: true } : failed("claimModal.notClaimed");
 }
