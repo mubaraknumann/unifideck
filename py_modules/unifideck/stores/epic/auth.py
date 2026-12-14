@@ -158,7 +158,7 @@ class EpicAuthFlow:
                 error="legendary_not_found",
                 store="epic",
             )
-        # Failing symlink means legendary won't start, instead of a vague 
+        # Failing symlink means legendary won't start, instead of a vague
         # "no OAuth URL" later on. Delete it, give up it it fails.
         if not repair_dead_config_link(clean_cli_env()):
             await self._bus.emit(
