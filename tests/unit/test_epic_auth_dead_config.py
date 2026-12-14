@@ -1,7 +1,8 @@
-"""Epic sign-in with a missing ``~/.config/legendary`` file/symlink.
+"""Epic sign-in with a missing ``~/.config/legendary`` dir symlink.
 
 legendary fails with ``FileExistsError`` at login when its config dir
-is symlinked to non-existent dir, resulting in "no OAuth URL".
+is symlinked to non-existent dir, resulting in "no OAuth URL". Dead
+link is now cleared, and sign-in resumes.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from unifideck.stores.epic.auth import (
     EpicAuthFlow,
     dead_config_link,
     legendary_config_dir,
+    repair_dead_config_link,
 )
 
 
@@ -60,12 +62,71 @@ def test_live_link_and_real_dir_are_fine(tmp_path: Path) -> None:
     assert dead_config_link({"HOME": str(tmp_path / "nope")}) is None
 
 
-async def test_start_auth_reports_dead_link(
+def test_repair_deletes_only_a_dead_link(tmp_path: Path) -> None:
+    (tmp_path / ".config").mkdir()
+    link = tmp_path / ".config" / "legendary"
+    os.symlink(tmp_path / "gone", link)
+    env = {"HOME": str(tmp_path)}
+
+    assert repair_dead_config_link(env) is True
+    assert not os.path.lexists(link)  # gone, legendary makes a new one
+    assert repair_dead_config_link(env) is True  # nothing to do now
+
+
+def test_repair_leaves_real_folders_and_live_links(tmp_path: Path) -> None:
+    (tmp_path / ".config").mkdir()
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "user.json").write_text("{}")
+    link = tmp_path / ".config" / "legendary"
+    os.symlink(real, link)
+
+    assert repair_dead_config_link({"HOME": str(tmp_path)}) is True
+    assert os.path.islink(link)
+    assert (real / "user.json").is_file()
+
+    folder_home = tmp_path / "home2"
+    (folder_home / ".config" / "legendary").mkdir(parents=True)
+    assert repair_dead_config_link({"HOME": str(folder_home)}) is True
+    assert (folder_home / ".config" / "legendary").is_dir()
+
+
+def _dead_link_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    (tmp_path / ".config").mkdir()
+    link = tmp_path / ".config" / "legendary"
+    os.symlink(tmp_path / "gone", link)
+    monkeypatch.setattr(epic_auth, "clean_cli_env", lambda: {"HOME": str(tmp_path)})
+    return link
+
+
+async def test_start_auth_fixes_dead_link_and_carries_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    (tmp_path / ".config").mkdir()
-    os.symlink(tmp_path / "gone", tmp_path / ".config" / "legendary")
-    monkeypatch.setattr(epic_auth, "clean_cli_env", lambda: {"HOME": str(tmp_path)})
+    link = _dead_link_home(tmp_path, monkeypatch)
+    bus, orch = _Bus(), _Orch()
+    flow = EpicAuthFlow(bus, orch, cli_path="/bin/legendary")  # type: ignore[arg-type]
+
+    async def already_authed() -> bool:
+        return True  # Skip over browser part if auth
+
+    monkeypatch.setattr(flow, "_is_already_authed", already_authed)
+
+    res = await flow.start_auth()
+
+    assert res.success 
+    assert not link.is_symlink() and not link.exists()
+    assert not any(kw.get("error") == "legendary_config_broken" for _e, kw in bus.events)
+
+
+async def test_start_auth_stops_if_link_cant_be_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _dead_link_home(tmp_path, monkeypatch)
+
+    def refuse(_path: str) -> None:
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(epic_auth.os, "unlink", refuse)
     bus, orch = _Bus(), _Orch()
     flow = EpicAuthFlow(bus, orch, cli_path="/bin/legendary")  # type: ignore[arg-type]
 

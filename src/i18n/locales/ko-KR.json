@@ -287,6 +287,7 @@
       "clientRejected": "Unifideck 업데이트 필요",
       "codeExpired": "코드 만료됨",
       "connected": "연결됨",
+      "epicConfigBroken": "Epic 파일 손상",
       "generic": "로그인 실패",
       "hintItch": "API 키를 만드세요",
       "hintMicrosoft": "2단계 로그인을 완료하세요",

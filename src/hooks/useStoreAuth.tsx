@@ -75,6 +75,8 @@ const ERROR_KEYS: Record<string, ToastKey> = {
   region_unavailable: "toasts.auth.regionUnavailable",
   client_rejected: "toasts.auth.clientRejected",
   itch_key_limited: "toasts.auth.itchKeyLimited",
+  // legendary missing symlink and can't start
+  legendary_config_broken: "toasts.auth.epicConfigBroken",
   // With Xbox PC on, Connect Microsoft is the Xodus sign-in (I-062).
   xbox_refused: "toasts.downloadError.xboxRefused",
 };

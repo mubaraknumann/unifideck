@@ -287,6 +287,7 @@
       "clientRejected": "请更新 Unifideck",
       "codeExpired": "验证码已过期",
       "connected": "已连接",
+      "epicConfigBroken": "Epic 文件已损坏",
       "generic": "登录失败",
       "hintItch": "请创建 API 密钥",
       "hintMicrosoft": "请完成两步登录",

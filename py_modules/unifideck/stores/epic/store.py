@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from unifideck.auth.browser import OAuthBrowserMonitor
 from unifideck.auth.orchestrator import AuthOrchestrator
-from unifideck.core.binaries import read_cli_timeouts
+from unifideck.core.binaries import clean_cli_env, read_cli_timeouts
 from unifideck.core.types import (
     AuthResult,
     CLITool,
@@ -54,7 +54,7 @@ from unifideck.utils.config_helpers import get_cfg
 
 from . import dlc_select, sdl
 from .achievements import EpicAchievements
-from .auth import EpicAuthFlow
+from .auth import EpicAuthFlow, repair_dead_config_link
 from .exe_resolver import EpicExeResolver
 from .install import (
     EpicInstaller,
@@ -263,6 +263,8 @@ class EpicStore(BrowserAuthRebuildMixin, StoreBase):
         """Get library."""
         if not self.cli_path:
             return []
+        # legendary can't run with a config link to nothing; fix that first.
+        repair_dead_config_link(clean_cli_env())
         try:
             owned = await self._library.read_owned_games()
             installed = await self._library.read_installed_map()
