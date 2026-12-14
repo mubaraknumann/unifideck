@@ -35,6 +35,7 @@ const cacheGate: { promise: Promise<void> } = { promise: Promise.resolve() };
 vi.mock("../library-facets", () => ({ loadFacets: async () => {} }));
 vi.mock("../protondb-cache", () => ({ loadCompatCacheFromBackend: async () => {} }));
 vi.mock("../library-filters", () => ({
+  getHiddenAppIds: () => new Set<number>(),
   runFilters: () => filterHolder.matches,
   whenUnifideckCacheLoaded: () => cacheGate.promise,
   UNIFIDECK_CACHE_UPDATED_EVENT: "unifideck-cache-updated",

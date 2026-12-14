@@ -12,6 +12,7 @@ import React, { ReactElement } from "react";
 import { gamepadTabbedPageClasses } from "./steam-modules/named-classes";
 import i18n from "i18next";
 import {
+  getHiddenAppIds,
   runFilters,
   setStoreCountSink,
   type TabFilter,
@@ -329,8 +330,11 @@ export class UnifideckTabContainer {
       // Store is hydrated — clear any pending hydration retry so a
       // later genuinely-empty library doesn't inherit stale budget.
       resetHydrationRetry();
+      // Look up the hidden games once, not once per game. Doing it per
+      // game made every tab switch freeze for about a second.
+      const hidden = getHiddenAppIds();
       const filtered = (all.allApps ?? []).filter((app) =>
-        runFilters(this.filters, app),
+        runFilters(this.filters, app, hidden),
       );
       this.collection.allApps = filtered;
       this.collection.visibleApps = [...filtered];
