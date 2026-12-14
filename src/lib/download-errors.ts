@@ -179,7 +179,10 @@ const CODE_KEYS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^itch_claim_required$/, "errors.download.claimRequired"],
   // EA (maxima-cli): the download or its checksum check failed, or the
   // build's own exe path was not found among the files.
-  [/^ea_install_failed$/, "errors.download.processFailed"],
+  // maxima-cli has no saved EA session: the user must sign in again.
+  [/^ea_not_signed_in$/, "errors.download.authExpired"],
+  // Any other maxima-cli failure is a download failure, not a disk write.
+  [/^ea_install_failed$/, "errors.download.generic"],
   [/^ea_exe_not_found$/, "errors.download.directoryNotFound"],
   [/^ea_uninstall_failed$/, "errors.download.uninstallIncomplete"],
   [/^ea_game_not_in_library$|^ea_not_installed$/, "errors.download.generic"],

@@ -184,27 +184,6 @@ class DownloadRPCMixin:
         claimed = await self._require_store(store).finish_claim(game_id)
         return {"success": True, "claimed": bool(claimed)}
 
-    async def get_anticheat_status(self, store: str, game_id: str) -> Any:
-        """Whether this machine can run a game that needs EAC Linux v2.
-
-        Asked by the install flow before a download starts. ``applies`` is
-        False for every game outside ``anticheat/games.EAC_V2_GAMES``; for
-        those, the host checks (``anticheat/host.py``) and Epic's setup guide.
-        """
-        from unifideck.launcher.anticheat.games import SETUP_GUIDE_URL, needs_eac_v2_host
-        from unifideck.launcher.anticheat.host import host_status
-
-        store, game_id = self._validate_pair(store, game_id)
-        if not needs_eac_v2_host(store, game_id):
-            return {"success": True, "applies": False}
-        status = await asyncio.to_thread(host_status)
-        return {
-            "success": True,
-            "applies": True,
-            "guide_url": SETUP_GUIDE_URL,
-            **status.to_dict(),
-        }
-
     async def _resolve_required_bytes(
         self, store: str, game_id: str,
     ) -> int | None:

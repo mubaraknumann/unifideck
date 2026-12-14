@@ -80,9 +80,17 @@ export const rpcRoutes = {
   // page before the shop window opens, check the claim once it closes.
   beginStoreClaim: "begin_store_claim",
   finishStoreClaim: "finish_store_claim",
-  // A game that needs an Easy Anti-Cheat Linux v2 host (Fortnite): can this
+  // A game that needs an Easy Anti-Cheat Linux v2 host: can this
   // machine run it? Asked before the download starts.
   getAnticheatStatus: "get_anticheat_status",
+  // Optional components (Epic Selective Downloads extras): the choices and
+  // the last pick, and saving the pick before the install reads it.
+  getInstallComponents: "get_install_components",
+  setInstallComponents: "set_install_components",
+  // Owned Epic/GOG DLC: the choices and the last pick, and saving the pick
+  // that every install, repair and update then reads.
+  getInstallDlc: "get_install_dlc",
+  setInstallDlc: "set_install_dlc",
   // Game info / metadata (StoreRPCMixin)
   getGameInfo: "get_game_info",
   getGameMetadataDisplay: "get_game_metadata_display",

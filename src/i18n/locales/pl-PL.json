@@ -502,7 +502,7 @@
       "launchingGame": "Uruchamianie…",
       "eacRuntimeMissing": "Wymaga EAC",
       "antiCheatSteamOs": "Nie na SteamOS",
-      "antiCheatHostUnsupported": "PC nie spełnia"
+      "antiCheatHostUnsupported": "Anti-cheat: ryzyko"
     },
     "library": {
       "syncStoreFailed": "Błąd: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "argumenty jądra {{kargs}}"
     },
     "desktopFirst": "Pierwsze uruchomienie zrób w trybie pulpitu: tam Epic poprosi o hasło, aby zainstalować usługę anti-cheat."
+  },
+  "componentModal": {
+    "title": "Opcjonalne składniki",
+    "description": "Gra podstawowa instaluje się zawsze. Wybierz opcjonalne treści do {{title}}.",
+    "install": "Dalej"
+  },
+  "installDlcModal": {
+    "title": "DLC do zainstalowania",
+    "description": "Wybierz DLC do zainstalowania z {{title}}.",
+    "install": "Dalej",
+    "installed": "Wybierz DLC do {{title}}. Zapisanie uruchomi aktualizację z Twoim wyborem."
   },
   "accountSwitch": {
     "title": "Wykryto zmianę konta",

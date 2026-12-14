@@ -53,6 +53,11 @@ CLOUD_SAVE_STORES = frozenset({"gog", "epic", "ea"})
 #: passes the picked language only to these.
 LANGUAGE_PICKER_STORES = frozenset({"gog", "epic", "ea"})
 
+#: Stores whose CLI installs DLC with the base game (``--with-dlcs``), and
+#: whose owned DLC the install modal and the game page's DLC button list
+#: (``rpc/mixins/install_options.py``). Xbox PC DLC has its own picker.
+DLC_PICKER_STORES = frozenset({"epic", "gog"})
+
 #: Stores whose storefront opens in the embedded browser rather than in a
 #: vendor client running inside a Wine prefix. The complement of
 #: ``WRAPPER_STORES`` among the stores that have a storefront at all; kept as
@@ -107,6 +112,7 @@ def capability_flags(store: str) -> dict[str, bool]:
         "supports_achievements": store in ACHIEVEMENT_STORES,
         "supports_cloud_saves": store in CLOUD_SAVE_STORES,
         "has_language_picker": store in LANGUAGE_PICKER_STORES,
+        "has_dlc_picker": store in DLC_PICKER_STORES,
         "has_browser_storefront": store in BROWSER_STOREFRONT_STORES,
         "supports_exe_override": store in EXE_OVERRIDE_STORES,
     }

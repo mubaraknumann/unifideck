@@ -502,7 +502,7 @@
       "launchingGame": "正在启动…",
       "eacRuntimeMissing": "需要 EAC",
       "antiCheatSteamOs": "不支持 SteamOS",
-      "antiCheatHostUnsupported": "此电脑不支持"
+      "antiCheatHostUnsupported": "反作弊可能失败"
     },
     "library": {
       "syncStoreFailed": "失败：{{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "内核参数 {{kargs}}"
     },
     "desktopFirst": "请在桌面模式下首次启动：Epic 会在那里要求输入密码以安装反作弊服务。"
+  },
+  "componentModal": {
+    "title": "可选组件",
+    "description": "基础游戏总会安装。请选择要为 {{title}} 添加的可选内容。",
+    "install": "继续"
+  },
+  "installDlcModal": {
+    "title": "要安装的 DLC",
+    "description": "请选择要与 {{title}} 一起安装的 DLC。",
+    "install": "继续",
+    "installed": "请选择 {{title}} 的 DLC。保存后会开始更新以应用你的选择。"
   },
   "accountSwitch": {
     "title": "检测到账号变更",

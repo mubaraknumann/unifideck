@@ -58,6 +58,26 @@ def test_the_container_escape_carries_the_app_identity(
     assert "--alongside-steam" in options
 
 
+def test_the_container_escape_carries_steam_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#550: without these the game read the physical and the virtual pad."""
+    launcher = _load_launcher(monkeypatch)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(launcher, "_in_pressure_vessel", lambda: True)
+    monkeypatch.delenv(launcher._REEXEC_GUARD_ENV, raising=False)
+    monkeypatch.setattr(launcher, "_find_on_path", lambda name: "/fake/launch-client")
+    monkeypatch.setattr(os, "execve", lambda path, argv, env: calls.append(argv))
+
+    launcher._escape_pressure_vessel()
+
+    options = calls[0][: calls[0].index("--")]
+    for name in ("SDL_JOYSTICK_HIDAPI_STEAMXBOX", "EnableConfiguratorSupport"):
+        assert f"--pass-env={name}" in options
+    for pattern in ("SDL_GAMECONTROLLER*", "SteamVirtualGamepadInfo*"):
+        assert f"--pass-env-matching={pattern}" in options
+
+
 class _Browser:
     def __init__(self, proc: Any) -> None:
         self.process = proc

@@ -19,6 +19,7 @@ Per-mixin scope:
 * ``DownloadRPCMixin``        — download-queue management;
 * ``EdgeRPCMixin``            — Microsoft Edge install + readiness;
 * ``ExecutableRPCMixin``      — user-settable launch executable per game;
+* ``InstallOptionsRPCMixin``  — what the install modal asks first (anti-cheat, components, DLC);
 * ``LaunchRPCMixin``          — launch / circuit breaker;
 * ``LibraryFacetsRPCMixin``   — per-shortcut facets for native Sort/Filters;
 * ``ObservabilityRPCMixin``   — metrics, watchdog, replay;
@@ -42,6 +43,7 @@ from .cloud_save import CloudSaveRPCMixin
 from .download import DownloadRPCMixin
 from .edge import EdgeRPCMixin
 from .executable import ExecutableRPCMixin
+from .install_options import InstallOptionsRPCMixin
 from .launch import LaunchRPCMixin
 from .library_facets import LibraryFacetsRPCMixin
 from .observability import ObservabilityRPCMixin
@@ -63,6 +65,7 @@ __all__ = [
     "DownloadRPCMixin",
     "EdgeRPCMixin",
     "ExecutableRPCMixin",
+    "InstallOptionsRPCMixin",
     "LaunchRPCMixin",
     "LibraryFacetsRPCMixin",
     "ObservabilityRPCMixin",

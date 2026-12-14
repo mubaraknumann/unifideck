@@ -1,32 +1,39 @@
 Windows Registry Editor Version 5.00
 
-; VC++ 14.0 (2015-2022) Runtimes — satisfies UE4 MsiQueryProductState checks.
-; Imported via umu-run regedit after Proton initializes the prefix.
+; VC++ 14.0 (2015-2022) Runtimes: satisfies Unreal bootstrap runtime checks.
+; Imported via umu-run regedit after Proton initializes the prefix, and only
+; when the prefix has no key at this version or newer (compat/vcruntime.py).
+; Unreal compares Major.Minor.Bld against a floor (UE 5.2: 14.34.31938), so
+; this stamp must match the vcrun2022 DLLs winetricks installs, never lower.
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64]
 "Installed"=dword:00000001
 "Major"=dword:0000000e
-"Minor"=dword:0000001d
-"Bld"=dword:00007595
-"Version"="v14.29.30133.00"
+"Minor"=dword:0000002c
+"Bld"=dword:0000898b
+"Rbld"=dword:00000000
+"Version"="v14.44.35211.00"
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x86]
 "Installed"=dword:00000001
 "Major"=dword:0000000e
-"Minor"=dword:0000001d
-"Bld"=dword:00007595
-"Version"="v14.29.30133.00"
+"Minor"=dword:0000002c
+"Bld"=dword:0000898b
+"Rbld"=dword:00000000
+"Version"="v14.44.35211.00"
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64]
 "Installed"=dword:00000001
 "Major"=dword:0000000e
-"Minor"=dword:0000001d
-"Bld"=dword:00007595
-"Version"="v14.29.30133.00"
+"Minor"=dword:0000002c
+"Bld"=dword:0000898b
+"Rbld"=dword:00000000
+"Version"="v14.44.35211.00"
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x86]
 "Installed"=dword:00000001
 "Major"=dword:0000000e
-"Minor"=dword:0000001d
-"Bld"=dword:00007595
-"Version"="v14.29.30133.00"
+"Minor"=dword:0000002c
+"Bld"=dword:0000898b
+"Rbld"=dword:00000000
+"Version"="v14.44.35211.00"

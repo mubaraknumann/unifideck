@@ -502,7 +502,7 @@
       "launchingGame": "Запуск…",
       "eacRuntimeMissing": "Нужен EAC",
       "antiCheatSteamOs": "Не для SteamOS",
-      "antiCheatHostUnsupported": "ПК не подходит"
+      "antiCheatHostUnsupported": "Античит: есть риск"
     },
     "library": {
       "syncStoreFailed": "Сбой: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "параметры ядра {{kargs}}"
     },
     "desktopFirst": "Первый запуск сделайте в режиме рабочего стола: там Epic запросит пароль, чтобы установить службу античита."
+  },
+  "componentModal": {
+    "title": "Дополнительные компоненты",
+    "description": "Основная игра устанавливается всегда. Выберите дополнительный контент для {{title}}.",
+    "install": "Продолжить"
+  },
+  "installDlcModal": {
+    "title": "DLC для установки",
+    "description": "Выберите DLC, которые установятся вместе с {{title}}.",
+    "install": "Продолжить",
+    "installed": "Выберите DLC для {{title}}. Сохранение запустит обновление с вашим выбором."
   },
   "accountSwitch": {
     "title": "Обнаружена смена аккаунта",

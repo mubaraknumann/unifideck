@@ -47,11 +47,12 @@ from unifideck.stores.shared.browser_auth_rebuild import (
     BrowserAuthRebuildMixin,
 )
 from unifideck.stores.shared.cli_credentials import read_cli_user_json
+from unifideck.stores.shared.dlc import save_dlc_choice
 from unifideck.stores.shared.install_status import merge_install_status
 from unifideck.stores.shared.store_base import StoreBase
 from unifideck.utils.config_helpers import get_cfg
 
-from . import sdl
+from . import dlc_select, sdl
 from .achievements import EpicAchievements
 from .auth import EpicAuthFlow
 from .exe_resolver import EpicExeResolver
@@ -312,6 +313,29 @@ class EpicStore(BrowserAuthRebuildMixin, StoreBase):
         :mod:`unifideck.stores.epic.sdl`.
         """
         return await sdl.resolve_language_options(game_id)
+
+    async def get_install_component_options(self, game_id: str) -> dict[str, Any]:
+        """``{options: {key: name}, selected: [keys] | None}`` optional components.
+
+        ``options`` is empty for a title with none. ``selected`` is the
+        user's last choice, or None when never asked.
+        """
+        return {
+            "options": await sdl.resolve_component_options(game_id),
+            "selected": sdl.read_component_choice(game_id),
+        }
+
+    def set_install_components(self, game_id: str, keys: list[str]) -> None:
+        """Save the optional components the next install of ``game_id`` takes."""
+        sdl.save_component_choice(game_id, keys)
+
+    async def get_install_dlc_options(self, game_id: str) -> list[dict[str, Any]]:
+        """``[{id, title, size_bytes}]`` owned DLC for the install picker."""
+        return await asyncio.to_thread(dlc_select.owned_dlc, game_id)
+
+    def set_install_dlc(self, game_id: str, dlc_ids: list[str]) -> None:
+        """Save the DLC every later install and update of ``game_id`` takes."""
+        save_dlc_choice("epic", game_id, dlc_ids)
 
     async def install_game(self, game_id: str, base_path: str | None = None,
                            progress_cb: ProgressCallback | None = None, **kwargs: Any) -> InstallResult:

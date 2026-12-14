@@ -258,6 +258,7 @@ def test_store_info_declares_no_derived_capability():
         "supports_achievements": False,
         "supports_cloud_saves": False,
         "has_language_picker": False,
+        "has_dlc_picker": False,
         "has_browser_storefront": False,
         "supports_exe_override": True,
     }

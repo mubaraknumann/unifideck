@@ -502,7 +502,7 @@
       "launchingGame": "Lancement…",
       "eacRuntimeMissing": "EAC requis",
       "antiCheatSteamOs": "Pas sur SteamOS",
-      "antiCheatHostUnsupported": "PC incompatible"
+      "antiCheatHostUnsupported": "Anti-triche: risque"
     },
     "library": {
       "syncStoreFailed": "Échec {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "les arguments du noyau {{kargs}}"
     },
     "desktopFirst": "Lancez le jeu la première fois en mode Bureau : Epic y demande votre mot de passe pour installer son service anti-triche."
+  },
+  "componentModal": {
+    "title": "Composants facultatifs",
+    "description": "Le jeu de base s'installe toujours. Choisissez le contenu facultatif à ajouter à {{title}}.",
+    "install": "Continuer"
+  },
+  "installDlcModal": {
+    "title": "DLC à installer",
+    "description": "Choisissez les DLC à installer avec {{title}}.",
+    "install": "Continuer",
+    "installed": "Choisissez les DLC de {{title}}. Enregistrer lance une mise à jour qui applique votre choix."
   },
   "accountSwitch": {
     "title": "Changement de compte détecté",

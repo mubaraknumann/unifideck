@@ -502,7 +502,7 @@
       "launchingGame": "실행 중…",
       "eacRuntimeMissing": "EAC 필요",
       "antiCheatSteamOs": "SteamOS 미지원",
-      "antiCheatHostUnsupported": "PC 미지원"
+      "antiCheatHostUnsupported": "안티치트 실패 가능"
     },
     "library": {
       "syncStoreFailed": "실패: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "커널 인수 {{kargs}}"
     },
     "desktopFirst": "첫 실행은 데스크톱 모드에서 하세요. Epic이 안티치트 서비스를 설치하려고 그곳에서 비밀번호를 묻습니다."
+  },
+  "componentModal": {
+    "title": "선택 구성 요소",
+    "description": "기본 게임은 항상 설치됩니다. {{title}}에 추가할 선택 콘텐츠를 고르세요.",
+    "install": "계속"
+  },
+  "installDlcModal": {
+    "title": "설치할 DLC",
+    "description": "{{title}}와(과) 함께 설치할 DLC를 고르세요.",
+    "install": "계속",
+    "installed": "{{title}}의 DLC를 고르세요. 저장하면 선택을 적용하는 업데이트가 시작됩니다."
   },
   "accountSwitch": {
     "title": "계정 변경 감지됨",

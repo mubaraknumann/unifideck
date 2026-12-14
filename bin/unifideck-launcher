@@ -48,10 +48,23 @@ _MODERN_PYTHON_CANDIDATES: tuple[str, ...] = (
 _REEXEC_GUARD_ENV = "_UNIFIDECK_LAUNCHER_REEXECED"
 _ESCAPE_CLIENT = "steam-runtime-launch-client"
 # Variables the container escape carries across (``_escape_pressure_vessel``):
-# the Steam app identity, and the re-exec guard itself.
+# the Steam app identity, Steam Input's controller setup, and the re-exec
+# guard itself.
+#
+# Steam Input: Steam tells the game which pads to ignore and to use its
+# virtual pad (``SDL_GAMECONTROLLER_IGNORE_DEVICES``,
+# ``SteamVirtualGamepadInfo``, ``EnableConfiguratorSupport``...). Without
+# them the game opened both the physical pad and Steam's virtual one, so
+# every input arrived twice and the game kept reacting while the Steam menu
+# was open (#550).
 _ESCAPE_PASS_ENV = (
     "SteamAppId", "SteamGameId", "SteamOverlayGameId", "STEAM_COMPAT_APP_ID",
+    "SDL_JOYSTICK_HIDAPI_STEAMXBOX", "EnableConfiguratorSupport",
     _REEXEC_GUARD_ENV,
+)
+# Name patterns the escape carries across, the same way.
+_ESCAPE_PASS_ENV_MATCHING = (
+    "UNIFIDECK_*", "SDL_GAMECONTROLLER*", "SteamVirtualGamepadInfo*",
 )
 
 
@@ -155,8 +168,9 @@ def _escape_pressure_vessel() -> None:
     # it (seen when the Steam client applied the global Steam Play tool to
     # Unifideck's temporary sign-in shortcuts).
     passed = [f"--pass-env={name}" for name in _ESCAPE_PASS_ENV]
+    passed += [f"--pass-env-matching={pattern}" for pattern in _ESCAPE_PASS_ENV_MATCHING]
     argv = [
-        client, "--alongside-steam", *passed, "--pass-env-matching=UNIFIDECK_*", "--",
+        client, "--alongside-steam", *passed, "--",
         "python3", script_path, *sys.argv[1:],
     ]
     try:

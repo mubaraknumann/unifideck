@@ -502,7 +502,7 @@
       "launchingGame": "起動中…",
       "eacRuntimeMissing": "EACが必要です",
       "antiCheatSteamOs": "SteamOS非対応",
-      "antiCheatHostUnsupported": "このPCは非対応"
+      "antiCheatHostUnsupported": "アンチチートが失敗する可能性"
     },
     "library": {
       "syncStoreFailed": "失敗：{{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "カーネル引数 {{kargs}}"
     },
     "desktopFirst": "初回起動はデスクトップモードで行ってください。アンチチートサービスのインストールのため、Epic がそこでパスワードを求めます。"
+  },
+  "componentModal": {
+    "title": "オプションのコンテンツ",
+    "description": "本体は常にインストールされます。{{title}} に追加するオプションのコンテンツを選んでください。",
+    "install": "続行"
+  },
+  "installDlcModal": {
+    "title": "インストールする DLC",
+    "description": "{{title}} と一緒にインストールする DLC を選んでください。",
+    "install": "続行",
+    "installed": "{{title}} の DLC を選んでください。保存すると選択を反映するアップデートが始まります。"
   },
   "accountSwitch": {
     "title": "アカウントの変更を検出しました",

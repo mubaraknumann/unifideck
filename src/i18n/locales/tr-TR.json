@@ -502,7 +502,7 @@
       "launchingGame": "Başlatılıyor…",
       "eacRuntimeMissing": "EAC gerekli",
       "antiCheatSteamOs": "SteamOS'ta yok",
-      "antiCheatHostUnsupported": "PC uyumsuz"
+      "antiCheatHostUnsupported": "Hile koruması riskli"
     },
     "library": {
       "syncStoreFailed": "Hata: {{store}}",
@@ -843,6 +843,17 @@
       "iommuKargs": "çekirdek parametreleri {{kargs}}"
     },
     "desktopFirst": "İlk açılışı Masaüstü Modunda yap: Epic, hile koruma hizmetini kurmak için şifreni orada ister."
+  },
+  "componentModal": {
+    "title": "İsteğe bağlı bileşenler",
+    "description": "Ana oyun her zaman yüklenir. {{title}} için eklenecek isteğe bağlı içeriği seç.",
+    "install": "Devam"
+  },
+  "installDlcModal": {
+    "title": "Yüklenecek DLC'ler",
+    "description": "{{title}} ile yüklenecek DLC'leri seç.",
+    "install": "Devam",
+    "installed": "{{title}} için DLC'leri seç. Kaydetmek seçimini uygulayan bir güncelleme başlatır."
   },
   "accountSwitch": {
     "title": "Hesap Değişikliği Algılandı",
