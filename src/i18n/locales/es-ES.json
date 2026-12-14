@@ -287,6 +287,7 @@
       "clientRejected": "Actualiza la app",
       "codeExpired": "Código caducado",
       "connected": "Conectado",
+      "epicConfigBroken": "Archivos Epic dañados",
       "generic": "Error al entrar",
       "hintItch": "Crea una clave",
       "hintMicrosoft": "Completa el inicio de sesión en 2 pasos",

@@ -287,6 +287,7 @@
       "clientRejected": "Update Unifideck",
       "codeExpired": "Code expired",
       "connected": "Connected",
+      "epicConfigBroken": "Epic files broken",
       "generic": "Sign-in failed",
       "hintItch": "Make an API key",
       "hintMicrosoft": "Complete 2 Step Login",

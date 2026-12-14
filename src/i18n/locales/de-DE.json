@@ -287,6 +287,7 @@
       "clientRejected": "Unifideck-Update",
       "codeExpired": "Code abgelaufen",
       "connected": "Verbunden",
+      "epicConfigBroken": "Epic-Dateien defekt",
       "generic": "Anmeldung fehlt",
       "hintItch": "API-Key anlegen",
       "hintMicrosoft": "2-Schritt-Anmeldung abschließen",

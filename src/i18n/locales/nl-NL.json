@@ -287,6 +287,7 @@
       "clientRejected": "Update Unifideck",
       "codeExpired": "Code verlopen",
       "connected": "Verbonden",
+      "epicConfigBroken": "Epic-bestanden kapot",
       "generic": "Mislukt",
       "hintItch": "Maak API-sleutel",
       "hintMicrosoft": "Voltooi de aanmelding in 2 stappen",

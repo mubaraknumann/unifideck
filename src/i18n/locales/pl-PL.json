@@ -287,6 +287,7 @@
       "clientRejected": "Zaktualizuj apkę",
       "codeExpired": "Kod wygasł",
       "connected": "Połączono",
+      "epicConfigBroken": "Pliki Epic uszkodzone",
       "generic": "Błąd logowania",
       "hintItch": "Utwórz klucz API",
       "hintMicrosoft": "Dokończ logowanie dwuetapowe",
