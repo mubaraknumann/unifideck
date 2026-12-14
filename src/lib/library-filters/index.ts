@@ -772,7 +772,9 @@ const filterFunctions: { [K in FilterType]: FilterFn<K> } = {
   },
 };
 
-function getHiddenAppIds(): Set<number> {
+// Builds the set of hidden games from scratch. That's slow-ish, so when
+// you check a lot of games, call this ONCE and pass the set to runFilters.
+export function getHiddenAppIds(): Set<number> {
   try {
     const cs = (
       window as unknown as {
@@ -807,8 +809,11 @@ export function runFilter<T extends FilterType>(
 export function runFilters(
   filters: TabFilter[],
   app: SteamAppOverview,
+  hidden?: Set<number>, // from getHiddenAppIds(), when checking many games
 ): boolean {
-  if (isGameHidden(app.appid)) return false;
+  // No set given? Build one just for this game (fine for one-off checks).
+  const hiddenIds = hidden ?? getHiddenAppIds();
+  if (hiddenIds.has(app.appid)) return false;
   return filters.every((f) => runFilter(f, app));
 }
 
