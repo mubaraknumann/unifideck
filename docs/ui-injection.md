@@ -272,7 +272,7 @@ When [Decky Metadata](https://github.com/beallio/Decky-Metadata) is running and 
 
 | Part of the page | Without Decky Metadata | With it |
 | --- | --- | --- |
-| Action button, stats, Uninstall button, cloud-save line | ours | ours |
+| Action button, stats, Uninstall and cloud-save buttons | ours | ours |
 | Library tile badge | store logos and our status icon | store logos joined to Steam's own badge |
 | Tabs | Your stuff, Game info | Steam's four, in Steam's order |
 | Store achievements | top of Your stuff | top of Your stuff |

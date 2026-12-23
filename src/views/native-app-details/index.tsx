@@ -5,9 +5,9 @@
  * Steam's own components with our data and our actions:
  *
  *  - Action button: Steam's, label from our state, click to our handlers.
- *  - Play bar row: Steam's, with our stats and status line in its middle
- *    our Uninstall button beside Steam's controller and gear buttons, and
- *    our cloud-save status line under it (as Steam's Steam Cloud line).
+ *  - Play bar row: Steam's, with our stats and status line in its middle and
+ *    our cloud-save and Uninstall buttons beside Steam's controller and gear
+ *    buttons.
  *  - Tabs: Steam's Your stuff (the default), then our Game info tab.
  *    Activity and Community are dropped: Steam has nothing for a shortcut.
  *    When the Decky Metadata plugin supplies the game's content, all four
@@ -103,24 +103,28 @@ function decorateRow(
   const decorated = cloneElement(row, undefined, ...kids);
   // This row exists only on our game pages, so the hero rule rides on it.
   const heroCss = heroTopCss();
-  // The cloud-save line belongs after the whole PlaySection, where Steam
-  // puts its own "STEAM CLOUD" line (decoratePlaySection). Only when that
-  // patch is not live does it go here, under the row.
+  // Cloud saves are a button in AppButtons. Only on a build where that row
+  // is not found do they fall back to a line: after the whole PlaySection
+  // (decoratePlaySection), or here when that patch is not live either.
   return (
     <>
       {heroCss && <style key="unifideck-hero-top">{heroCss}</style>}
       {decorated}
-      {!isPlaySectionPatched() && <NativeCloudStatusRow appId={appId} />}
+      {!appButtons && !isPlaySectionPatched() && (
+        <NativeCloudStatusRow appId={appId} />
+      )}
     </>
   );
 }
 
-/** Our cloud-save line right after Steam's PlaySection, as Steam's own. */
+/** Without the button row, our cloud-save line right after Steam's
+ *  PlaySection, as Steam's own. */
 function decoratePlaySection(
   section: ReactElement,
   _props: ActionRowProps,
   appId: number,
 ): ReactElement {
+  if (getNativeClasses().details.AppButtons) return section;
   return (
     <>
       {section}
