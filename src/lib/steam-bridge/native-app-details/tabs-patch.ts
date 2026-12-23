@@ -16,6 +16,7 @@
  * React caches a memo's inner function on a fiber when it mounts, so this
  * is installed at boot, before any game page is open.
  */
+import { useDeckyMetadataHandling } from "../decky-metadata";
 import { isUnifideckAppId } from "./gate";
 import { patchSlot } from "./slot-patch";
 import {
@@ -68,6 +69,8 @@ export interface TabbedPageProps {
 export type TabsDecorator = (
   props: TabbedPageProps,
   overview: { appid: number },
+  /** Decky Metadata supplies this game's page content right now. */
+  deckyMetadata: boolean,
 ) => TabbedPageProps;
 
 /** The overview inside Steam's GameInfo tab content, if this is an
@@ -87,6 +90,19 @@ export function appOverviewOfTabs(tabs: unknown): { appid: number } | null {
     : null;
 }
 
+/** The overview when this tab list is one of our games' pages, else null. */
+function ourOverview(props: unknown): { appid: number } | null {
+  try {
+    const overview = appOverviewOfTabs(
+      (props as TabbedPageProps | undefined)?.tabs,
+    );
+    return overview && isUnifideckAppId(overview.appid) ? overview : null;
+  } catch (e) {
+    console.error("[Unifideck NativeDetails] tabs left stock:", e);
+    return null;
+  }
+}
+
 export function patchTabbedPage(decorate: TabsDecorator): (() => void) | null {
   const memo = findTabbedPage();
   if (!memo) return null;
@@ -94,14 +110,17 @@ export function patchTabbedPage(decorate: TabsDecorator): (() => void) | null {
     memo,
     "type",
     (original) =>
-      function tabbedPage(this: unknown, props, ref) {
+      function TabbedPage(this: unknown, props, ref) {
+        const overview = ourOverview(props);
+        // A hook in Steam's component: it must run on EVERY render, for
+        // every tabbed page, or React's hook order breaks when the page
+        // moves between one of our games and another. It is safe to add
+        // because a mounted page keeps the function it mounted with.
+        const deckyMetadata = useDeckyMetadataHandling(overview?.appid ?? null);
         let next = props;
         try {
-          const overview = appOverviewOfTabs(
-            (props as TabbedPageProps | undefined)?.tabs,
-          );
-          if (overview && isUnifideckAppId(overview.appid)) {
-            next = decorate(props as TabbedPageProps, overview);
+          if (overview) {
+            next = decorate(props as TabbedPageProps, overview, deckyMetadata);
           }
         } catch (e) {
           console.error("[Unifideck NativeDetails] tabs left stock:", e);

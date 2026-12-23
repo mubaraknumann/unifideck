@@ -12,7 +12,7 @@
  * the shelf. `rt_purchased_time` must stay 0 for our shortcuts — while
  * every OTHER enrichment field still lands.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // The Decky runtime is peer-provided in the Steam webview and absent
 // under vitest — stub the imports that pull it in.
@@ -33,6 +33,7 @@ vi.mock("../library-filters", () => ({
 import { call } from "@decky/api";
 import { unifideckGameCache } from "../library-filters";
 import { loadFacets, __resetFacetsForTest } from "../library-facets";
+import { _resetDeckyMetadata } from "./decky-metadata";
 import { enrichAllShortcuts, startOverviewEnrichment } from "./overview-enrichment";
 
 const mockCall = call as unknown as ReturnType<typeof vi.fn>;
@@ -298,5 +299,51 @@ describe("install-state enrichment", () => {
     });
 
     stop();
+  });
+});
+
+describe("overview enrichment beside Decky Metadata", () => {
+  const g = globalThis as Record<string, unknown>;
+
+  beforeEach(() => {
+    mockCall.mockReset();
+    __resetFacetsForTest();
+    mockCall.mockResolvedValue({ success: true, data: { [APPID]: RECORD } });
+    _resetDeckyMetadata();
+    g.__deckyMetadataCompatibilityRuntime = {
+      metadataCache: { [String(APPID)]: { steam_appid: 1 } },
+    };
+    g.appActivityStore = { __deckyNativeActivityPatched: true };
+  });
+  afterEach(() => {
+    delete g.__deckyMetadataCompatibilityRuntime;
+    delete g.appActivityStore;
+    _resetDeckyMetadata();
+  });
+
+  it("keeps the values Decky Metadata wrote and adds the rest", async () => {
+    const ov = makeOverview(APPID, 0);
+    ov.metacritic_score = 40;
+    ov.rt_original_release_date = 123;
+    ov.steam_hw_compat_category_packed = 1;
+    ov.m_setStoreCategories!.add(28);
+    installAppStore([ov]);
+    await loadFacets(true);
+    enrichAllShortcuts();
+    expect(ov.metacritic_score).toBe(40);
+    expect(ov.rt_original_release_date).toBe(123);
+    expect(ov.steam_hw_compat_category_packed).toBe(1);
+    expect([...ov.m_setStoreCategories!].sort()).toEqual([1, 2, 28]);
+    expect(ov.review_percentage_with_bombs).toBe(95);
+  });
+
+  it("still fills in what Decky Metadata left empty", async () => {
+    const ov = makeOverview(APPID, 0);
+    installAppStore([ov]);
+    await loadFacets(true);
+    enrichAllShortcuts();
+    expect(ov.metacritic_score).toBe(81);
+    expect(ov.rt_original_release_date).toBe(RELEASE_UNIX);
+    expect(ov.steam_hw_compat_category_packed).toBeGreaterThan(0);
   });
 });

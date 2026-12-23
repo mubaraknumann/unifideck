@@ -27,6 +27,7 @@
 import { FC, ReactNode, useEffect } from "react";
 import { toastText, headerText } from "../../services/toast-text";
 import { showToast } from "../../services/show-toast";
+import { useDeckyMetadataHandling } from "../../lib/steam-bridge/decky-metadata";
 import { usePlaySection } from "../../hooks/usePlaySection";
 import { NotInstalledButtons } from "./NotInstalledButtons";
 import { DownloadingButtons } from "./DownloadingButtons";
@@ -76,6 +77,7 @@ function notifyBackendUnavailable(): void {
  */
 export const PlaySectionWrapper: FC<PlaySectionWrapperProps> = ({ appId }) => {
   const state = usePlaySection(appId);
+  const keepTabs = useDeckyMetadataHandling(appId);
   useEffect(() => {
     injectPlayFocusStyles();
   }, []);
@@ -133,7 +135,9 @@ export const PlaySectionWrapper: FC<PlaySectionWrapperProps> = ({ appId }) => {
 
   return (
     <>
-      <style>{nativeAppDetailsHideCss() + HLTB_CLEAN_BOX_POSITION_CSS}</style>
+      <style>
+        {nativeAppDetailsHideCss(keepTabs) + HLTB_CLEAN_BOX_POSITION_CSS}
+      </style>
       {body}
     </>
   );

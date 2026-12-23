@@ -25,6 +25,7 @@ import { useGameInfo } from "../../hooks/useGameInfo";
 import { useGameMetadata } from "../../hooks/useGameMetadata";
 import { useDlcLink } from "../../hooks/useDlcLink";
 import { useViewMode } from "../../hooks/useViewMode";
+import { useDeckyMetadataHandling } from "../../lib/steam-bridge/decky-metadata";
 import { GameInfoCompatRow } from "./GameInfoCompatRow";
 import { GameInfoInfoRow } from "./GameInfoInfoRow";
 import { GameInfoSynopsisSection } from "./GameInfoSynopsisSection";
@@ -76,9 +77,12 @@ export const GameInfoPanel: FC<Props> = ({ appId }) => {
   const dlcAction = useDlcLink(game);
   const { mode } = useViewMode();
   const [synopsisOpen, setSynopsisOpen] = useState(false);
+  const stockTabs = useDeckyMetadataHandling(appId);
 
   // QAM-driven hide: matches staging's "simple" mode (panel absent).
   if (mode === "compact") return null;
+  // Steam's own Game info tab is on this page, filled by Decky Metadata.
+  if (stockTabs) return null;
 
   // A failed metadata read gets a line and Retry; the panel would
   // otherwise stay missing for good with no hint why.
