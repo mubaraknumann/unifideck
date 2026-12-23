@@ -50,13 +50,14 @@ export const HIDE_NATIVE_PLAY_MARKER = "unifideck-hide-native-play";
  * beneath it. Purely declarative — applies the instant they paint, no
  * RPC / CDP round-trip. We emit a rule for every class we can resolve
  * so the hide lands in whichever UI is rendering. Returns `""` (no-op)
- * if none resolve.
+ * if none resolve. `keepTabs` leaves the tabbed section visible, for a game
+ * whose tabs Decky Metadata fills.
  *
  * Render it inline via `<style>` in our injected subtree (same pattern
  * as {@link PLAY_FOCUS_CSS} / `PlayShell`) so it lands in the right
  * CEF document.
  */
-export function nativeAppDetailsHideCss(): string {
+export function nativeAppDetailsHideCss(keepTabs = false): string {
   const classes = new Set<string>();
   const add = (v: unknown): void => {
     if (typeof v === "string" && v) classes.add(v);
@@ -65,7 +66,9 @@ export function nativeAppDetailsHideCss(): string {
   add(basicAppDetailsSectionStylerClasses().PlaySection);
   add(playSectionClasses().Container);
   // Lower tabbed section (Activity / Community / Game Info + content).
-  add(basicAppDetailsSectionStylerClasses().AppDetailsContainer);
+  if (!keepTabs) {
+    add(basicAppDetailsSectionStylerClasses().AppDetailsContainer);
+  }
   return Array.from(classes)
     .map(
       (c) =>

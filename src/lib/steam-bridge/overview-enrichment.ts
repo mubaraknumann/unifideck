@@ -34,6 +34,7 @@ import { EventBusClient } from "../../api/event-bus-client";
 import { Events } from "../../types/events";
 import { unifideckGameCache } from "../library-filters";
 import { getFacet, loadFacets, type FacetRecord } from "../library-facets";
+import { isDeckyMetadataHandling } from "./decky-metadata";
 import { packCompat } from "./compat-packed";
 import {
   onGameSizeInvalidated,
@@ -142,11 +143,30 @@ function setIds(target: Set<number> | undefined, ids: number[]): void {
   }
 }
 
+/** Add ids, leaving the ones another plugin put there. */
+function addIds(target: Set<number> | undefined, ids: number[]): void {
+  if (!target || typeof target.add !== "function") return;
+  try {
+    for (const id of ids) if (!target.has(id)) target.add(id);
+  } catch {
+    /* not a real Set on this Steam build — skip */
+  }
+}
+
 function applyFacet(ov: EnrichableOverview, facet: FacetRecord): void {
-  if (typeof facet.metacritic === "number")
+  // Decky Metadata writes the score, release date, compat rating and store
+  // categories itself, from a match the user can correct. Overwriting them
+  // on every sync would make the two plugins undo each other; ours only
+  // fills in what is missing.
+  const shared = isDeckyMetadataHandling(ov.appid);
+  if (
+    typeof facet.metacritic === "number" &&
+    !(shared && ov.metacritic_score)
+  ) {
     ov.metacritic_score = facet.metacritic;
+  }
   const rel = releaseUnix(facet.release_date);
-  if (rel > 0) {
+  if (rel > 0 && !(shared && ov.rt_original_release_date)) {
     ov.rt_original_release_date = rel;
     ov.rt_steam_release_date = rel;
   }
@@ -180,13 +200,17 @@ function applyFacet(ov: EnrichableOverview, facet: FacetRecord): void {
   // field to read from the device it is running on, so a Machine reads
   // bits 6-7 — which we never used to set, making our shortcuts
   // invisible to its native filters and badges.
-  if (facet.compat_categories) {
+  if (
+    facet.compat_categories &&
+    !(shared && ov.steam_hw_compat_category_packed)
+  ) {
     ov.steam_hw_compat_category_packed = packCompat(
       ov.steam_hw_compat_category_packed ?? 0,
       facet.compat_categories,
     );
   }
-  setIds(ov.m_setStoreCategories, facet.store_category);
+  if (shared) addIds(ov.m_setStoreCategories, facet.store_category);
+  else setIds(ov.m_setStoreCategories, facet.store_category);
   setIds(ov.m_setStoreTags, facet.store_tag);
 }
 

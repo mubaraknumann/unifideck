@@ -38,6 +38,7 @@
 import { call } from "@decky/api";
 import { rpcRoutes } from "../../api/rpc-routes";
 import { unwrapRpcEnvelope } from "../../api/useRPC";
+import { isDeckyMetadataHandling } from "./decky-metadata";
 import { toSignedAppId, toUnsignedAppId } from "./appid";
 
 let steamAppIdMappings: Record<number, number> = {};
@@ -256,6 +257,9 @@ function injectMetadataIntoOverview(overview: OverviewMutable): boolean {
       : overview.appid;
   if (typeof rawAppId !== "number") return false;
   if (patchedOverviews.has(rawAppId)) return false;
+  // Both plugins write these fields and each repaints the page; with two
+  // different answers they would take turns undoing each other.
+  if (isDeckyMetadataHandling(rawAppId)) return false;
   const realId = lookupRealId(rawAppId);
   if (!realId) return false;
   const details = appDetailsCache[realId];
@@ -397,7 +401,7 @@ export async function applyAppStorePatch(): Promise<PatchHandle> {
 
   appStore.GetAppOverviewByAppID = (id: number) => {
     const own = origGetOverview(id);
-    if (!lookupRealId(id)) return own;
+    if (!lookupRealId(id) || isDeckyMetadataHandling(id)) return own;
     // This getter runs on every overview read across the whole library, not
     // just on AppDetails open. Only re-spoof an id we have not already
     // patched — the previous code fired an RPC round-trip here every time.
@@ -420,7 +424,9 @@ export async function applyAppStorePatch(): Promise<PatchHandle> {
   appDetailsStore.GetAppDetails = (id: number) => {
     const own = origGetDetails(id);
     const realId = lookupRealId(id);
-    if (!realId) return own;
+    // Decky Metadata puts its content (which the user can correct) into the
+    // shortcut's own data; ours on top would hide it.
+    if (!realId || isDeckyMetadataHandling(id)) return own;
     const borrowed = origGetDetails(realId) ?? appDetailsCache[realId] ?? null;
     return borrowDetails(borrowed, id, own);
   };

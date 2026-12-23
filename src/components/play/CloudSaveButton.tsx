@@ -38,6 +38,10 @@ interface Props {
   store: string;
   gameId: string;
   gameTitle: string;
+  /** Steam's class for the box around each native play-bar button. Given
+   *  only there: the button is then wrapped in it, and a game without cloud
+   *  saves gets no button instead of a disabled one. */
+  containerClass?: string;
 }
 
 /**
@@ -71,12 +75,18 @@ export const CloudInSyncIcon: FC = () => (
   </span>
 );
 
-export const CloudSaveButton: FC<Props> = ({ store, gameId, gameTitle }) => {
+export const CloudSaveButton: FC<Props> = ({
+  store,
+  gameId,
+  gameTitle,
+  containerClass,
+}) => {
   const { t } = useTranslation();
   // The status reading (and the Download/Upload result toasts) is shared
   // with the native play bar's cloud line: see useCloudSaveView.
   const view = useCloudSaveView(store, gameId, gameTitle);
-  if (!view.visible) return null;
+  const native = containerClass !== undefined;
+  if (!view.visible || (native && view.state === "no-support")) return null;
 
   // The words are the status line's (cloud-save-line.ts); only the icon and
   // the tint are this button's own.
@@ -109,7 +119,8 @@ export const CloudSaveButton: FC<Props> = ({ store, gameId, gameTitle }) => {
       break;
     case "in-sync":
       icon = <CloudInSyncIcon />;
-      tintRing = withAlpha(UI.green, 0.55);
+      // Beside Steam's plain buttons the check alone says it.
+      if (!native) tintRing = withAlpha(UI.green, 0.55);
       break;
     default:
       break;
@@ -121,7 +132,7 @@ export const CloudSaveButton: FC<Props> = ({ store, gameId, gameTitle }) => {
     ...(view.state === "no-support" ? { opacity: 0.5 } : {}),
   };
 
-  return (
+  const button = (
     <DialogButton
       className={iconBtnClass(
         "unifideck-icon-btn",
@@ -134,5 +145,12 @@ export const CloudSaveButton: FC<Props> = ({ store, gameId, gameTitle }) => {
     >
       {icon}
     </DialogButton>
+  );
+  return native ? (
+    <div className={containerClass} data-unifideck-cloud="">
+      {button}
+    </div>
+  ) : (
+    button
   );
 };

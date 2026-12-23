@@ -32,8 +32,14 @@
  * GROUPED TILES: with "Group duplicates" on, a tile stands for every copy
  * of its game, so the badge shows every store's logo (up to
  * {@link MAX_BADGE_LOGOS}, then "+N"). That includes a native Steam tile
- * representing a game also owned elsewhere: its own Deck badge element is
- * swapped for ours, rendered through the same `C.$o`, status icon kept.
+ * representing a game also owned elsewhere: the logos join its own badge.
+ *
+ * BESIDE STEAM'S OWN BADGE: a native tile has one; for a shortcut we render
+ * the same component ({@link officialBadge}), and Decky Metadata may add it
+ * too, but only for a game its own record has a rating for. It knows this
+ * device's track and the supported input, so it wins over our status icon: `tile-badge-css.ts` joins the two into one pill and hides our
+ * status icon. That is CSS on siblings, because Decky Metadata may add its
+ * badge after our wrapper has already returned.
  *
  * SAFETY: this only READS `BIsModOrShortcut()` (to pick which tiles to
  * decorate) and ADDS an element to the rendered output. It never writes
@@ -67,7 +73,15 @@ import { isGroupDuplicatesEnabled } from "../group-duplicates-setting";
 import { storePriorityRank } from "../game-grouping";
 import { getFacet } from "../library-facets";
 import { activeCompatTrack } from "../device-type";
-import { overviewCompatCategory } from "./compat-packed";
+import { overviewCompatCategory, type CompatTrack } from "./compat-packed";
+import {
+  BADGE_ATTR,
+  LOGOS_ATTR,
+  OFFICIAL_CLASS,
+  ensureBadgeCss,
+  downloadsFocusCss,
+  removeBadgeCss,
+} from "./tile-badge-css";
 import type { StoreId } from "../../types/api";
 import { UI, TEXT_MIN } from "../../lib/ui-colors";
 import { STORE_VISUALS } from "../../types/store";
@@ -105,6 +119,25 @@ type DeckCompatBadgeFn = (props: {
   className: string;
 }) => ReactElement | null;
 
+/** Steam's own per-device badge: status icon, and on SteamOS the supported
+ *  input. It reads everything from the overview. */
+type SteamBadgeFn = (props: {
+  display: number;
+  overview: TileOverview;
+  className: string;
+}) => ReactElement | null;
+
+/** `display` values {@link SteamBadgeFn} takes, by compat track. */
+const TRACK_DISPLAY: Record<CompatTrack, number> = {
+  deck: 1,
+  steamos: 2,
+  machine: 3,
+  frame: 4,
+};
+
+/** `app_type` of a non-Steam shortcut. */
+const SHORTCUT_APP_TYPE = 1073741824;
+
 const SURFACE = "tile-store-badges";
 const COST = "store logos on library tiles";
 
@@ -113,6 +146,8 @@ let started = false;
 let memoObject: ReactMemoObject | null = null;
 let originalType: TileRenderFn | null = null;
 let deckCompatBadge: DeckCompatBadgeFn | null = null;
+/** Optional: without it a shortcut keeps our own status icon. */
+let steamBadge: SteamBadgeFn | null = null;
 /** Resolved obfuscated CSS classes (rotate per Steam build). */
 let rowClass = ""; // LibraryItemIcons — the icon row we inject into
 let deckClass = ""; // DeckCompat + SteamDeckCompatIcon — drives bottom-right + show-on-highlight
@@ -161,6 +196,22 @@ function strProp(o: unknown, key: string): string | null {
   }
 }
 
+/** Source of {@link SteamBadgeFn}: the only function reading every track. */
+function isSteamBadgeSource(source: string): boolean {
+  return (
+    source.length < 3000 &&
+    [
+      "display",
+      "overview",
+      "platforms",
+      "className",
+      "steam_deck_compat_category",
+      "steam_os_compat_category",
+      "steam_machine_compat_category",
+    ].every((needle) => source.includes(needle))
+  );
+}
+
 /** Webpack: `C.$o` + the CSS classes, in one pass over the bundle. */
 function resolveBadgeRefsWebpack(): boolean {
   const req = getWebpackRequire();
@@ -188,7 +239,7 @@ function resolveBadgeRefsWebpack(): boolean {
       if (!deckCompatCls) deckCompatCls = strProp(o, "DeckCompat");
       if (!infoClass) infoClass = strProp(o, "SteamDeckCompatInfo") ?? "";
     }
-    if (!deckCompatBadge) {
+    if (!deckCompatBadge || !steamBadge) {
       let keys: string[] = [];
       try {
         keys = Object.keys(exports as object);
@@ -204,13 +255,25 @@ function resolveBadgeRefsWebpack(): boolean {
         }
         if (typeof v !== "function") continue;
         const source = src(v);
-        if (source.includes("SteamDeckCompatInfo") && source.length < 500) {
+        if (
+          !deckCompatBadge &&
+          source.includes("SteamDeckCompatInfo") &&
+          source.length < 500
+        ) {
           deckCompatBadge = v as DeckCompatBadgeFn;
-          break;
+        } else if (!steamBadge && isSteamBadgeSource(source)) {
+          steamBadge = v as SteamBadgeFn;
         }
       }
     }
-    if (rowClass && iconCls && deckCompatCls && infoClass && deckCompatBadge) {
+    if (
+      rowClass &&
+      iconCls &&
+      deckCompatCls &&
+      infoClass &&
+      deckCompatBadge &&
+      steamBadge
+    ) {
       break;
     }
   }
@@ -249,6 +312,9 @@ function resolveBadgeRefsVite(): boolean {
       continue;
     }
     deckCompatBadge = badge as DeckCompatBadgeFn;
+    if (isSteamBadgeSource(viteModules.candidateSource(c.value))) {
+      steamBadge = c.value as SteamBadgeFn;
+    }
     deckClass = `${deckCompatCls} ${iconCls}`;
     try {
       const probe = deckCompatBadge({ category: 0, className: "" });
@@ -280,8 +346,11 @@ function resolveBadgeRefs(): boolean {
 /** Two logos fit the badge box (sized by Steam for one icon) on small
  *  portrait tiles; three crowded or clipped it. */
 const MAX_BADGE_LOGOS = 2;
-/** DOM marker on our badge (the stores it shows), for e2e checks. */
-const BADGE_ATTR = "data-unifideck-badge";
+
+/** Puts the pill's CSS in whichever document the badge mounted in. */
+const badgeCssRef = (el: HTMLElement | null): void => {
+  if (el) ensureBadgeCss(el.ownerDocument, rowClass, iconClass());
+};
 
 /** One logo, or a row of them with "+N" past {@link MAX_BADGE_LOGOS}. */
 function storeLogos(stores: StoreId[]): ReactElement {
@@ -293,7 +362,13 @@ function storeLogos(stores: StoreId[]): ReactElement {
   if (stores.length === 1) {
     return createElement(
       "span",
-      { "aria-label": label, role: "img", style: { display: "inline-flex" } },
+      {
+        "aria-label": label,
+        role: "img",
+        ref: badgeCssRef,
+        [LOGOS_ATTR]: "",
+        style: { display: "inline-flex" },
+      } as Record<string, unknown>,
       createElement(StoreIcon, { store: stores[0], size: 16, color: UI.white }),
     );
   }
@@ -304,8 +379,10 @@ function storeLogos(stores: StoreId[]): ReactElement {
     {
       "aria-label": label,
       role: "img",
+      ref: badgeCssRef,
+      [LOGOS_ATTR]: "",
       style: { display: "inline-flex", alignItems: "center", gap: 4 },
-    },
+    } as Record<string, unknown>,
     ...shown.map((store) =>
       createElement(StoreIcon, {
         key: store,
@@ -381,16 +458,6 @@ function onDownloadsPage(): boolean {
 
 const DOWNLOADS_ROUTE = "/library/downloads";
 
-/**
- * On the Downloads page the badge also shows when the row has gamepad focus.
- * Steam reveals it on `:hover` or when the capsule itself has `gpfocus`;
- * a Downloads row puts focus on the row around the capsule, so with the
- * D-pad the badge never appeared (read off the live client 2026-12-05).
- * Keyed on our own attribute, so it never touches Steam's own badges.
- * Only `.gpfocus`, not `gpfocuswithin`: the list holds that, and would
- * show every row's badge at once.
- */
-const DOWNLOADS_FOCUS_CSS = `.gpfocus [${BADGE_ATTR}]{opacity:1 !important}`;
 const DOWNLOADS_CSS_KEY = "unifideck-downloads-badge-css";
 
 /** Stores to badge on a tile: every store holding the game when grouping
@@ -416,19 +483,73 @@ function badgeStores(
   return ownStore ? [ownStore] : null;
 }
 
-/** Steam's own Deck badge on a native tile: `<xe.g display overview
- *  className={SteamDeckCompatIcon}>` in the `LibraryItemIcons` row (read
- *  from the tile module's source, 2026-10-03). Matched by that class, the
- *  last token of {@link deckClass}, since its component is not `C.$o`. */
-function isNativeDeckBadge(child: unknown): boolean {
-  const props = (
-    child as { props?: { overview?: unknown; className?: unknown } } | null
-  )?.props;
-  const iconClass = deckClass.split(" ").pop();
-  return !!props?.overview && !!iconClass && props.className === iconClass;
+/** `SteamDeckCompatIcon`, which Steam's own badge in the row also wears:
+ *  the last token of {@link deckClass}. */
+function iconClass(): string {
+  return deckClass.split(" ").pop() ?? "";
 }
 
 const BADGE_KEY = "unifideck-store-badge";
+const OFFICIAL_KEY = "unifideck-official-badge";
+
+/** Steam's own badge is already in the row. */
+function hasSteamBadge(children: unknown[]): boolean {
+  return children.some((child) => {
+    const props = (
+      child as { props?: { overview?: unknown; className?: unknown } } | null
+    )?.props;
+    return !!props?.overview && props.className === iconClass();
+  });
+}
+
+/** The overview field {@link SteamBadgeFn} reads, by compat track. */
+const TRACK_FIELD: Record<CompatTrack, string> = {
+  deck: "steam_deck_compat_category",
+  steamos: "steam_os_compat_category",
+  machine: "steam_machine_compat_category",
+  frame: "steam_frame_compat_category",
+};
+
+const ratedViews = new WeakMap<
+  TileOverview,
+  { field: string; rating: number; view: TileOverview }
+>();
+
+/** The same overview, answering `field` with `rating`. A view, so nothing
+ *  is written to Steam's object; cached, so the badge gets the same props
+ *  on every render. */
+function withRating(
+  app: TileOverview,
+  field: string,
+  rating: number,
+): TileOverview {
+  const hit = ratedViews.get(app);
+  if (hit && hit.field === field && hit.rating === rating) return hit.view;
+  const view = new Proxy(app, {
+    get: (target, key) =>
+      key === field ? rating : Reflect.get(target, key, target),
+  });
+  ratedViews.set(app, { field, rating, view });
+  return view;
+}
+
+/** Steam's own badge for a shortcut, which Steam leaves without one. With no
+ *  rating anywhere it shows Steam's "unknown" icon, as on a Steam game. */
+function officialBadge(app: TileOverview): ReactElement | null {
+  if (!steamBadge) return null;
+  const track = activeCompatTrack();
+  // Steam's bits can be empty for a game our backend has a rating for: they
+  // are left to Decky Metadata where it has a record.
+  const known = overviewCompatCategory(app, track)
+    ? 0
+    : getFacet(app.appid)?.compat_categories?.[track] ?? 0;
+  return createElement(steamBadge, {
+    key: OFFICIAL_KEY,
+    display: TRACK_DISPLAY[track],
+    overview: known > 0 ? withRating(app, TRACK_FIELD[track], known) : app,
+    className: `${iconClass()} ${OFFICIAL_CLASS}`,
+  });
+}
 
 /**
  * Resolve the true original tile render fn at render time. The library
@@ -474,7 +595,11 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
   if (!app || typeof app.BIsModOrShortcut !== "function") {
     return orig.apply(this, args);
   }
-  const isShortcut = app.BIsModOrShortcut();
+  // The type first: Decky Metadata makes BIsModOrShortcut() answer false for
+  // the game whose page is open, and for about a second after leaving it,
+  // which cost the tile its logos when the library came back.
+  const isShortcut =
+    app.app_type === SHORTCUT_APP_TYPE || app.BIsModOrShortcut();
   let ownStore: StoreId | null = null;
   if (isShortcut) {
     const store = getStoreForApp(app.appid, app.app_type);
@@ -515,7 +640,7 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
         const css = createElement(
           "style",
           { key: DOWNLOADS_CSS_KEY },
-          DOWNLOADS_FOCUS_CSS,
+          downloadsFocusCss(iconClass()),
         );
         const current = row.props.children;
         const list = Array.isArray(current)
@@ -532,26 +657,15 @@ function wrappedTileType(this: unknown, ...args: unknown[]): ReactElement {
         }
       }
       const kids = row.props.children;
-      if (!isShortcut && Array.isArray(kids)) {
-        // Native tile: swap Steam's own Deck badge for ours, in place.
-        const nativeIdx = kids.findIndex(isNativeDeckBadge);
-        if (nativeIdx !== -1) kids[nativeIdx] = badge;
-        else if (
-          !kids.some((c) => (c as { key?: unknown } | null)?.key === BADGE_KEY)
-        ) {
-          kids.push(badge);
-        }
-      } else if (Array.isArray(kids)) {
-        if (
-          !kids.some((c) => (c as { key?: unknown } | null)?.key === BADGE_KEY)
-        ) {
-          kids.push(badge);
-        }
-      } else if (kids != null) {
-        row.props.children = [kids, badge];
-      } else {
-        row.props.children = [badge];
+      const list = Array.isArray(kids) ? kids : kids != null ? [kids] : [];
+      const has = (key: string): boolean =>
+        list.some((c) => (c as { key?: unknown } | null)?.key === key);
+      if (!has(BADGE_KEY)) list.push(badge);
+      if (isShortcut && !has(OFFICIAL_KEY) && !hasSteamBadge(list)) {
+        const official = officialBadge(app);
+        if (official) list.push(official);
       }
+      row.props.children = list;
     }
   } catch (e) {
     warnOnce("inject failed", e);
@@ -623,6 +737,7 @@ export function stopTileStoreBadgePatch(): void {
   memoObject = null;
   originalType = null;
   started = false;
+  removeBadgeCss();
   if (!memo || !orig) return;
   try {
     // Only restore OUR wrapper (never clobber a foreign patch that may have

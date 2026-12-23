@@ -263,3 +263,20 @@ Rules the ribbon script follows:
 - Two earlier attempts, measured with D-pad presses sent through `m_StoreBrowser.ForwardGamepadEventDetail('vgp_onbuttondown', {button: 10})` (10 = down, 9 = up):
   - Joining the purchase block's tree: down from the note jumped past the purchase options to DLC, and up from DLC came back to the note.
   - Copying that tree's context: a frozen `bActiveTree: false`, so focus landed but the outline never drew.
+
+---
+
+## Beside the Decky Metadata plugin
+
+When [Decky Metadata](https://github.com/beallio/Decky-Metadata) is running and holds a record for one of our games, Steam's stock Activity, Community and Game info tabs have real content, so we leave them alone. `src/lib/steam-bridge/decky-metadata.ts` answers that question per game; it only reads.
+
+| Part of the page | Without Decky Metadata | With it |
+| --- | --- | --- |
+| Action button, stats, Uninstall and cloud-save buttons | ours | ours |
+| Library tile badge | store logos and our status icon | store logos joined to Steam's own badge |
+| Tabs | Your stuff, Game info | Steam's four, in Steam's order |
+| Store achievements | top of Your stuff | top of Your stuff |
+| Game info content | ours | Steam's, plus a row with the store, size, DLC and support |
+| Description, developer, release date, compat rating | ours | Decky Metadata's; we fill in only what is missing |
+
+A record that arrives while the page is open switches the tabs in place. Disabling or removing Decky Metadata brings our own page back.

@@ -22,12 +22,12 @@ import { GameAchievementsSummary } from "../../components/info/GameAchievementsS
 import {
   activateLink,
   gameLinks,
+  type GameLink,
 } from "../../components/info/GameInfoNavButtons";
 import { useDlcLink } from "../../hooks/useDlcLink";
 import { NativeGameInfoAbout } from "./NativeGameInfoAbout";
 import { HeaderLatchNudge } from "./HeaderLatchNudge";
 import { NativeCollections } from "./NativeCollections";
-import type { GameMetadata } from "../../types/api";
 import { UI } from "../../lib/ui-colors";
 
 interface Props {
@@ -35,10 +35,8 @@ interface Props {
   overview: object;
 }
 
-const QuickLinks: FC<{ meta: GameMetadata; dlcAction?: () => void }> = ({
-  meta,
-  dlcAction,
-}) => {
+/** Links in Steam's own quick-link markup. */
+export const QuickLinks: FC<{ items: GameLink[] }> = ({ items }) => {
   const { t } = useTranslation();
   const { details, links } = getNativeClasses();
   return (
@@ -47,7 +45,7 @@ const QuickLinks: FC<{ meta: GameMetadata; dlcAction?: () => void }> = ({
       flow-children="row"
       style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
     >
-      {gameLinks(meta, dlcAction).map((link) => (
+      {items.map((link) => (
         <Focusable
           key={link.key}
           className={links.Anchor}
@@ -138,7 +136,7 @@ export const NativeGameInfoTab: FC<Props> = ({ appId, overview }) => {
             gameId={game.id}
             title={game.title}
           />
-          <QuickLinks meta={meta} dlcAction={dlcAction} />
+          <QuickLinks items={gameLinks(meta, dlcAction)} />
           <NativeCollections appId={appId} />
         </Focusable>
       )}

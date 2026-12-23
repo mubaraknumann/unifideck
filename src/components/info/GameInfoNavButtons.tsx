@@ -127,6 +127,31 @@ export function gameLinks(
   return links;
 }
 
+/**
+ * Only the links that belong to the game's own store. For a page whose Steam
+ * links (Store Page, Community Hub, ...) are already drawn by Steam itself.
+ */
+export function storeLinks(
+  meta: GameMetadata,
+  dlcAction?: () => void,
+): GameLink[] {
+  const links: GameLink[] = [];
+  if (meta.store_url) {
+    links.push({ key: "store", labelKey: "storePage", url: meta.store_url });
+  }
+  if (dlcAction) {
+    links.push({ key: "dlc", labelKey: "dlc", action: dlcAction });
+  }
+  if (SUPPORT_URLS[meta.store]) {
+    links.push({
+      key: "support",
+      labelKey: "support",
+      url: SUPPORT_URLS[meta.store],
+    });
+  }
+  return links;
+}
+
 const buttonStyle = {
   padding: "4px 12px",
   fontSize: 12,
