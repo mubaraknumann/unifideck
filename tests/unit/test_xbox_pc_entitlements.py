@@ -17,6 +17,7 @@ from unifideck.stores.microsoft.pc_library import entitlements as ent
 from unifideck.stores.microsoft.pc_library.entitlements import (
     EnvelopeError,
     access_of,
+    licence_flag_counts,
     parse_library_output,
     parse_rfc3339,
     plan_id_of,
@@ -205,3 +206,55 @@ def test_parent_cycles_and_long_chains_give_no_access() -> None:
     snap = parse_library_output(_answer(chain), market="IN", now=NOW)
     assert access_of(f"9{0:011d}", snap.entries, NOW) is None
     assert access_of(f"9{10:011d}", snap.entries, NOW) == "owned"
+
+
+# ── Disc to Digital (isPositron) ─────────────────────────────────────────
+
+DISC = {"special": True, "isPositron": True}
+
+
+def _access(rows: list[Any], pid: str = "9AAAAAAAAAAA") -> str | None:
+    snap = parse_library_output(_answer(rows), market="IN", now=NOW)
+    return access_of(pid, snap.entries, NOW)
+
+
+@pytest.mark.parametrize(("over", "kind"), [
+    (DISC, "owned"),
+    ({"special": True}, None),
+    ({"special": True, "isPositron": False}, None),
+    ({"isPositron": False}, "owned"),
+    ({**DISC, "status": "Revoked"}, None),
+    ({**DISC, "isTrial": True}, None),
+    ({**DISC, "sharingSource": "Family"}, None),
+    ({**DISC, "endDate": "2020-01-01T00:00:00Z"}, None),
+])
+def test_only_an_explicit_disc_flag_is_owned(over: dict[str, Any], kind: str | None) -> None:
+    assert _access([_row("9AAAAAAAAAAA", **over)]) == kind
+
+
+@pytest.mark.parametrize("over", [
+    {"special": True, "isPositron": "true"}, {"special": True, "isPositron": 1},
+    {"special": True, "isPositron": None}, {"special": False, "isPositron": True},
+])
+def test_a_bad_or_contradictory_disc_flag_blocks_the_row(over: dict[str, Any]) -> None:
+    snap = parse_library_output(_answer([_row("9AAAAAAAAAAA", **over)]), market="IN", now=NOW)
+    assert snap.entries == {} and snap.skipped == 1
+
+
+def test_access_through_disc_rows_and_missing_parents() -> None:
+    a, b, gone = "9AAAAAAAAAAA", "9BBBBBBBBBBB", "9CCCCCCCCCCC"
+    assert _access([_row(a, parent=b), _row(b, **DISC)]) == "owned"
+    assert _access([_row(a, parent=gone, **DISC)]) == "owned"
+    assert _access([_row(a, parent=b, **DISC), _row(b, parent=gone)]) == "owned"
+    assert _access([_row(a, parent=gone)]) is None
+    assert _access([_row(a, parent="CFQ7TTC0KGQ8", **DISC)]) == "gamepass"
+    # A parent that is present but not usable, or was rejected, still blocks.
+    assert _access([_row(a, parent=b, **DISC), _row(b, status="Revoked")]) is None
+    assert _access([_row(a, parent=b, **DISC), _row(b, status=5)]) is None
+    assert _access([_row(a, parent=b, **DISC), _row(b, parent=a)]) is None
+
+
+def test_licence_flag_counts() -> None:
+    rows = [_row("9AAAAAAAAAAA", **DISC), _row("9BBBBBBBBBBB", special=True), _row("9CCCCCCCCCCC")]
+    snap = parse_library_output(_answer(rows), market="IN", now=NOW)
+    assert licence_flag_counts(snap) == (1, 1)

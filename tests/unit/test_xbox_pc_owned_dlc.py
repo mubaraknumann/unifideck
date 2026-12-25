@@ -123,6 +123,12 @@ async def test_dlc_without_install_access_is_left_out(bad: dict[str, Any]) -> No
     assert found == []
 
 
+async def test_dlc_held_through_disc_to_digital_is_listed() -> None:
+    held = snap(row(DLC_A, special=True, disc=True))
+    found = await owned(FakeFetch(), FakeLibrary(held)).for_game("row-1")
+    assert [d.product_id for d in found or []] == [DLC_A]
+
+
 async def test_products_known_to_be_games_are_never_fetched() -> None:
     fetch = FakeFetch()
     library = FakeLibrary(ALL_OWNED, kinds={GAME: "Game", DLC_A: "Durable"})

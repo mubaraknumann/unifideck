@@ -157,6 +157,27 @@ async def test_clean_read_lists_merged_pc_only_and_not_supported_rows(env: Simpl
     assert has_pc_rows(list(rows.values()))
 
 
+async def test_disc_to_digital_makes_a_streaming_row_installable(
+    env: SimpleNamespace, caplog: pytest.LogCaptureFixture,
+) -> None:
+    answer = json.loads(FIXTURE.read_text())
+    answer["entitlements"] = [{
+        "productId": OWNED, "status": "Active", "isTrial": False, "special": True,
+        "isPositron": True, "sharingSource": "None", "endDate": "9999-12-31T23:59:59.997Z",
+        "satisfiedByProductId": None,
+    }]
+    answer["skippedEntitlements"] = 0
+    env.cli.stdout = json.dumps(answer)
+    with caplog.at_level("INFO"):
+        rows = await env.lib.compose([_xcloud(OWNED, "Owned Game")], market="IN")
+    assert len(rows) == 1
+    assert rows[0].tags == [GameTag.XCLOUD, GameTag.BROWSER, GameTag.XBOX_PC]
+    assert rows[0].metadata["xbox_pc"]["state"] == "ready"
+    assert rows[0].metadata["xbox_pc"]["access"] == "owned"
+    assert "1 entitlement(s): 1 Disc to Digital, 0 excluded" in caplog.text
+    assert answer["account"] not in caplog.text and OWNED not in caplog.text
+
+
 async def test_feature_off_without_installs_is_todays_library(env: SimpleNamespace) -> None:
     env.facade.on = False
     games = [_xcloud("9NBLGGH4PNC7")]

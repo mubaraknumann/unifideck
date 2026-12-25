@@ -42,7 +42,13 @@ from unifideck.stores.shared.installed_path import install_path_from_record
 from unifideck.utils.locale import get_unifideck_locale
 
 from .entitlement_cache import EntitlementCache
-from .entitlements import EntitlementSnapshot, EnvelopeError, access_of, parse_library_output
+from .entitlements import (
+    EntitlementSnapshot,
+    EnvelopeError,
+    access_of,
+    licence_flag_counts,
+    parse_library_output,
+)
 from .installed import InstalledState, is_verified, load_installed
 from .owned_dlc import OwnedDlc
 from .package_plan import FetchDetailed, fetch_plan_products
@@ -275,6 +281,11 @@ class XboxPcLibrary:
         except EnvelopeError as e:
             logger.warning("[XboxPcLibrary] unusable Xbox PC list answer: %s", e.code)
             return _kept(LIST_KEPT)
+        disc, excluded = licence_flag_counts(snap)
+        logger.info(
+            "[XboxPcLibrary] %d entitlement(s): %d Disc to Digital, %d excluded for an "
+            "unknown licence flag", len(snap.entries), disc, excluded,
+        )
         await self._check_account(snap)
         self._ent.remember(snap)
         summaries, unknown_roots = await self._plans_for(snap, market, deadline)

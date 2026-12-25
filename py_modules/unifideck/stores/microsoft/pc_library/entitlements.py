@@ -8,7 +8,7 @@ answer::
      "checkedAt": "2026-10-20T18:51:54.508009681+00:00",
      "skippedEntitlements": 0,
      "entitlements": [{"productId", "status", "isTrial", "special",
-                       "sharingSource", "endDate", "satisfiedByProductId"}]}
+                       "sharingSource", "endDate", "satisfiedByProductId", "isPositron"}]}
 
 The rules are the same as in Nexus:
 
@@ -19,6 +19,10 @@ The rules are the same as in Nexus:
   child's reference into access.
 - Access needs ``Active``, not a trial, not special, ``sharingSource ==
   "None"`` and an ``endDate`` in the future, on the row and on every parent.
+- ``special`` marks a licence flag beyond a plain purchase. The one accepted
+  is an explicit ``isPositron: true``: Disc to Digital, a game the user
+  converted from its disc. It counts as owned. Its parent row can be absent
+  from the answer, which does not take the access away.
 
 Two things differ from Nexus on purpose. Nexus hides rows under a plan it
 does not know (EA Play, Ubisoft+ and any other ``CFQ...`` plan). Here they
@@ -85,11 +89,14 @@ class Entitlement:
     end_date: float
     end_date_text: str
     parent: str | None
+    #: Disc to Digital (``isPositron``). Always ``special`` too.
+    disc: bool = False
 
     def usable(self, now: float) -> bool:
         """Whether this row alone grants access at ``now``."""
         return (
-            self.status == "Active" and not self.is_trial and not self.special
+            self.status == "Active" and not self.is_trial
+            and (self.disc or not self.special)
             and self.sharing_source == "None" and self.end_date > now
         )
 
@@ -171,6 +178,9 @@ def _row(row: dict[str, Any]) -> Entitlement | None:
         return None
     if not isinstance(row.get("isTrial"), bool) or not isinstance(row.get("special"), bool):
         return None
+    disc = row.get("isPositron", False)
+    if not isinstance(disc, bool) or (disc and not row["special"]):
+        return None
     if not isinstance(end_text, str) or len(end_text) >= _DATE_TEXT:
         return None
     end = parse_rfc3339(end_text)
@@ -179,7 +189,7 @@ def _row(row: dict[str, Any]) -> Entitlement | None:
     return Entitlement(
         product_id=row["productId"], status=status, is_trial=row["isTrial"],
         special=row["special"], sharing_source=sharing, end_date=end,
-        end_date_text=end_text, parent=parent or None,
+        end_date_text=end_text, parent=parent or None, disc=disc,
     )
 
 
@@ -254,26 +264,35 @@ def plan_access(plan_id: str) -> str | None:
 
 def access_of(
     pid: str, entries: dict[str, Entitlement], now: float,
-    visited: frozenset[str] = frozenset(),
+    visited: frozenset[str] = frozenset(), *, disc: bool = False,
 ) -> str | None:
     """How the account may use ``pid``: ``owned``, ``gamepass``, ``ea_play``,
     ``ubisoft_plus``, ``unknown_plan``, or None for no access.
 
     Every row along the parent chain must be usable. A product parent passes
     its own access down, up to ``CHAIN_LIMIT`` steps; a missing parent gives
-    no access. A row with no parent is a purchase, unless it is a plan.
+    no access, unless a row below it is Disc to Digital (``disc``). A row
+    with no parent is a purchase, unless it is a plan.
     """
     if pid in visited or len(visited) >= CHAIN_LIMIT:
         return None
     row = entries.get(pid)
-    if row is None or not row.usable(now):
+    if row is None:
+        return "owned" if disc else None
+    if not row.usable(now):
         return None
     if not row.parent:
         return None if pid.startswith(PLAN_PREFIX) else "owned"
     kind = plan_access(row.parent)
     if kind is not None:
         return kind
-    return access_of(row.parent, entries, now, visited | {pid})
+    return access_of(row.parent, entries, now, visited | {pid}, disc=disc or row.disc)
+
+
+def licence_flag_counts(snap: EntitlementSnapshot) -> tuple[int, int]:
+    """``(Disc to Digital rows, rows excluded for an unknown licence flag)``."""
+    rows = snap.entries.values()
+    return sum(r.disc for r in rows), sum(r.special and not r.disc for r in rows)
 
 
 def plan_id_of(pid: str, entries: dict[str, Entitlement]) -> str | None:
