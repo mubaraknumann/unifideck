@@ -9,11 +9,11 @@ Ubisoft installer cache, and a working GOG login on disk):
 * ``_wipe_data_dir`` two-tier behaviour — non-destructive keeps the data
   needed to keep installed games playable (``prefixes``/``saves``/
   ``save_backups``); destructive removes everything.
-* ``_delete_external_prefixes`` reaches SD/custom Ubisoft prefixes recorded
+* ``sweep_external_prefixes`` reaches SD/custom Ubisoft prefixes recorded
   in ``ubisoft_id_map.json`` (outside the data dir).
 * ``_wipe_config_auth`` deletes the real GOG creds while preserving the
   user's ``config.json`` and Heroic's ``heroic_gogdl``.
-* ``_delete_install_dir`` deletes a recorded work_dir at any location but
+* ``delete_game_folders`` deletes a recorded work_dir at any location but
   refuses ``$HOME`` / shallow paths.
 """
 from __future__ import annotations
@@ -24,6 +24,8 @@ from typing import Any
 
 import pytest
 
+from unifideck.core.cleanup_scope import CleanupScope
+from unifideck.core.game_folders import delete_game_folders
 from unifideck.core import marker_sweep, safe_delete
 from unifideck.core import cleanup_sweeps
 from unifideck.rpc.mixins.sync import SyncRPCMixin
@@ -100,7 +102,7 @@ async def test_wipe_data_dir_keeps_games_when_non_destructive(
     data = _populate_data_dir(home)
     m = _mixin()
 
-    await m._wipe_data_dir(delete_files=False)
+    await m._wipe_data_dir(CleanupScope())
 
     # Playable-game data kept so games stay re-syncable.
     assert (data / "prefixes").is_dir()
@@ -121,7 +123,7 @@ async def test_wipe_data_dir_removes_everything_when_destructive(
     data = _populate_data_dir(home)
     m = _mixin()
 
-    await m._wipe_data_dir(delete_files=True)
+    await m._wipe_data_dir(CleanupScope(True, True))
 
     assert not (data / "prefixes").exists()
     assert not (data / "saves").exists()
@@ -132,7 +134,7 @@ async def test_wipe_data_dir_removes_everything_when_destructive(
 
 
 # --------------------------------------------------------------------------
-# _delete_external_prefixes — SD/custom Ubisoft prefixes
+# sweep_external_prefixes — SD/custom Ubisoft prefixes
 # --------------------------------------------------------------------------
 @pytest.mark.asyncio
 async def test_delete_external_prefixes_reaches_out_of_tree(
@@ -153,7 +155,7 @@ async def test_delete_external_prefixes_reaches_out_of_tree(
     }))
     m = _mixin()
 
-    count = await m._delete_external_prefixes()
+    count = cleanup_sweeps.sweep_external_prefixes()
 
     assert count == 1
     assert not external.exists()      # external one removed
@@ -185,7 +187,7 @@ async def test_delete_external_prefixes_covers_every_wrapper_store(
     )
     m = _mixin()
 
-    count = await m._delete_external_prefixes()
+    count = cleanup_sweeps.sweep_external_prefixes()
 
     assert count == 2
     assert not ubi.exists()
@@ -210,7 +212,7 @@ async def test_keeping_games_keeps_the_index_into_them(
     (data / "library_cache.json").write_text("{}")
     m = _mixin()
 
-    await m._wipe_data_dir(delete_files=False)
+    await m._wipe_data_dir(CleanupScope())
 
     assert (data / "prefixes/battlenet/D1").exists()
     assert (data / "battlenet_id_map.json").exists()
@@ -229,7 +231,7 @@ async def test_destructive_cleanup_keeps_no_id_map(
     (data / "battlenet_id_map.json").write_text("{}")
     m = _mixin()
 
-    await m._wipe_data_dir(delete_files=True)
+    await m._wipe_data_dir(CleanupScope(True, True))
 
     assert not (data / "battlenet_id_map.json").exists()
     assert not (data / "prefixes").exists()
@@ -265,10 +267,10 @@ async def test_wipe_config_auth_deletes_gog_creds_keeps_user_config(
 
 
 # --------------------------------------------------------------------------
-# _delete_install_dir — robust guard
+# delete_game_folders — robust guard
 # --------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_delete_install_dir_handles_custom_location(
+async def testdelete_game_folders_handles_custom_location(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     _fake_home(monkeypatch, tmp_path)
@@ -277,17 +279,17 @@ async def test_delete_install_dir_handles_custom_location(
     (custom / "game.exe").write_text("x")
     m = _mixin()
 
-    assert await m._delete_install_dir(str(custom)) is True
+    assert delete_game_folders([str(custom)], set()) == []
     assert not custom.exists()
 
 
 @pytest.mark.asyncio
-async def test_delete_install_dir_refuses_home(
+async def testdelete_game_folders_refuses_home(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     home = _fake_home(monkeypatch, tmp_path)
     m = _mixin()
-    assert await m._delete_install_dir(str(home)) is False
+    assert delete_game_folders([str(home)], set()) == [str(home)]
     assert home.exists()
 
 

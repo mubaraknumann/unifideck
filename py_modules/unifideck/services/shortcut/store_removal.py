@@ -31,9 +31,9 @@ logger = logging.getLogger(__name__)
 
 
 def _store_rows(
-    root: Any, store: str, launcher: str, *, include_helpers: bool,
+    root: Any, store: str | None, launcher: str, *, include_helpers: bool,
 ) -> dict[str, int]:
-    """``{vdf key: appid}`` of the rows we own for ``store``."""
+    """``{vdf key: appid}`` of the rows we own, for ``store`` or for all."""
     if not isinstance(root, dict):
         return {}
     rows: dict[str, int] = {}
@@ -43,7 +43,7 @@ def _store_rows(
         if not is_ours(entry, launcher):
             continue
         full_id = get_full_id(entry.get("LaunchOptions"))
-        if not full_id or not full_id.startswith(f"{store}:"):
+        if store is not None and not (full_id or "").startswith(f"{store}:"):
             continue
         if is_protected(full_id) and not include_helpers:
             continue
@@ -64,10 +64,10 @@ def _foreign_ids(root: Any, launcher: str) -> set[int]:
     }
 
 
-def _forget_registry(svc: ShortcutService, store: str) -> set[int]:
+def _forget_registry(svc: ShortcutService, store: str | None) -> set[int]:
     """Drop the store's registry rows; return the appids they held."""
     registry = load_registry(svc._registry_path)
-    keys = [k for k in registry if k.startswith(f"{store}:")]
+    keys = [k for k in registry if store is None or k.startswith(f"{store}:")]
     if not keys:
         return set()
     ids = {
@@ -79,7 +79,7 @@ def _forget_registry(svc: ShortcutService, store: str) -> set[int]:
 
 
 async def remove_store_shortcuts(
-    svc: ShortcutService, store: str, *, include_helpers: bool,
+    svc: ShortcutService, store: str | None, *, include_helpers: bool,
     known_ids: Iterable[int] = (),
 ) -> list[int]:
     """Delete ``store``'s shortcuts; return every appid Steam may still show.
@@ -90,6 +90,7 @@ async def remove_store_shortcuts(
     the running client too.
 
     Args:
+        store: the store, or None for every shortcut Unifideck made.
         include_helpers: also delete the store's sign-in helper shortcut. Off
             for the clean-up after a sync, which may overlap a new sign-in.
         known_ids: appids the caller knows were the store's, for a shortcut
@@ -124,6 +125,6 @@ async def remove_store_shortcuts(
         logger.info(
             "[ShortcutService] removed %d shortcut(s) of signed-out store %s",
             # By appid: the same row can sit under another key in the file.
-            len({*in_memory.values(), *on_disk.values()}), store,
+            len({*in_memory.values(), *on_disk.values()}), store or "(all)",
         )
     return removed

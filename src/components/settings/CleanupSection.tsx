@@ -18,26 +18,32 @@ import { useToast } from "../../hooks/useToast";
 import { toastText, headerText } from "../../services/toast-text";
 import { deleteAllUnifideckCollections } from "../../lib/steam-bridge/collection-manager";
 import { removeLiveShortcuts } from "../../lib/steam-bridge/remove-live-shortcuts";
-import { CleanupConfirmModal } from "../modals/CleanupConfirmModal";
+import { isAppRunning } from "../../lib/steam-bridge/kit/navigation";
+import {
+  CleanupConfirmModal,
+  type CleanupChoice,
+} from "../modals/CleanupConfirmModal";
 
 interface CleanupResult {
   deleted_games: number;
-  deleted_files_count: number;
   deleted_artwork_count: number;
   logged_out_count: number;
   deleted_stray_files_count: number;
   deleted_residual_count: number;
   deleted_app_ids?: number[];
+  /** Game folders that are still on disk. */
+  failed_folders?: string[];
 }
 
 export const CleanupSection: FC = () => {
   const { t } = useTranslation();
   const toast = useToast();
-  const { mutate, loading, error } = useRPCMutation<[boolean], CleanupResult>(
-    rpcRoutes.performFullCleanup,
-  );
+  const { mutate, loading, error } = useRPCMutation<
+    [boolean, boolean],
+    CleanupResult
+  >(rpcRoutes.performFullCleanup);
 
-  const runCleanup = async (deleteFiles: boolean) => {
+  const runCleanup = async (choice: CleanupChoice) => {
     // Feedback on confirm — the backend wipe can take several seconds.
     // Deferred a beat on purpose: ConfirmModal fires onOK → onConfirm
     // synchronously *during* its close animation, and Decky's toaster
@@ -52,7 +58,7 @@ export const CleanupSection: FC = () => {
         ),
       400,
     );
-    const result = await mutate(deleteFiles);
+    const result = await mutate(choice.deleteGames, choice.deleteSaves);
     if (!result) {
       console.error("[Cleanup] reset failed:", error);
       toast.error(
@@ -81,9 +87,14 @@ export const CleanupSection: FC = () => {
       result.deleted_artwork_count +
       result.logged_out_count +
       result.deleted_stray_files_count +
-      result.deleted_files_count +
       (result.deleted_residual_count ?? 0);
-    if (totalTouched === 0) {
+    if (result.failed_folders?.length) {
+      console.error("[Cleanup] folders not deleted:", result.failed_folders);
+      toast.error(
+        headerText("toasts.header.fullReset"),
+        toastText("toasts.cleanupPartial"),
+      );
+    } else if (totalTouched === 0) {
       toast.info(
         headerText("toasts.header.fullReset"),
         toastText("toasts.cleanupNoop"),
@@ -97,6 +108,13 @@ export const CleanupSection: FC = () => {
   };
 
   const handleClick = () => {
+    if (isAppRunning()) {
+      toast.error(
+        headerText("toasts.header.fullReset"),
+        toastText("toasts.auth.closeGameFirst"),
+      );
+      return;
+    }
     showModal(<CleanupConfirmModal onConfirm={runCleanup} />);
   };
 

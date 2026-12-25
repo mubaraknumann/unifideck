@@ -122,6 +122,11 @@ def credential_dir() -> Path:
     return data_root() / "credentials"
 
 
+#: The files in :func:`credential_dir` that identify the device, not the
+#: account. Losing them registers another Microsoft device (I-045).
+DEVICE_FILES = frozenset({"dev_license", "device-tokens"})
+
+
 def state_dir() -> Path:
     """Small private state files (the verified account)."""
     return data_root() / "state"

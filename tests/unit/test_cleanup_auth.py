@@ -310,23 +310,6 @@ def test_nonunifideck_unsigned_appids_filters_owned() -> None:
     }
 
 
-def test_cleanup_never_collects_a_foreign_shortcut_for_deletion() -> None:
-    """UD-006 class: only launcher-Exe entries are deletion candidates.
-
-    Guards the 0.7.4 regression specifically — a NonSteamLaunchers
-    ``battlenet:`` row must survive "Delete all Unifideck data" even
-    though it matches both the LaunchOptions pattern and our tag.
-    """
-    svc = SimpleNamespace(
-        _shortcuts=_cleanup_shortcuts(), _launcher_path=_CLEANUP_LAUNCHER,
-    )
-    ids = SyncRPCMixin._collect_ids_from_shortcuts_vdf(svc)
-
-    assert ids == {-1379918704}
-    assert -55555555 not in ids
-    assert -11936521 not in ids
-
-
 @pytest.mark.asyncio
 async def test_microsoft_tokens_legacy_migration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

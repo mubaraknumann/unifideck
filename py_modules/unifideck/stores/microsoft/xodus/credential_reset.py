@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from unifideck.launcher.xbox_pc.component_locks import components_in_use
-from unifideck.launcher.xbox_pc.layout import credential_dir, license_cache_dir
+from unifideck.launcher.xbox_pc.layout import DEVICE_FILES, credential_dir, license_cache_dir
 from unifideck.security import SecureTokenStore
 from unifideck.security.secure_token_store import SecureTokenStoreError
 
@@ -39,7 +39,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _LOG = "[XboxPc]"
-DEVICE_FILES = frozenset({"dev_license", "device-tokens"})
 SESSION_FILE = "user-session"
 
 

@@ -20,6 +20,7 @@ from unifideck.core.types import Game
 from unifideck.stores.shared.install_status import merge_install_status
 
 from .filename import extract_tags, leaf_name, parse_archive_name, strip_source_tags
+from .markers import mark_older_installs
 from .variants import variant_metadata
 
 if TYPE_CHECKING:
@@ -73,6 +74,7 @@ class GameVaultLibraryReader:
         # Off the event loop: the marker read and the per-install ``is_dir``
         # can both land on a sleeping SD card.
         installed = await asyncio.to_thread(self._installer.get_installed)
+        await mark_older_installs(installed)
         # A marker can outlive its directory (a manual ``rm``, a wiped SD
         # card), so the shared overlay re-checks every path against disk.
         # Without that a game with no files reads as installed: Steam shows

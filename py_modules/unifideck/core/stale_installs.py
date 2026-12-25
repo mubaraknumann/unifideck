@@ -310,6 +310,42 @@ _DANGLING_ID_READERS: dict[str, Callable[[], list[str]]] = {
 }
 
 
+def _provably_deleted(folder: str, depth: int) -> bool:
+    """Whether ``folder`` is gone while the library it was in is still there.
+
+    ``depth`` is how many levels up that library is. When it is gone as well,
+    the usual cause is an SD card that is not mounted: the game comes back.
+    """
+    path = Path(folder)
+    if not path.is_absolute() or path.is_dir():
+        return False
+    return path.parents[depth - 1].is_dir()
+
+
+def _prune_own_records() -> list[str]:
+    """Drop our own install records whose game folder was deleted by hand."""
+    from unifideck.launcher.ea import records as ea
+    from unifideck.launcher.xbox_pc import install_records as xbox
+    from unifideck.stores.gamevault import markers as gamevault
+
+    notes: list[str] = []
+    for game_id, record in ea.all_records().items():
+        # Its first-run date keeps EA's fingerprint stable on a reinstall.
+        if not record.drive_c_mtime_ns and _provably_deleted(record.install_path, 2):
+            ea.delete_record(game_id)
+            notes.append(f"ea install record {game_id}")
+    for entry in xbox.list_install_records()[0]:
+        pid = str(entry.get("productId") or "")
+        if pid and _provably_deleted(str(entry.get("installRoot") or ""), 2):
+            xbox.remove_install_record(pid)
+            notes.append(f"xbox install record {pid}")
+    for game_id, info in gamevault.load_all_install_info().items():
+        if _provably_deleted(str(info.get("install_path") or ""), 1):
+            gamevault.remove_install_info(game_id)
+            notes.append(f"gamevault install record {game_id}")
+    return notes
+
+
 def prune_dangling_records() -> list[str]:
     """Drop every CLI install record whose directory is no longer on disk.
 
@@ -341,8 +377,12 @@ def prune_dangling_records() -> list[str]:
             continue
         for game_id in dangling:
             notes.extend(_run_pruner(store, game_id))
+    try:
+        notes.extend(_prune_own_records())
+    except Exception:
+        logger.exception("[stale_installs] pruning our own records failed")
     if notes:
         logger.info(
-            "[stale_installs] pruned %d dangling CLI record(s)", len(notes),
+            "[stale_installs] pruned %d dangling record(s)", len(notes),
         )
     return notes

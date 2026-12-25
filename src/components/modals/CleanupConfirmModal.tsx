@@ -1,21 +1,31 @@
 /**
- * CleanupConfirmModal — confirmation before wiping every
- * Unifideck-managed shortcut, artwork, auth, and cache. Uses
- * Decky's native ConfirmModal so the destructive choice is a
- * proper modal dialog (not an inline panel toggle).
+ * CleanupConfirmModal — asks what "Remove all Unifideck data" may delete.
+ *
+ * Shortcuts, artwork, sign-ins and caches always go. Two toggles add the
+ * installed games and, only with them, the Proton files and saves: a kept
+ * game still needs its prefix. What each choice keeps on disk is decided in
+ * the backend (`core/cleanup_scope.py`).
  */
 import { FC, useState } from "react";
 import { ConfirmModal, ToggleField } from "@decky/ui";
 import { useTranslation } from "react-i18next";
+import { SaveLossWarning } from "./SaveLossWarning";
+
+export interface CleanupChoice {
+  deleteGames: boolean;
+  deleteSaves: boolean;
+}
 
 interface Props {
-  onConfirm: (deleteFiles: boolean) => void;
+  onConfirm: (choice: CleanupChoice) => void;
   closeModal?: () => void;
 }
 
+const NOTHING: CleanupChoice = { deleteGames: false, deleteSaves: false };
+
 export const CleanupConfirmModal: FC<Props> = ({ onConfirm, closeModal }) => {
   const { t } = useTranslation();
-  const [deleteFiles, setDeleteFiles] = useState(false);
+  const [choice, setChoice] = useState(NOTHING);
 
   return (
     <ConfirmModal
@@ -25,28 +35,32 @@ export const CleanupConfirmModal: FC<Props> = ({ onConfirm, closeModal }) => {
       strCancelButtonText={t("cleanup.cancel")}
       onOK={() => {
         closeModal?.();
-        onConfirm(deleteFiles);
+        onConfirm(choice);
       }}
       onCancel={closeModal}
       bHideCloseIcon={false}
       bDestructiveWarning
     >
-      <div
-        style={{
-          padding: 12,
-          background: "rgba(239, 68, 68, 0.08)",
-          border: "1px solid rgba(239, 68, 68, 0.3)",
-          borderRadius: 8,
-          marginTop: 8,
-        }}
-      >
+      <ToggleField
+        label={t("cleanup.deleteFilesLabel")}
+        description={t("cleanup.deleteFilesDescription")}
+        checked={choice.deleteGames}
+        // Turning it off also drops the saves choice, which depends on it.
+        onChange={(on) => setChoice({ ...NOTHING, deleteGames: on })}
+      />
+      {choice.deleteGames && (
         <ToggleField
-          label={t("cleanup.deleteFilesLabel")}
-          description={t("cleanup.deleteFilesDescription")}
-          checked={deleteFiles}
-          onChange={setDeleteFiles}
+          label={t("cleanup.deleteSavesLabel")}
+          description={t("cleanup.deleteSavesDescription")}
+          checked={choice.deleteSaves}
+          onChange={(on) => setChoice({ deleteGames: true, deleteSaves: on })}
         />
-      </div>
+      )}
+      {choice.deleteSaves && (
+        <div style={{ marginTop: 12 }}>
+          <SaveLossWarning text={t("cleanup.savesWarning")} />
+        </div>
+      )}
     </ConfirmModal>
   );
 };

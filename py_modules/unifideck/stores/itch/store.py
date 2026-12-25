@@ -100,6 +100,17 @@ class ItchStore(BrowserAuthRebuildMixin, StoreBase):
             self._bus, orchestrator, self._daemon, lambda: getattr(self, "_edge", None),
         )
 
+    async def installed_folders(self) -> dict[str, str]:
+        """``{game_id: folder}`` of the installed games, from butler's records."""
+        if not self.cli_path or not self._daemon.has_database:
+            return {}
+        caves = await self._library.installed_map()
+        return {gid: str(cave["install_path"]) for gid, cave in caves.items()}
+
+    async def stop_daemon(self) -> None:
+        """Stop butler, so its database can be deleted. It restarts on demand."""
+        await self._daemon.shutdown()
+
     async def is_available(self) -> bool:
         """Signed in = butler holds a profile (a local read, no network)."""
         if not self.cli_path or not self._daemon.has_database:

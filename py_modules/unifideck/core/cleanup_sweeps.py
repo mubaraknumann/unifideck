@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+from unifideck.core.cleanup_scope import DEVICE_IDENTITY
 from unifideck.core.safe_delete import safe_rmtree
 
 logger = logging.getLogger(__name__)
@@ -51,7 +52,12 @@ _AUTH_DATA_CANDIDATES = (
 # Xbox PC credential folder is 0700 and the next sign-in reuses it.
 _AUTH_DATA_DIRS = (
     "~/.local/share/unifideck/xbox_pc/credentials",
+    # Licences for offline play, issued to the signed-in account. The next
+    # online launch stores them again.
+    "~/.local/share/unifideck/xbox_pc/license-cache",
 )
+# ``nile``'s unreadable sign-ins, set aside by ``cli_credentials``.
+_AUTH_QUARANTINE = ("~/.config/nile", "user.json.corrupt-*")
 # The Xbox PC verified gamertag goes with the credentials it describes.
 _AUTH_DATA_EXTRA = (
     "~/.local/share/unifideck/xbox_pc/state/account.json",
@@ -202,16 +208,29 @@ def sweep_auth_data() -> int:
             logger.exception("[cleanup] unlink(%s) failed", p)
     for raw in _AUTH_DATA_DIRS:
         count += _empty_credential_dir(Path(raw).expanduser())
+    folder, pattern = _AUTH_QUARANTINE
+    for path in Path(folder).expanduser().glob(pattern):
+        if _delete_entry(path):
+            count += 1
     return count
 
 
 def _empty_credential_dir(folder: Path) -> int:
-    """Delete every file in ``folder`` (not the folder). Never follows a symlink."""
+    """Delete every file in ``folder`` (not the folder). Never follows a symlink.
+
+    The files that identify the device rather than the account stay
+    (``cleanup_scope.DEVICE_IDENTITY``).
+    """
+    data_dir = Path("~/.local/share/unifideck").expanduser()
     if folder.is_symlink() or not folder.is_dir():
         return 0
     count = 0
     for entry in folder.iterdir():
         if entry.is_dir() and not entry.is_symlink():
+            continue
+        if entry.is_relative_to(data_dir) and str(
+            entry.relative_to(data_dir),
+        ) in DEVICE_IDENTITY:
             continue
         if _delete_entry(entry):
             count += 1
@@ -223,8 +242,8 @@ def sweep_data_dir(keep: frozenset[str]) -> int:
 
     Iterating-and-deleting (rather than an explicit unlink list) means new
     state files added later are swept automatically — the wipe stays
-    complete by construction. ``keep`` is preserved (destructive mode passes
-    an empty set, reclaiming the prefixes and local saves).
+    complete by construction. ``keep`` comes from
+    ``cleanup_scope.CleanupScope``; the device-identity files stay in any case.
     """
     data_dir = Path("~/.local/share/unifideck").expanduser()
     if not data_dir.is_dir():
@@ -233,9 +252,24 @@ def sweep_data_dir(keep: frozenset[str]) -> int:
     for entry in data_dir.iterdir():
         if entry.name in keep:
             continue
-        if _delete_entry(entry):
+        if _delete_except(entry, data_dir, DEVICE_IDENTITY):
             count += 1
     return count
+
+
+def _delete_except(entry: Path, base: Path, keep: frozenset[str]) -> bool:
+    """Delete ``entry`` but not the files in ``keep`` (paths under ``base``)."""
+    rel = str(entry.relative_to(base))
+    if rel in keep and entry.is_file():
+        return False
+    holds_kept = entry.is_dir() and not entry.is_symlink() and any(
+        k.startswith(f"{rel}/") and (base / k).is_file() for k in keep
+    )
+    if not holds_kept:
+        return _delete_entry(entry)
+    for child in entry.iterdir():
+        _delete_except(child, base, keep)
+    return True
 
 
 def _iter_external_prefixes(id_map: str, data_dir: str) -> Iterator[str]:
@@ -261,7 +295,7 @@ def _iter_external_prefixes(id_map: str, data_dir: str) -> Iterator[str]:
             yield str(recorded)
 
 
-def sweep_external_prefixes() -> int:
+def sweep_external_prefixes(id_maps: tuple[str, ...] = _WRAPPER_ID_MAPS) -> int:
     """Delete per-game prefixes recorded *outside* the data dir.
 
     A wrapper-store game installed to SD/custom storage records an absolute
@@ -276,7 +310,7 @@ def sweep_external_prefixes() -> int:
     """
     data_dir = str(Path("~/.local/share/unifideck").expanduser())
     count = 0
-    for id_map in _WRAPPER_ID_MAPS:
+    for id_map in id_maps:
         for prefix in _iter_external_prefixes(id_map, data_dir):
             if safe_rmtree(prefix):
                 count += 1
@@ -356,12 +390,16 @@ def sweep_stale_install_records(drop_gog_manifests: bool) -> int:
     return count
 
 
-def sweep_config_auth() -> int:
+def sweep_config_auth(keep_gog_support: bool = False) -> int:
     """Delete Unifideck-owned store creds under ``~/.config/unifideck``.
 
     The live GOG refresh token sits at ``gog_credentials.json`` /
     ``gogdl_auth.json`` (top level), so a GOG login otherwise survives
     "Delete all data". Removes those plus the Unifideck gogdl config dir.
+
+    ``keep_gog_support`` deletes only the files directly in that dir, where
+    the sign-in is, and keeps its folders: installed GOG games start with the
+    support files and redistributables in them.
     """
     base = Path("~/.config/unifideck").expanduser()
     count = 0
@@ -375,6 +413,16 @@ def sweep_config_auth() -> int:
             logger.exception("[cleanup] unlink(%s) failed", p)
     for name in _CONFIG_AUTH_DIRS:
         d = base / name
-        if d.is_dir() and not d.is_symlink() and safe_rmtree(d):
+        if not d.is_dir() or d.is_symlink():
+            continue
+        if keep_gog_support:
+            count += sum(_delete_entry(f) for f in d.iterdir() if f.is_file())
+        elif safe_rmtree(d):
             count += 1
     return count
+
+
+def sweep_user_cache() -> int:
+    """Delete ``~/.cache/unifideck`` (old installers, observed save sizes)."""
+    cache = Path("~/.cache/unifideck").expanduser()
+    return int(cache.is_dir() and _delete_entry(cache))

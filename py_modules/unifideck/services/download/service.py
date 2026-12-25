@@ -416,6 +416,19 @@ class DownloadService(_WorkerMixin):
             await self._save_history()
         return removed
 
+    async def reset(self) -> None:
+        """Cancel everything and forget the queue and the history.
+
+        For "Remove all Unifideck data": a queue or history left in memory is
+        written back to disk by the next change.
+        """
+        for item in [*self._queue, *self._running.values()]:
+            await self.cancel(item.store, item.game_id)
+        self._queue = []
+        self._finished = []
+        await self._save_queue()
+        await self._save_history()
+
     def set_on_complete_callback(self, callback: Any) -> None:
         """Register a post-install callback invoked by the worker.
 

@@ -8,11 +8,14 @@ download pipeline.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
 from pathlib import Path
 from typing import Any
+
+from unifideck.core.manifest import DEFAULT_MANIFEST_FILENAME, write_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +81,51 @@ def load_install_info(game_id: str) -> dict[str, Any] | None:
     except Exception as exc:
         logger.debug("[GameVaultInstaller] Could not read marker: %s", exc)
     return None
+
+
+async def mark_install_dir(
+    game_id: str, title: str, install_path: str, exe_path: str,
+) -> None:
+    """Drop the ownership marker every other store leaves in a game folder.
+
+    ``core.marker_sweep`` finds a folder by it when the record here is lost.
+    """
+    relative = ""
+    if exe_path and Path(exe_path).is_relative_to(install_path):
+        relative = str(Path(exe_path).relative_to(install_path))
+    await write_manifest(
+        install_dir=install_path, store="gamevault", store_id=game_id,
+        title=title, executable_relative=relative,
+    )
+
+
+async def record_install(
+    game_id: str, *, title: str, install_path: str, exe_path: str,
+    archive_path: str,
+) -> None:
+    """Record a finished install, here and in the game folder itself."""
+    save_install_info(
+        game_id, title=title, install_path=install_path, exe_path=exe_path,
+        archive_path=archive_path,
+    )
+    await mark_install_dir(game_id, title, install_path, exe_path)
+
+
+async def mark_older_installs(installed: dict[str, dict[str, Any]]) -> None:
+    """Mark the folders of games installed before the marker existed."""
+    for game_id, info in installed.items():
+        folder = str(info.get("install_path") or "")
+        if not folder or not await asyncio.to_thread(_needs_marker, folder):
+            continue
+        await mark_install_dir(
+            game_id, str(info.get("title") or game_id), folder,
+            str(info.get("exe_path") or ""),
+        )
+
+
+def _needs_marker(folder: str) -> bool:
+    path = Path(folder)
+    return path.is_dir() and not (path / DEFAULT_MANIFEST_FILENAME).exists()
 
 
 def remove_install_info(game_id: str) -> None:

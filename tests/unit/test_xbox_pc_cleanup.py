@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from unifideck.core.cleanup_scope import CleanupScope
 from unifideck.core import marker_sweep
 from unifideck.launcher.xbox_pc.install_records import write_install_record
 from unifideck.rpc.mixins.sync import SyncRPCMixin
@@ -47,7 +48,7 @@ async def test_keeping_games_keeps_the_xbox_pc_folder(home: Path) -> None:
     (data / "xbox_pc/installed/9PK087LNGJC5.json").write_text("{}")
     (data / "library_cache.json").write_text("{}")
 
-    await SyncRPCMixin()._wipe_data_dir(delete_files=False)
+    await SyncRPCMixin()._wipe_data_dir(CleanupScope())
 
     assert (data / "xbox_pc/installed/9PK087LNGJC5.json").exists()
     assert not (data / "library_cache.json").exists()
@@ -57,7 +58,7 @@ async def test_destructive_cleanup_removes_the_xbox_pc_folder(home: Path) -> Non
     data = home / ".local/share/unifideck"
     (data / "xbox_pc/installed").mkdir(parents=True)
 
-    await SyncRPCMixin()._wipe_data_dir(delete_files=True)
+    await SyncRPCMixin()._wipe_data_dir(CleanupScope(True, True))
 
     assert not (data / "xbox_pc").exists()
 

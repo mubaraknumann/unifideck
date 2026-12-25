@@ -117,6 +117,13 @@ class SizeCache:
             unknown = dict(self._unknown)
         await asyncio.to_thread(self._write, snapshot, unknown)
 
+    async def clear(self) -> None:
+        """Forget everything, in memory and on disk."""
+        async with self._lock:
+            self._data, self._unknown = {}, {}
+        with contextlib.suppress(OSError):
+            await asyncio.to_thread(Path(self._path).unlink, True)
+
     async def forget_store(self, store: str) -> None:
         """Drop every size and failed lookup recorded for ``store``."""
         prefix = f"{store}:"

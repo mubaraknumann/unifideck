@@ -332,6 +332,16 @@ def parse_global_default_compat_tool(content: str) -> str:
     return name_match.group(1) if name_match else ""
 
 
+def compat_tool_rows(content: str) -> dict[int, str]:
+    """``{unsigned appid: tool}`` of ``CompatToolMapping``; 0 is the default."""
+    marker_pos = content.find('"CompatToolMapping"') if content else -1
+    if marker_pos < 0:
+        return {}
+    block = _extract_kv_block(content, marker_pos)
+    rows = re.findall(r'"(\d+)"\s*\{[^{}]*?"name"\s+"([^"]*)"', block)
+    return {int(app_id): name for app_id, name in rows if name}
+
+
 def compat_tool_names(content: str) -> set[str]:
     """Every tool name in ``CompatToolMapping``: per-app rows and the default."""
     if not content:

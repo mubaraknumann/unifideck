@@ -28,7 +28,9 @@ import shutil
 import time
 from pathlib import Path
 
-from . import ge_installer, ge_marker, ge_repair, ge_selection_ledger, proton_integrity
+from unifideck.utils import vdf_compat
+
+from . import ge_installer, ge_marker, ge_repair, ge_selection_ledger, proton_integrity, selector
 from .external_ge import parse_ge_version
 from .ge_install_lock import install_lock
 
@@ -133,15 +135,45 @@ def prune_old_ges(now: float | None = None) -> list[str]:
             "are recorded for %d days first", RECENT_SELECTION_DAYS,
         )
         return []
-    removed: list[str] = []
     with install_lock():
         ours = _ours(ge_installer.COMPAT_TOOLS_DIR)
-        keep = _keep_set(set(ours), now)
-        for tag in sorted(set(ours) - keep, key=lambda t: parse_ge_version(t) or (0, 0)):
-            path = ours[tag]
-            if in_use_by_process(path):
-                logger.info("[ge_prune] keeping %s: a running process uses it", tag)
-                continue
-            if _remove(tag, path):
-                removed.append(tag)
+        return _remove_unkept(ours, _keep_set(set(ours), now))
+
+
+def prune_all_unused(foreign_shortcuts: set[int]) -> list[str]:
+    """Remove every GE-Proton we installed that nothing outside Unifideck uses.
+
+    For "Remove all Unifideck data" with the games: no version is kept for
+    being new or recently used. The ownership and running-process rules still
+    hold, and so does a choice made in Steam for one of its own games, for
+    ``foreign_shortcuts`` (unsigned appids) or as the default.
+    """
+    rows = vdf_compat.compat_tool_rows(selector._read_steam_config_vdf())
+    if not rows:
+        logger.warning(
+            "[ge_prune] Steam's Proton choices could not be read from "
+            "config/config.vdf; removing no GE-Proton version",
+        )
+        return []
+    # Steam keeps the choice of a shortcut that is gone, so a non-Steam appid
+    # (2**31 and up) counts only when its shortcut still exists.
+    used = {
+        tool for app_id, tool in rows.items()
+        if app_id < 0x80000000 or app_id in foreign_shortcuts
+    }
+    with install_lock():
+        ours = _ours(ge_installer.COMPAT_TOOLS_DIR)
+        return _remove_unkept(ours, ge_repair.resolve_ge_tags(used))
+
+
+def _remove_unkept(ours: dict[str, Path], keep: set[str]) -> list[str]:
+    """Remove ``ours`` minus ``keep`` and whatever a process still uses."""
+    removed: list[str] = []
+    for tag in sorted(set(ours) - keep, key=lambda t: parse_ge_version(t) or (0, 0)):
+        path = ours[tag]
+        if in_use_by_process(path):
+            logger.info("[ge_prune] keeping %s: a running process uses it", tag)
+            continue
+        if _remove(tag, path):
+            removed.append(tag)
     return removed

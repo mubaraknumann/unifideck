@@ -10,13 +10,18 @@ state. ``SyncRPCMixin`` mixes this in, so the public RPC surface
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
-from unifideck.core import cleanup_sweeps, marker_sweep
+from unifideck.core import cleanup_sweeps
+from unifideck.core.cleanup_scope import CleanupScope
 from unifideck.core.compat_bridge import to_unsigned
-from unifideck.core.safe_delete import safe_rmtree
 from unifideck.rpc.mixins.cleanup_finalize import _CleanupFinalizeMixin
+from unifideck.services import full_cleanup
+from unifideck.services.shortcut.store_removal import remove_store_shortcuts
+
+from ._storage_paths import _size_cache_file
 
 logger = logging.getLogger(__name__)
 
@@ -78,103 +83,6 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
         payload["launcher_path"] = launcher_path
         return payload
 
-    async def _delete_install_dir(self, install_dir: str) -> bool:
-        """rm -rf a recorded game install directory.
-
-        ``install_dir`` is a ``games.map`` ``work_dir`` — i.e. a directory we
-        recorded for a game we manage — so any location is fair game (SD
-        card, ``/mnt`` libraries, user-picked folders). The old substring
-        allowlist (``/Games/``, ``/Epic`` …) silently skipped custom paths;
-        :func:`safe_rmtree` instead guards structurally (rejects ``/``,
-        ``$HOME``, ancestors of ``$HOME``, and shallow paths).
-        """
-        import asyncio
-        from pathlib import Path
-
-        if not install_dir:
-            return False
-        if not await asyncio.to_thread(Path(install_dir).is_dir):
-            return False
-        return await asyncio.to_thread(safe_rmtree, install_dir)
-
-    @staticmethod
-    def _collect_unifideck_app_ids(shortcut_svc: Any) -> list[int]:
-        """Union of app_ids from shortcuts.vdf (tagged) and games.map.
-
-        Pulls the canonical Unifideck-owned app_id set from the
-        persisted shortcut state — not the volatile sync cache —
-        so cleanup works even when no sync has run this session.
-        """
-        ids: set[int] = set()
-        ids.update(CleanupRPCMixin._collect_ids_from_shortcuts_vdf(shortcut_svc))
-        ids.update(CleanupRPCMixin._collect_ids_from_games_map(shortcut_svc))
-        return sorted(ids)
-
-    @staticmethod
-    def _collect_ids_from_shortcuts_vdf(shortcut_svc: Any) -> set[int]:
-        """Walk ``shortcuts.vdf`` and return appids of Unifideck entries."""
-        from unifideck.services.shortcut.games_map import UNIFIDECK_TAG
-        from unifideck.services.shortcut.launch_options import is_unifideck_shortcut
-
-        ids: set[int] = set()
-        shortcuts = getattr(shortcut_svc, "_shortcuts", None) or {}
-        root = shortcuts.get("shortcuts") if isinstance(shortcuts, dict) else None
-        if not isinstance(root, dict):
-            return ids
-        launcher = getattr(shortcut_svc, "_launcher_path", "") or ""
-        for entry in root.values():
-            if not isinstance(entry, dict):
-                continue
-            if not cleanup_sweeps.is_unifideck_owned(
-                entry, UNIFIDECK_TAG, is_unifideck_shortcut, launcher,
-            ):
-                continue
-            app_id = entry.get("appid")
-            if isinstance(app_id, int):
-                ids.add(app_id)
-        return ids
-
-    @staticmethod
-    def _collect_ids_from_games_map(shortcut_svc: Any) -> set[int]:
-        """Pull non-zero appids out of the games.map manifest."""
-        ids: set[int] = set()
-        games_map = getattr(shortcut_svc, "_games_map", None) or {}
-        if not isinstance(games_map, dict):
-            return ids
-        for entry in games_map.values():
-            app_id = getattr(entry, "app_id", 0)
-            if isinstance(app_id, int) and app_id != 0:
-                ids.add(app_id)
-        return ids
-
-    async def _cleanup_one_app_id(
-        self,
-        app_id: int,
-        delete_files: bool,
-        shortcut_svc: Any,
-    ) -> tuple[int | None, bool]:
-        """Per-app_id cleanup: returns (removed_app_id_or_None, files_deleted)."""
-        install_dir: str | None = None
-        if delete_files:
-            games_map = getattr(shortcut_svc, "_games_map", None) or {}
-            if isinstance(games_map, dict):
-                for entry in games_map.values():
-                    if getattr(entry, "app_id", 0) == app_id:
-                        install_dir = getattr(entry, "work_dir", None)
-                        break
-
-        removed_id: int | None = None
-        try:
-            if await shortcut_svc.remove_game(app_id):
-                removed_id = app_id
-        except Exception:
-            logger.exception("[cleanup] remove_game(%s) failed", app_id)
-
-        files_deleted = False
-        if delete_files and install_dir:
-            files_deleted = await self._delete_install_dir(install_dir)
-        return removed_id, files_deleted
-
     @staticmethod
     def _nonunifideck_unsigned_appids(shortcut_svc: Any) -> set[int]:
         """Unsigned appids of currently-present *non-Unifideck* shortcuts.
@@ -215,8 +123,6 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
         any shortcut — so other launchers' live art (``keep_appids``)
         survives but everything else non-Steam is removed.
         """
-        import asyncio
-
         artwork = getattr(self.services, "artwork", None)
         grid_dir = getattr(artwork, "grid_dir", None) if artwork else None
         if not grid_dir:
@@ -285,148 +191,114 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
         files the ``is_available`` probes read guarantees the stores
         report signed-out afterward.
         """
-        import asyncio
-
         return await asyncio.to_thread(cleanup_sweeps.sweep_auth_data)
 
     async def perform_full_cleanup(
-        self, delete_files: bool = False,
+        self, delete_files: bool = False, delete_saves: bool = False,
     ) -> dict[str, Any]:
-        """Wipe every Unifideck-managed shortcut, artwork, auth, and cache.
+        """Remove what the user chose; ``core/cleanup_scope.py`` has the table.
 
-        Pulls the Unifideck app_id set from the persisted shortcut
-        state (``shortcuts.vdf`` + ``games.map``) — not the volatile
-        sync cache — so cleanup works even when no sync has run in
-        the current process. Removes shortcuts (+ optional install
-        dirs under a safe root), wipes orphaned non-Steam grid art,
-        signs out of every store, deletes persisted credentials, and
-        clears every cache namespace.
+        Always removes every shortcut, the artwork, each store's sign-in and
+        the caches. ``delete_files`` adds the installed games and their
+        records, playtime and the GE-Proton versions nothing else uses.
+        ``delete_saves``, only with it, adds Proton prefixes, local saves and
+        save backups.
 
         Returns the result data only (no ``success``/``error`` keys);
         the RPC wrapper adds the envelope. On failure, raises
         ``RuntimeError`` and the wrapper converts it to a typed
         ``internal_error`` envelope.
         """
-        logger.info("[cleanup] starting (delete_files=%s)", delete_files)
+        scope = CleanupScope(bool(delete_files), bool(delete_saves))
+        logger.info("[cleanup] starting (%s)", scope)
         shortcut_svc = getattr(self.services, "shortcut", None)
         if shortcut_svc is None:
             raise RuntimeError("shortcut service unavailable")
-
-        await shortcut_svc._load_shortcuts()
-        await shortcut_svc._load_games_map()
-
-        import asyncio
-
-        # Collect the library roots from install records *now* — the data-dir
-        # wipe below deletes games.map (one of the sources). The marked-dir
-        # sweep that uses them runs as the very last step, after all other
-        # deletion, to avoid racing the rest of the wipe.
-        install_roots = (
-            await asyncio.to_thread(marker_sweep.collect_install_roots)
-            if delete_files
-            else set()
-        )
-
-        app_ids = self._collect_unifideck_app_ids(shortcut_svc)
-        logger.info("[cleanup] %d candidate app_ids", len(app_ids))
-        deleted_app_ids, deleted_files_count = await self._remove_shortcuts(
-            shortcut_svc, app_ids, delete_files,
-        )
-        wiped = await self._wipe_residual_data(shortcut_svc)
-        residual_total = await self._purge_local_state(delete_files)
-
-        # LAST step (destructive only): delete every Unifideck-marked install
-        # dir under the recorded roots — orphan stubs, out-of-default-root
-        # games, and custom locations that the games.map pass above can't
-        # reach. Runs after everything else so it never races the wipe.
-        marked = (
-            await asyncio.to_thread(marker_sweep.sweep_all, install_roots)
-            if delete_files
-            else 0
-        )
-
+        found = await self._prepare_cleanup(shortcut_svc, scope)
+        removed_ids = await self._remove_all_shortcuts(shortcut_svc, scope)
+        foreign = self._nonunifideck_unsigned_appids(shortcut_svc)
+        wiped = await self._wipe_residual_data(foreign)
+        failed, protons = await self._purge_local_state(scope, found, foreign)
         # Only now is the live process told: drop the in-memory library and
         # size memo, prune the CLI install records the sweep above needed
         # intact, and announce each cleared game so the UI stops showing
-        # games whose files are gone. Best-effort — never raises.
-        pruned = await self._finalize_wipe(delete_files)
-
-        logger.info("[cleanup] complete")
+        # games whose files are gone. Best-effort: never raises.
+        pruned = await self._finalize_wipe(scope.delete_games)
+        logger.info(
+            "[cleanup] complete: %d shortcut(s), %d GE-Proton version(s), "
+            "folders left: %s", len(removed_ids), protons, failed or "none",
+        )
         return {
-            "deleted_games": len(deleted_app_ids),
-            "deleted_files_count": deleted_files_count + marked,
+            "deleted_games": len(removed_ids),
             "deleted_artwork_count": wiped["artwork"],
             "logged_out_count": wiped["logged_out"],
             "deleted_stray_files_count": wiped["stray"],
-            "deleted_residual_count": residual_total + pruned,
-            "deleted_app_ids": deleted_app_ids,
+            "deleted_residual_count": pruned + protons,
+            "deleted_app_ids": removed_ids,
+            "failed_folders": failed,
         }
 
-    async def _purge_local_state(self, delete_files: bool) -> int:
-        """Delete residual data-dir state, config creds, and clear caches.
+    def _cleanup_config(self) -> Any:
+        return getattr(self, "config", None)
 
-        Returns the total residual entry count (data-dir + config-auth +
-        external prefixes). Grouped out of ``perform_full_cleanup`` so that
-        orchestrator stays under the fan-out gate.
-
-        Both modes wipe residual state + Unifideck-owned store creds the old
-        flow left behind (library cache, shortcut registry, download history,
-        playtime, Ubisoft maps/db/cache, GOG refresh token, …). Destructive
-        additionally removes prefixes/ + saves/ (the ~20 GB).
-        """
-        # Destructive: external (SD/custom) Ubisoft prefixes are recorded in
-        # the id_map, which the data-dir wipe is about to delete — read and
-        # remove those out-of-tree prefixes first so they aren't orphaned.
-        external_prefixes = (
-            await self._delete_external_prefixes() if delete_files else 0
+    async def _prepare_cleanup(
+        self, shortcut_svc: Any, scope: CleanupScope,
+    ) -> full_cleanup.GameFolders | None:
+        """Stop running work; find the games while their records exist."""
+        await full_cleanup.stop_running_work(self.services, self.sync_service)
+        await shortcut_svc._load_games_map()
+        if not scope.delete_games:
+            return None
+        return await full_cleanup.find_game_folders(
+            self.registry, shortcut_svc._games_map, self._cleanup_config(),
         )
-        residual = await self._wipe_data_dir(delete_files)
-        residual += await self._wipe_config_auth()
+
+    async def _purge_local_state(
+        self, scope: CleanupScope, found: full_cleanup.GameFolders | None,
+        foreign: set[int],
+    ) -> tuple[list[str], int]:
+        """Delete game folders, state, logins and caches.
+
+        Returns the folders that are left and how many Protons were removed.
+        """
+        await full_cleanup.quiet_databases(self.registry, self.services, scope)
+        failed: list[str] = []
+        if found is not None:
+            failed = await asyncio.to_thread(full_cleanup.delete_games, found, scope)
+        await self._wipe_data_dir(scope)
+        await self._wipe_config_auth(keep_gog_support=not scope.delete_games)
         self._clear_all_caches()
-        return residual + external_prefixes
-
-    async def _remove_shortcuts(
-        self, shortcut_svc: Any, app_ids: list[int], delete_files: bool,
-    ) -> tuple[list[int], int]:
-        """Remove every candidate shortcut (+ optional install dir).
-
-        Suppresses the per-removal artwork handler for the duration of
-        the loop: each ``remove_game`` emits ``SHORTCUT_REMOVED`` (whose
-        handlers are awaited), which would otherwise glob-and-delete the
-        grid dir once per game. The single ``_delete_nonsteam_artwork``
-        sweep clears all of it — current art AND orphans — in one pass.
-        """
-        deleted_app_ids: list[int] = []
-        deleted_files_count = 0
-        artwork_svc = getattr(self.services, "artwork", None)
-        if artwork_svc is not None:
-            artwork_svc._suppress_removal_cleanup = True
-        try:
-            for app_id in app_ids:
-                removed_id, files_deleted = await self._cleanup_one_app_id(
-                    app_id, delete_files, shortcut_svc,
-                )
-                if removed_id is not None:
-                    deleted_app_ids.append(removed_id)
-                if files_deleted:
-                    deleted_files_count += 1
-        finally:
-            if artwork_svc is not None:
-                artwork_svc._suppress_removal_cleanup = False
-        logger.info(
-            "[cleanup] removed %d shortcuts, %d install dirs",
-            len(deleted_app_ids), deleted_files_count,
+        protons = await full_cleanup.after_wipe(
+            self.registry, self.services, scope,
+            size_cache_path=_size_cache_file(self._cleanup_config()),
+            foreign_shortcuts=foreign,
         )
-        return deleted_app_ids, deleted_files_count
+        return failed, protons
 
-    async def _wipe_residual_data(self, shortcut_svc: Any) -> dict[str, int]:
+    async def _remove_all_shortcuts(
+        self, shortcut_svc: Any, scope: CleanupScope,
+    ) -> list[int]:
+        """Remove every shortcut we made, in one write; return their appids.
+
+        No per-game ``SHORTCUT_REMOVED``: the artwork goes in one sweep after.
+        The launch rows of kept games stay (``store_removal`` says why).
+        """
+        known = [e.app_id for e in shortcut_svc._games_map.values() if e.app_id]
+        if scope.delete_games:
+            shortcut_svc._games_map.clear()
+        removed: list[int] = await remove_store_shortcuts(
+            shortcut_svc, None, include_helpers=True, known_ids=known,
+        )
+        await shortcut_svc._save_all()
+        return removed
+
+    async def _wipe_residual_data(self, keep_appids: set[int]) -> dict[str, int]:
         """Wipe orphaned artwork, sign out stores, delete auth, reset flags.
 
         Shortcut removal already dropped our entries from ``_shortcuts``,
         so the artwork keep-set is exactly the foreign shortcuts that
         remain (other launchers' live art).
         """
-        keep_appids = self._nonunifideck_unsigned_appids(shortcut_svc)
         artwork = await self._delete_nonsteam_artwork(keep_appids)
         logged_out = await self._logout_all_stores()
         stray = await self._delete_auth_data()
@@ -445,79 +317,19 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
             except Exception:
                 logger.exception("[cleanup] cache.clear(%s) failed", name)
 
-    # Names directly under ``~/.local/share/unifideck`` that hold playable
-    # game data — kept in non-destructive mode so "installed games stay on
-    # disk and can be re-synced" (per the modal). Destructive removes these
-    # too (this is where the ~20 GB of Proton prefixes lives).
-    # Non-destructive cleanup keeps the games, so it must also keep the only
-    # index into them. A wrapper store's id map is what maps a game uid to
-    # the prefix its files live in — and those resolvers deliberately never
-    # guess a path from a uid (a reconstructed path once stamped a marker
-    # into a directory no launch opened, wedging the prefix in a reset loop).
-    # Deleting the map while keeping ``prefixes/`` therefore turned every
-    # installed wrapper-store game into an unreachable multi-GB orphan:
-    # exactly the stale data this flow exists to remove.
-    _DATA_DIR_KEEP_WHEN_KEEPING_GAMES = frozenset(
-        {
-            "prefixes",
-            "saves",
-            "save_backups",
-            "ubisoft_id_map.json",
-            "battlenet_id_map.json",
-            # Xbox PC: the install records index the games (and their
-            # ``installRoot`` is what destructive cleanup deletes), and the
-            # runtime is 1.5 GB. Credentials inside it are removed by the
-            # auth sweep, not here.
-            "xbox_pc",
-        },
-    )
+    async def _wipe_data_dir(self, scope: CleanupScope) -> int:
+        """Delete everything under ``~/.local/share/unifideck`` but the kept.
 
-    async def _wipe_data_dir(self, delete_files: bool) -> int:
-        """Delete residual state under ``~/.local/share/unifideck``.
-
-        Both modes wipe everything the old flow left behind — library cache,
-        shortcut registry, download queue/history, playtime/activity dbs,
-        Ubisoft maps/db/installer cache, settings, launch logs — so the
-        modal's "removes cached data" promise actually holds. Non-destructive
-        preserves :data:`_DATA_DIR_KEEP_WHEN_KEEPING_GAMES`; destructive keeps
-        nothing, reclaiming the prefixes and local saves.
-
-        Iterating-and-deleting (rather than an explicit unlink list) means new
-        state files added later are swept automatically — the wipe stays
-        complete by construction.
+        By exclusion, so new state files are swept automatically and the
+        modal's "cached data" promise holds without a list to maintain.
         """
-        import asyncio
-
-        keep = (
-            frozenset()
-            if delete_files
-            else self._DATA_DIR_KEEP_WHEN_KEEPING_GAMES
+        wiped = await asyncio.to_thread(
+            cleanup_sweeps.sweep_data_dir, scope.kept_entries,
         )
-        wiped = await asyncio.to_thread(cleanup_sweeps.sweep_data_dir, keep)
-        logger.info(
-            "[cleanup] data-dir wipe removed %d entries (delete_files=%s)",
-            wiped, delete_files,
-        )
+        logger.info("[cleanup] data-dir wipe removed %d entries", wiped)
         return wiped
 
-    async def _delete_external_prefixes(self) -> int:
-        """Delete per-game prefixes recorded *outside* the data dir.
-
-        Ubisoft games installed to SD/custom storage record an absolute
-        ``prefix_path`` in ``ubisoft_id_map.json`` that lives outside
-        ``~/.local/share/unifideck/prefixes`` (e.g. ``~/Games/prefixes/...``
-        or a microSD mount), so the blanket data-dir wipe never reaches them.
-        Read the map and delete each external prefix before the map file is
-        itself removed. Destructive-only.
-        """
-        import asyncio
-
-        wiped = await asyncio.to_thread(cleanup_sweeps.sweep_external_prefixes)
-        if wiped:
-            logger.info("[cleanup] removed %d external prefixes", wiped)
-        return wiped
-
-    async def _wipe_config_auth(self) -> int:
+    async def _wipe_config_auth(self, keep_gog_support: bool = False) -> int:
         """Delete Unifideck-owned store creds under ``~/.config/unifideck``.
 
         The old auth sweep targeted ``gogdl/gog_credentials.json``, but the
@@ -526,6 +338,6 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
         data". Remove those (and the Unifideck gogdl config dir). Leaves the
         user's ``config.json`` and Heroic's ``heroic_gogdl`` untouched.
         """
-        import asyncio
-
-        return await asyncio.to_thread(cleanup_sweeps.sweep_config_auth)
+        return await asyncio.to_thread(
+            cleanup_sweeps.sweep_config_auth, keep_gog_support,
+        )

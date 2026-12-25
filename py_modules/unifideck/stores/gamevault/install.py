@@ -46,8 +46,8 @@ from .archive import extract_archive, mkdir_p, zip_install_size
 from .markers import (
     load_all_install_info,
     load_install_info,
+    record_install,
     remove_install_info,
-    save_install_info,
 )
 from .sources import ArchiveSource, ProgressCallback
 
@@ -158,7 +158,7 @@ class GameVaultInstaller:
                 prefer_native=acquired.prefer_native,
                 title=acquired.title,
             )
-            save_install_info(
+            await record_install(
                 game_id,
                 title=acquired.title,
                 install_path=str(game_dir),
@@ -258,15 +258,21 @@ class GameVaultInstaller:
         install_path = str(info.get("install_path", ""))
         if install_path:
             removed = await asyncio.to_thread(safe_rmtree, install_path)
-            if removed:
-                logger.info(
-                    "[GameVaultInstaller] Removed install dir %s", install_path,
-                )
-            else:
+            if not removed:
+                # Keep the record: it is the only thing that still knows
+                # where the files are.
                 logger.warning(
                     "[GameVaultInstaller] Refused or failed to remove %s",
                     install_path,
                 )
+                return Result(
+                    success=False,
+                    error="uninstall_incomplete_files_remain",
+                    store=STORE_NAME,
+                )
+            logger.info(
+                "[GameVaultInstaller] Removed install dir %s", install_path,
+            )
         remove_install_info(game_id)
         return Result(success=True, store=STORE_NAME)
 

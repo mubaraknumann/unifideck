@@ -1,6 +1,6 @@
 /**
  * The red box shown when deleting Proton files would also delete saves.
- * Shared by the uninstall and the store sign-out dialogs.
+ * Shared by the uninstall, store sign-out and cleanup dialogs.
  */
 import { FC } from "react";
 import type { TFunction } from "i18next";
@@ -15,7 +15,10 @@ export function prefixWarningText(t: TFunction, unuploaded: number): string {
     : t("uninstallModal.warningBody");
 }
 
-export const SaveLossWarning: FC<{ unuploaded: number }> = ({ unuploaded }) => {
+export const SaveLossWarning: FC<{ unuploaded?: number; text?: string }> = ({
+  unuploaded = 0,
+  text,
+}) => {
   const { t } = useTranslation();
   return (
     <div
@@ -36,7 +39,7 @@ export const SaveLossWarning: FC<{ unuploaded: number }> = ({ unuploaded }) => {
       />
       <div style={{ color: UI.dangerText, fontSize: 13, lineHeight: 1.4 }}>
         <strong>{t("uninstallModal.warningTitle")}</strong>{" "}
-        {prefixWarningText(t, unuploaded)}
+        {text ?? prefixWarningText(t, unuploaded)}
       </div>
     </div>
   );
