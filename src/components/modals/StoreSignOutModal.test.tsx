@@ -13,7 +13,10 @@ vi.mock("@decky/ui", () => ({
   ToggleField: "toggle",
 }));
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, vars?: { total?: number; names?: string }) =>
+      vars?.names ? `${vars.total} (${vars.names})` : key,
+  }),
 }));
 vi.mock("./SaveLossWarning", () => ({ SaveLossWarning: "warning" }));
 
@@ -38,7 +41,7 @@ function render(installed: number, always = false): unknown {
   return StoreSignOutModal({
     storeName: "Epic",
     info: {
-      installed_count: installed,
+      installed_titles: Array.from({ length: installed }, (_, i) => `G${i}`),
       prefix_always_deleted: always,
       unuploaded_saves: 0,
     },
@@ -66,6 +69,11 @@ describe("StoreSignOutModal", () => {
       uninstall: false,
       deletePrefixes: false,
     });
+  });
+
+  it("names the installed games next to their count", () => {
+    const text = find(render(2), "div").map((n) => n.props?.children);
+    expect(text).toContain("2 (G0, G1)");
   });
 
   it("never deletes prefixes when the games are kept", () => {

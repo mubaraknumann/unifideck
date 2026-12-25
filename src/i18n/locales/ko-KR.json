@@ -164,7 +164,7 @@
     "signInProblem": "로그인 상태 확인 불가",
     "signOut": "로그아웃",
     "signOutBody": "모든 {{store}} 바로 가기가 Steam에서 제거됩니다.",
-    "signOutInstalled": "설치된 게임: {{total}}",
+    "signOutInstalled": "설치된 게임: {{total}} ({{names}})",
     "signOutKeep": "로그아웃, 게임 보관",
     "signOutUninstall": "로그아웃, 게임 제거",
     "signOutDeleteProton": "관련 Proton 파일 삭제",

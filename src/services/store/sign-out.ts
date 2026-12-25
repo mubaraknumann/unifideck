@@ -17,7 +17,7 @@ const SYNC_COMPLETED = "unifideck-sync-completed";
 
 /** What the sign-out dialog needs to know. */
 export interface SignOutInfo {
-  installed_count: number;
+  installed_titles: string[];
   /** Uninstalling this store's games always deletes their Proton files. */
   prefix_always_deleted: boolean;
   unuploaded_saves: number;

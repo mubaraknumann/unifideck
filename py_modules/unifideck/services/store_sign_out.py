@@ -91,7 +91,7 @@ class StoreSignOut:
     # ── What the dialog shows ───────────────────────────────────────
 
     async def info(self, store: str) -> dict[str, Any]:
-        """Installed count, prefix rule and saves not uploaded yet."""
+        """Installed titles, prefix rule and saves not uploaded yet."""
         installed = self._installed(store)
         count_saves = getattr(
             self._registry.get_store(store), "count_unuploaded_saves", None,
@@ -101,7 +101,7 @@ class StoreSignOut:
             for game_id in installed:
                 unuploaded += await count_saves(game_id)
         return {
-            "installed_count": len(installed),
+            "installed_titles": sorted(installed.values(), key=str.casefold),
             "prefix_always_deleted": store in _PREFIX_IS_THE_GAME,
             "unuploaded_saves": unuploaded,
         }

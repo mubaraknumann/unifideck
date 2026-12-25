@@ -164,7 +164,7 @@
     "signInProblem": "Connexion non vérifiée",
     "signOut": "Se déconnecter",
     "signOutBody": "Tous les raccourcis {{store}} seront retirés de Steam.",
-    "signOutInstalled": "Jeux installés : {{total}}",
+    "signOutInstalled": "Jeux installés : {{total}} ({{names}})",
     "signOutKeep": "Se déconnecter, garder les jeux",
     "signOutUninstall": "Se déconnecter, désinstaller les jeux",
     "signOutDeleteProton": "Supprimer les fichiers Proton associés",

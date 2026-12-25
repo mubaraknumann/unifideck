@@ -164,7 +164,7 @@
     "signInProblem": "Oturum denetlenemedi",
     "signOut": "Çıkış yap",
     "signOutBody": "Tüm {{store}} kısayolları Steam'den kaldırılacak.",
-    "signOutInstalled": "Yüklü oyunlar: {{total}}",
+    "signOutInstalled": "Yüklü oyunlar: {{total}} ({{names}})",
     "signOutKeep": "Çıkış yap, oyunları sakla",
     "signOutUninstall": "Çıkış yap, oyunları kaldır",
     "signOutDeleteProton": "İlişkili Proton dosyalarını sil",

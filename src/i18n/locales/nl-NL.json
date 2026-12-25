@@ -164,7 +164,7 @@
     "signInProblem": "Aanmelding niet te controleren",
     "signOut": "Afmelden",
     "signOutBody": "Alle snelkoppelingen van {{store}} worden uit Steam verwijderd.",
-    "signOutInstalled": "Geïnstalleerde games: {{total}}",
+    "signOutInstalled": "Geïnstalleerde games: {{total}} ({{names}})",
     "signOutKeep": "Afmelden, games bewaren",
     "signOutUninstall": "Afmelden, games deïnstalleren",
     "signOutDeleteProton": "Bijbehorende Proton-bestanden verwijderen",

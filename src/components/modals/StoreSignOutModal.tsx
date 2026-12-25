@@ -38,7 +38,7 @@ export const StoreSignOutModal: FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const [deletePrefixes, setDeletePrefixes] = useState(false);
-  const hasGames = info.installed_count > 0;
+  const hasGames = info.installed_titles.length > 0;
   const confirm = (choice: SignOutChoice): void => {
     closeModal();
     onConfirm(choice);
@@ -55,7 +55,8 @@ export const StoreSignOutModal: FC<Props> = ({
         {hasGames && (
           <div>
             {t("storeConnections.signOutInstalled", {
-              total: info.installed_count,
+              total: info.installed_titles.length,
+              names: info.installed_titles.join(", "),
             })}
           </div>
         )}

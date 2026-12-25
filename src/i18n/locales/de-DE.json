@@ -164,7 +164,7 @@
     "signInProblem": "Anmeldung nicht prüfbar",
     "signOut": "Abmelden",
     "signOutBody": "Alle {{store}}-Verknüpfungen werden aus Steam entfernt.",
-    "signOutInstalled": "Installierte Spiele: {{total}}",
+    "signOutInstalled": "Installierte Spiele: {{total}} ({{names}})",
     "signOutKeep": "Abmelden, Spiele behalten",
     "signOutUninstall": "Abmelden, Spiele deinstallieren",
     "signOutDeleteProton": "Zugehörige Proton-Dateien löschen",

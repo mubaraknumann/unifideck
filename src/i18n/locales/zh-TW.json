@@ -164,7 +164,7 @@
     "signInProblem": "無法檢查登入狀態",
     "signOut": "登出",
     "signOutBody": "所有 {{store}} 捷徑都將從 Steam 移除。",
-    "signOutInstalled": "已安裝的遊戲：{{total}}",
+    "signOutInstalled": "已安裝的遊戲：{{total}}（{{names}}）",
     "signOutKeep": "登出並保留遊戲",
     "signOutUninstall": "登出並解除安裝遊戲",
     "signOutDeleteProton": "刪除相關的 Proton 檔案",

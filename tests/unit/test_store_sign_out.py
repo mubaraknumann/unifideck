@@ -212,6 +212,12 @@ async def test_one_failed_uninstall_does_not_stop_the_rest(
     assert await env.on_disk() == {-103, -104}
 
 
+async def test_info_names_the_installed_games(env: SimpleNamespace) -> None:
+    env.sync._all_games["epic"].append(_game("epic", "also", -140, installed=True))
+    info = await env.service.info("epic")
+    assert info["installed_titles"] == ["ALSO", "KEPT"]
+
+
 async def test_battlenet_always_deletes_the_prefix(env: SimpleNamespace) -> None:
     env.registry._stores["battlenet"] = env.store
     env.sync._all_games["battlenet"] = [_game("battlenet", "w3", -120, installed=True)]

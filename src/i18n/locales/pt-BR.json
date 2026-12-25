@@ -164,7 +164,7 @@
     "signInProblem": "Não foi possível verificar o login",
     "signOut": "Sair",
     "signOutBody": "Todos os atalhos de {{store}} serão removidos do Steam.",
-    "signOutInstalled": "Jogos instalados: {{total}}",
+    "signOutInstalled": "Jogos instalados: {{total}} ({{names}})",
     "signOutKeep": "Sair e manter os jogos",
     "signOutUninstall": "Sair e desinstalar os jogos",
     "signOutDeleteProton": "Excluir os arquivos do Proton associados",

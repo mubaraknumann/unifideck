@@ -164,7 +164,7 @@
     "signInProblem": "Couldn't check sign-in",
     "signOut": "Sign out",
     "signOutBody": "All {{store}} shortcuts will be removed from Steam.",
-    "signOutInstalled": "Installed games: {{total}}",
+    "signOutInstalled": "Installed games: {{total}} ({{names}})",
     "signOutKeep": "Sign out, keep games",
     "signOutUninstall": "Sign out, uninstall games",
     "signOutDeleteProton": "Delete associated Proton files",

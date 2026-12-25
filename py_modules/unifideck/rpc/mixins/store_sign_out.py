@@ -43,7 +43,7 @@ class StoreSignOutRPCMixin:
     async def get_store_sign_out_info(self, store: str) -> dict[str, Any]:
         """What the sign-out dialog asks about.
 
-        ``{installed_count, prefix_always_deleted, unuploaded_saves}``.
+        ``{installed_titles, prefix_always_deleted, unuploaded_saves}``.
         """
         return await self._sign_out_service().info(self._known_store(store))
 

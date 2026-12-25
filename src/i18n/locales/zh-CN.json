@@ -164,7 +164,7 @@
     "signInProblem": "无法检查登录状态",
     "signOut": "退出登录",
     "signOutBody": "所有 {{store}} 快捷方式都将从 Steam 中移除。",
-    "signOutInstalled": "已安装的游戏：{{total}}",
+    "signOutInstalled": "已安装的游戏：{{total}}（{{names}}）",
     "signOutKeep": "退出并保留游戏",
     "signOutUninstall": "退出并卸载游戏",
     "signOutDeleteProton": "删除相关的 Proton 文件",

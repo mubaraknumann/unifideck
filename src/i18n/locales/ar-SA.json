@@ -164,7 +164,7 @@
     "signInProblem": "تعذّر التحقق من الدخول",
     "signOut": "تسجيل الخروج",
     "signOutBody": "ستُزال جميع اختصارات {{store}} من Steam.",
-    "signOutInstalled": "الألعاب المثبتة: {{total}}",
+    "signOutInstalled": "الألعاب المثبتة: {{total}} ({{names}})",
     "signOutKeep": "الخروج مع الاحتفاظ بالألعاب",
     "signOutUninstall": "الخروج مع إلغاء تثبيت الألعاب",
     "signOutDeleteProton": "حذف ملفات Proton المرتبطة",

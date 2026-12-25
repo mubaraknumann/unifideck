@@ -164,7 +164,7 @@
     "signInProblem": "ログイン状態を確認できません",
     "signOut": "ログアウト",
     "signOutBody": "{{store}} のショートカットはすべて Steam から削除されます。",
-    "signOutInstalled": "インストール済みのゲーム: {{total}}",
+    "signOutInstalled": "インストール済みのゲーム: {{total}}（{{names}}）",
     "signOutKeep": "ログアウトしてゲームを残す",
     "signOutUninstall": "ログアウトしてゲームを削除",
     "signOutDeleteProton": "関連する Proton ファイルを削除",

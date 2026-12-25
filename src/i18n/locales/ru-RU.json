@@ -164,7 +164,7 @@
     "signInProblem": "Не удалось проверить вход",
     "signOut": "Выйти",
     "signOutBody": "Все ярлыки {{store}} будут удалены из Steam.",
-    "signOutInstalled": "Установлено игр: {{total}}",
+    "signOutInstalled": "Установлено игр: {{total}} ({{names}})",
     "signOutKeep": "Выйти, оставить игры",
     "signOutUninstall": "Выйти, удалить игры",
     "signOutDeleteProton": "Удалить связанные файлы Proton",

@@ -164,7 +164,7 @@
     "signInProblem": "Не вдалося перевірити вхід",
     "signOut": "Вийти",
     "signOutBody": "Усі ярлики {{store}} буде видалено зі Steam.",
-    "signOutInstalled": "Встановлено ігор: {{total}}",
+    "signOutInstalled": "Встановлено ігор: {{total}} ({{names}})",
     "signOutKeep": "Вийти, залишити ігри",
     "signOutUninstall": "Вийти, видалити ігри",
     "signOutDeleteProton": "Видалити пов'язані файли Proton",

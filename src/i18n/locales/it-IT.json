@@ -164,7 +164,7 @@
     "signInProblem": "Accesso non verificato",
     "signOut": "Esci",
     "signOutBody": "Tutti i collegamenti di {{store}} verranno rimossi da Steam.",
-    "signOutInstalled": "Giochi installati: {{total}}",
+    "signOutInstalled": "Giochi installati: {{total}} ({{names}})",
     "signOutKeep": "Esci e tieni i giochi",
     "signOutUninstall": "Esci e disinstalla i giochi",
     "signOutDeleteProton": "Elimina i file Proton associati",

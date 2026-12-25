@@ -164,7 +164,7 @@
     "signInProblem": "Nie sprawdzono logowania",
     "signOut": "Wyloguj",
     "signOutBody": "Wszystkie skróty {{store}} zostaną usunięte ze Steam.",
-    "signOutInstalled": "Zainstalowane gry: {{total}}",
+    "signOutInstalled": "Zainstalowane gry: {{total}} ({{names}})",
     "signOutKeep": "Wyloguj, zachowaj gry",
     "signOutUninstall": "Wyloguj, odinstaluj gry",
     "signOutDeleteProton": "Usuń powiązane pliki Protona",

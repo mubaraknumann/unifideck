@@ -164,7 +164,7 @@
     "signInProblem": "No se pudo comprobar la sesión",
     "signOut": "Cerrar sesión",
     "signOutBody": "Todos los accesos directos de {{store}} se quitarán de Steam.",
-    "signOutInstalled": "Juegos instalados: {{total}}",
+    "signOutInstalled": "Juegos instalados: {{total}} ({{names}})",
     "signOutKeep": "Cerrar sesión y conservar juegos",
     "signOutUninstall": "Cerrar sesión y desinstalar juegos",
     "signOutDeleteProton": "Eliminar los archivos de Proton asociados",
