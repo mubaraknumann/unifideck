@@ -5,6 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from unifideck.core.signed_out_stores import mark_signed_in
 from unifideck.core.store_capabilities import capability_flags
 from unifideck.core.types import Events, Result, StoreError
 from unifideck.launcher.wrapper_stores import is_wrapper_store
@@ -338,7 +339,12 @@ class StoreRegistry:
             return Result(success=False, error=str(e))
         try:
             if action == "start":
-                return await store.start_auth(**kwargs)
+                started = await store.start_auth(**kwargs)
+                if getattr(started, "success", False):
+                    # From here a sync must protect this store's shortcuts
+                    # again, even one that cannot reach the store.
+                    await asyncio.to_thread(mark_signed_in, store_id)
+                return started
             if action == "complete":
                 return await store.complete_auth(**kwargs)
             if action == "logout":

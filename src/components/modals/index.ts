@@ -33,6 +33,7 @@ export { GameVaultCredentialsModal } from "./GameVaultCredentialsModal";
 export { GameVaultLocalVaultModal } from "./GameVaultLocalVaultModal";
 export { ForceSyncModal } from "./ForceSyncModal";
 export { ChromiumInstallModal } from "./ChromiumInstallModal";
+export { StoreSignOutModal } from "./StoreSignOutModal";
 export { StoreOptionsModal } from "./StoreOptionsModal";
 export { XboxPcNoticeModal } from "./XboxPcNoticeModal";
 export { PickStorageModal, pickStorageForInstall } from "./PickStorageModal";

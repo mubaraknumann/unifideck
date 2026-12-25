@@ -87,6 +87,7 @@ Infrastructure primitives. No store or service knowledge.
 | `game_grouping.py`              | Display-only: stamps `dedupe_group_id`, `edition_label` and the owned Steam copy on each game, for the "Group duplicates" tabs and the game-page store switcher. Never removes a shortcut |
 | `game_identity.py`              | Which library rows and owned Steam apps are the same game (any version of it). One rule shared by `game_grouping.py` and the ownership ribbon's join |
 | `safe_delete.py`                | Guarded delete used by every sweep. `delete_game_prefix` is the one Uninstall prefix delete for every non-wrapper store |
+| `signed_out_stores.py`          | Which stores the user signed out of on purpose. The only record that lets a sync delete a store's leftover shortcuts without a library read |
 | `net/ssl_helpers.py`            | TLS contexts. `ssl_ctx_strict` (system store plus certifi) for every Microsoft endpoint; `ssl_ctx_permissive` for the other stores. The self-updater builds its own certifi context |
 | `cleanup_sweeps.py`             | The blocking sweeps behind "delete all data" |
 | `marker_sweep.py`               | Install-dir ownership via `.unifideck*` markers |
@@ -175,6 +176,8 @@ Infrastructure services that subscribe to the EventBus and own cross-cutting con
 | `account_service.py`               | Multi-account lifecycle                       |
 | `proton_service.py`                | Proton version resolution                     |
 | `post_sync_reconcile.py`           | Boot-time repair of interrupted post-sync data |
+| `store_sign_out.py`                | Sign out of a store: optional uninstall, then delete its shortcuts, artwork and cached data |
+| `game_uninstall.py`                | One game's uninstall plus folder and prefix sweep, shared by the uninstall RPC and sign-out |
 
 ### Layer 6 — `rpc/mixins/` + `main.py`
 
@@ -193,6 +196,7 @@ The `Plugin` class in `main.py` is composed from the RPC mixin classes enumerate
 | `ExecutableRPCMixin`       | `list_game_executables`, `set_game_executable`, `reset_game_executable`          |
 | `LibraryFacetsRPCMixin`    | `get_overview_enrichment`                                                       |
 | `StoreOwnershipRPCMixin`   | `show_store_ownership` (draws the "already owned" ribbon on a Steam Store page; CDP only when owned) |
+| `StoreSignOutRPCMixin`     | `get_store_sign_out_info`, `sign_out_store`, `clean_up_signed_out_stores` (thin proxy to `services/store_sign_out.py`) |
 | `PlaytimeRPCMixin`         | `get_playtime`                                                                  |
 | `ObservabilityRPCMixin`    | `subscribe_replay`, `get_launcher_toasts`, `capture_logs`                        |
 | `ActionRPCMixin`           | `dispatch_unifideck_action` (URI dispatch)                                      |

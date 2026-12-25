@@ -7,8 +7,8 @@
  * options modal is its own document too, so it renders the block again.
  *
  * Each store is one row: icon, name, status, Sign in / Sign out, options
- * button. The options button opens `StoreOptionsModal`, which holds the
- * full-width actions. It is a fixed column so every row lines up; the
+ * button (signed-in stores only). It opens `StoreOptionsModal`, which holds
+ * the full-width actions, and has a fixed width so those rows line up; the
  * status takes only the room its text needs (capped), and the name gets the
  * rest. Either is cut off with an ellipsis before it can push the buttons.
  *
@@ -95,12 +95,6 @@ export const STORE_ROW_CSS = `
   align-items: center;
   justify-content: center;
 }
-/* A signed-out store has no options; keep its column so the Sign in
-   buttons line up with the Sign out buttons above and below. */
-.unifideck-store-row-options-gap {
-  flex: 0 0 32px;
-  width: 32px;
-}
 /* The Sign in / Sign out button keeps its own width beside the name. */
 .unifideck-store-row-header .unifideck-store-auth-button {
   flex: 0 0 auto;
@@ -155,9 +149,25 @@ export const STORE_ROW_CSS = `
   color: ${UI.danger} !important;
   background-color: ${UI.white} !important;
 }
+/* "Sign out, uninstall games" in the sign-out dialog. The darker red, since
+   its label is normal-weight text (5.9:1; the brighter one is 4.4:1). */
+.unifideck-store-sign-out-uninstall {
+  background-color: ${UI.dangerDark} !important;
+  color: ${UI.white} !important;
+}
+.unifideck-store-sign-out-uninstall:focus,
+.unifideck-store-sign-out-uninstall:focus-within,
+.unifideck-store-sign-out-uninstall.gpfocus,
+.unifideck-store-sign-out-uninstall:hover {
+  color: ${UI.dangerDark} !important;
+  background-color: ${UI.white} !important;
+}
 .unifideck-store-auth-button:focus,
 .unifideck-store-auth-button:focus-within,
-.unifideck-store-auth-button.gpfocus {
+.unifideck-store-auth-button.gpfocus,
+.unifideck-store-sign-out-uninstall:focus,
+.unifideck-store-sign-out-uninstall:focus-within,
+.unifideck-store-sign-out-uninstall.gpfocus {
   box-shadow:
     0 0 0 3px ${UI.white},
     0 0 0 6px ${UI.focusShadow} !important;

@@ -87,6 +87,7 @@ from unifideck.rpc.mixins.playtime import PlaytimeRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.storage import StorageRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.store import StoreRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.store_ownership import StoreOwnershipRPCMixin  # noqa: E402
+from unifideck.rpc.mixins.store_sign_out import StoreSignOutRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.sync import SyncRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.ui import UIRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.updater import UpdaterRPCMixin  # noqa: E402
@@ -109,6 +110,7 @@ class Plugin(
     SyncRPCMixin,
     LibraryFacetsRPCMixin,
     StoreOwnershipRPCMixin,
+    StoreSignOutRPCMixin,
     UIRPCMixin,
     CloudSaveRPCMixin,
     PlaytimeRPCMixin,

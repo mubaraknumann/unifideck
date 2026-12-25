@@ -27,6 +27,7 @@ Per-mixin scope:
 * ``StorageRPCMixin``         — storage locations + browseable devices;
 * ``StoreRPCMixin``           — auth + login state;
 * ``StoreOwnershipRPCMixin``: "already owned elsewhere" Steam Store ribbon;
+* ``StoreSignOutRPCMixin``: sign out and remove a store's shortcuts and data;
 * ``SyncRPCMixin``            — library sync + game info;
 * ``UIRPCMixin``              — Steam-UI manipulation + locale;
 * ``UpdaterRPCMixin``         — self-update + release notes;
@@ -51,6 +52,7 @@ from .playtime import PlaytimeRPCMixin
 from .storage import StorageRPCMixin
 from .store import StoreRPCMixin
 from .store_ownership import StoreOwnershipRPCMixin
+from .store_sign_out import StoreSignOutRPCMixin
 from .sync import SyncRPCMixin
 from .ui import UIRPCMixin
 from .updater import UpdaterRPCMixin
@@ -73,6 +75,7 @@ __all__ = [
     "StorageRPCMixin",
     "StoreOwnershipRPCMixin",
     "StoreRPCMixin",
+    "StoreSignOutRPCMixin",
     "SyncRPCMixin",
     "UIRPCMixin",
     "UpdaterRPCMixin",

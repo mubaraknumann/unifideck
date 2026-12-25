@@ -41,6 +41,7 @@ class _SyncCacheMixin:
     _all_games: dict[str, list[Game]]
     _last_sync_time: float | None
     _bus: Any
+    _lock: asyncio.Lock
     _grouping_lock: asyncio.Lock | None = None
     _store_sync_times: dict[str, float]
 
@@ -197,6 +198,22 @@ class _SyncCacheMixin:
         with contextlib.suppress(OSError):
             self._get_library_cache_path().unlink(missing_ok=True)
         logger.info("[SyncService] library state reset (in-memory + cache file)")
+
+    async def forget_store(self, store: str) -> None:
+        """Drop one store's games from the library, in memory and on disk.
+
+        Takes the sync lock, so a run that is still finishing has written its
+        library first and cannot add the store's games back afterwards. A new
+        dict, not a mutation: ``refresh_duplicate_groups`` compares identity
+        to tell that the library was replaced under it.
+        """
+        async with self._lock:
+            self._all_games = {
+                name: games for name, games in self._all_games.items()
+                if name != store
+            }
+            self._store_sync_times.pop(store, None)
+            self._save_library_cache()
 
     def _save_library_cache(self) -> None:
         """Save current unified library state to disk cache."""

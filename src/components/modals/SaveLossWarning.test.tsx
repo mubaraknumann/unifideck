@@ -2,11 +2,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TFunction } from "i18next";
 
-vi.mock("@decky/ui", () => ({}));
 vi.mock("react-i18next", () => ({}));
-vi.mock("../../api", () => ({}));
 
-import { prefixWarningText } from "./UninstallConfirmModal";
+import { prefixWarningText } from "./SaveLossWarning";
 
 const t = ((key: string, vars?: { count: number }) =>
   vars ? `${key}:${vars.count}` : key) as unknown as TFunction;

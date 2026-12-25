@@ -28,6 +28,7 @@ import copy
 import json
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -132,6 +133,16 @@ class CacheStore:
         self._data.pop(key, None)
         self._ts.pop(key, None)
         self._save()
+
+    def delete_matching(self, matches: Callable[[str], bool]) -> int:
+        """Drop every key ``matches`` accepts, in one write; return the count."""
+        present = [key for key in self._data if matches(key)]
+        for key in present:
+            del self._data[key]
+            self._ts.pop(key, None)
+        if present:
+            self._save()
+        return len(present)
 
     def clear(self) -> None:
         """Wipe every entry and persist the empty state.
@@ -380,6 +391,12 @@ class CacheManager:
             key: key within that cache.
         """
         self._get_store(cache).delete(key)
+
+    def delete_matching(
+        self, cache: str, matches: Callable[[str], bool],
+    ) -> int:
+        """Forward a ``delete_matching`` to the named cache."""
+        return self._get_store(cache).delete_matching(matches)
 
     def clear(self, cache: str) -> None:
         """Forward a ``clear`` to the named cache.

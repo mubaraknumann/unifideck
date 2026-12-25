@@ -17,6 +17,7 @@ import { rpcRoutes } from "../../api/rpc-routes";
 import { useToast } from "../../hooks/useToast";
 import { toastText, headerText } from "../../services/toast-text";
 import { deleteAllUnifideckCollections } from "../../lib/steam-bridge/collection-manager";
+import { removeLiveShortcuts } from "../../lib/steam-bridge/remove-live-shortcuts";
 import { CleanupConfirmModal } from "../modals/CleanupConfirmModal";
 
 interface CleanupResult {
@@ -61,24 +62,7 @@ export const CleanupSection: FC = () => {
       return;
     }
     if (result.deleted_app_ids?.length) {
-      const apps = (
-        window as unknown as {
-          SteamClient?: { Apps?: { RemoveShortcut: (id: number) => void } };
-        }
-      ).SteamClient?.Apps;
-      for (const id of result.deleted_app_ids) {
-        // `deleted_app_ids` are the SIGNED 32-bit ids as stored in
-        // shortcuts.vdf, but `RemoveShortcut` keys off the UNSIGNED id in
-        // `appStore.m_mapApps` — passing the signed form matched nothing,
-        // so this loop quietly did nothing and the tiles lingered until
-        // the next Steam restart. Mirrors `orphan_scan._to_unsigned`.
-        const unsigned = id < 0 ? id + 0x100000000 : id;
-        try {
-          apps?.RemoveShortcut(unsigned);
-        } catch {
-          /* best effort */
-        }
-      }
+      removeLiveShortcuts(result.deleted_app_ids);
     }
     await deleteAllUnifideckCollections().catch((e) =>
       console.error("[Cleanup] delete collections failed", e),

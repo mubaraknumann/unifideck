@@ -117,6 +117,21 @@ class SizeCache:
             unknown = dict(self._unknown)
         await asyncio.to_thread(self._write, snapshot, unknown)
 
+    async def forget_store(self, store: str) -> None:
+        """Drop every size and failed lookup recorded for ``store``."""
+        prefix = f"{store}:"
+        async with self._lock:
+            await self._ensure_loaded()
+            assert self._data is not None
+            self._data = {
+                k: v for k, v in self._data.items() if not k.startswith(prefix)
+            }
+            self._unknown = {
+                k: v for k, v in self._unknown.items() if not k.startswith(prefix)
+            }
+            snapshot, unknown = dict(self._data), dict(self._unknown)
+        await asyncio.to_thread(self._write, snapshot, unknown)
+
     async def _ensure_loaded(self) -> None:
         if self._data is None:
             self._data, self._unknown = await asyncio.to_thread(self._read)

@@ -11,13 +11,12 @@
  *  - `info`        : StoreInfo for the requested store
  *  - `status`      : current StoreStatus
  *  - `connect`     : start auth, await terminal event
- *  - `disconnect`  : logout + clear local status
+ *  - `disconnect`  : ask, then sign out and remove the store's shortcuts
  *  - `busy`        : true when an auth call is in flight
  */
 import { useCallback, useState } from "react";
 import { call } from "@decky/api";
-import { ConfirmModal, showModal } from "@decky/ui";
-import i18n from "i18next";
+import { showModal } from "@decky/ui";
 import { rpcRoutes } from "../api/rpc-routes";
 import { prepareForSync } from "../lib/steam-bridge/prepare-sync";
 import { useAuth } from "../contexts/AuthContext";
@@ -32,6 +31,13 @@ import {
 } from "../services/toast-text";
 import { AuthDispatcher } from "../services/auth/AuthDispatcher";
 import { ChromiumInstallModal } from "../components/modals/ChromiumInstallModal";
+import { StoreSignOutModal } from "../components/modals/StoreSignOutModal";
+import { isAppRunning } from "../lib/steam-bridge/kit/navigation";
+import {
+  getSignOutInfo,
+  signOutStore,
+  type SignOutChoice,
+} from "../services/store/sign-out";
 import { STORE_VISUALS } from "../types/store";
 import { connectGameVault } from "../lib/gamevault-connect";
 import type { AuthResult, StoreId } from "../types/api";
@@ -226,33 +232,65 @@ export function useStoreAuth(store: StoreId): UseStoreAuthResult {
     }
   }, [store, storeName, toast, auth]);
 
-  // Signing out costs a fresh sign-in (for Microsoft, a new device on the
-  // account), and the button sits one D-pad step from the shop button, so
-  // it asks first. The result is reported either way.
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(
+    async (choice: SignOutChoice) => {
+      setBusy(true);
+      const header = headerText("toasts.header.store", { storeName });
+      try {
+        // Uninstalling can take minutes. Deferred a beat: Decky swallows a
+        // toast raised while the dialog is still closing.
+        if (choice.uninstall) {
+          setTimeout(
+            () => toast.info(header, toastText("toasts.auth.uninstalling")),
+            400,
+          );
+        }
+        const result = await signOutStore(store, choice);
+        if (result.failed.length > 0) {
+          console.warn(
+            `[useStoreAuth:${store}] not uninstalled:`,
+            result.failed,
+          );
+          toast.error(header, toastText("toasts.auth.uninstallPartial"));
+        } else {
+          toast.success(header, toastText("toasts.auth.signedOut"));
+        }
+      } catch (e) {
+        console.error(`[useStoreAuth:${store}] sign-out failed:`, e);
+        toast.error(header, toastText("toasts.auth.signOutFailed"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [store, storeName, toast],
+  );
+
+  // Signing out deletes the store's shortcuts, and the button sits one D-pad
+  // step from the shop button, so it always asks first.
+  const disconnect = useCallback(async () => {
+    const header = headerText("toasts.header.store", { storeName });
+    if (isAppRunning()) {
+      toast.error(header, toastText("toasts.auth.closeGameFirst"));
+      return;
+    }
     setBusy(true);
     try {
-      const ok = await auth.logout(store);
-      const header = headerText("toasts.header.store", { storeName });
-      if (ok) toast.success(header, toastText("toasts.auth.signedOut"));
-      else toast.error(header, toastText("toasts.auth.signOutFailed"));
+      const info = await getSignOutInfo(store);
+      const modal = showModal(
+        <StoreSignOutModal
+          storeName={storeName}
+          info={info}
+          onConfirm={(choice) => void signOut(choice)}
+          closeModal={() => modal.Close()}
+        />,
+      );
+    } catch (e) {
+      console.error(`[useStoreAuth:${store}] sign-out info failed:`, e);
+      toast.error(header, toastText("toasts.auth.signOutFailed"));
     } finally {
       setBusy(false);
     }
-  }, [auth, store, storeName, toast]);
-
-  const disconnect = useCallback(async () => {
-    showModal(
-      <ConfirmModal
-        strTitle={i18n.t("storeConnections.signOutTitle", { store: storeName })}
-        strDescription={i18n.t("storeConnections.signOutBody")}
-        strOKButtonText={i18n.t("storeConnections.signOut")}
-        strCancelButtonText={i18n.t("common.cancel")}
-        bDestructiveWarning
-        onOK={() => void signOut()}
-      />,
-    );
-  }, [signOut, storeName]);
+  }, [signOut, store, storeName, toast]);
 
   return { info, status, busy, connect, disconnect };
 }

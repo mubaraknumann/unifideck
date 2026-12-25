@@ -106,6 +106,10 @@ export const rpcRoutes = {
   // Steam Store spoofing (StoreRPCMixin)
   getRealSteamAppidMappings: "get_real_steam_appid_mappings",
   getSteamMetadataCache: "get_steam_metadata_cache",
+  // Store sign-out (StoreSignOutRPCMixin)
+  getStoreSignOutInfo: "get_store_sign_out_info",
+  signOutStore: "sign_out_store",
+  cleanUpSignedOutStores: "clean_up_signed_out_stores",
   // Library cleanup (SyncRPCMixin)
   performFullCleanup: "perform_full_cleanup",
   // UI helpers (UIRPCMixin)

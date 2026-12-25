@@ -24,13 +24,10 @@ so the rest of the codebase can treat them as already-sanitised.
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 from pathlib import Path
 from typing import Any
 
-from unifideck.core import marker_sweep
-from unifideck.core.safe_delete import delete_game_prefix
 from unifideck.core.store_capabilities import LANGUAGE_PICKER_STORES
 from unifideck.core.types import Result
 from unifideck.core.types.identifiers import (
@@ -40,6 +37,7 @@ from unifideck.core.types.identifiers import (
 )
 from unifideck.rpc.errors import RpcError
 from unifideck.services import update_check_cache
+from unifideck.services.game_uninstall import uninstall_game
 
 from ._storage_paths import _resolve_storage_path, _size_cache_file
 
@@ -266,9 +264,8 @@ class DownloadRPCMixin:
         trash button / Uninstall pill live on the app details page),
         so — like :meth:`update_game` — we resolve it back to its
         ``(store, game_id)`` via the sync layer and dispatch to the
-        store. ``delete_prefix`` is honoured here, once, for every store
-        (``core.safe_delete.delete_game_prefix``); it is still forwarded
-        because the wrapper stores delete their own prefix.
+        store through ``services.game_uninstall``, which also deletes the
+        prefix when ``delete_prefix`` is set.
 
         Earlier this method took ``(store, game_id)`` directly, but
         the frontend sends a single ``app_id``; the numeric value
@@ -293,29 +290,10 @@ class DownloadRPCMixin:
         # falsy, so ``useGameActions`` never invalidates the game-info cache
         # and the Play section stays "installed" until a manual reload.
         # A dataclass return lands in ``data`` as ``{success, error, ...}``.
-        result = await self._require_store(store).uninstall_game(
-            game_id, delete_prefix=delete_prefix,
+        return await uninstall_game(
+            self._require_store(store), store, game_id,
+            delete_prefix=delete_prefix,
         )
-        # Guarantee the install dir is gone even if the store no-op'd. GOG
-        # resolves install dirs by scanning its default download_dir, so a
-        # game installed elsewhere (SD/custom) can't be found and its
-        # uninstall returns success without deleting anything; nile likewise
-        # leaves our manifest marker (a stub dir) behind. The marker proves
-        # the folder is ours, so this only ever removes a dir we created.
-        # Never after an Xbox PC refusal: it refuses a running game's folder.
-        from unifideck.launcher.xbox_pc.layout import is_xodus_store
-
-        if getattr(result, "success", False) or not is_xodus_store(store):
-            await asyncio.to_thread(marker_sweep.sweep_game, store, game_id)
-        # One prefix deletion for every store, so a new store cannot forget
-        # it (GameVault did). Only after a successful uninstall: a game whose
-        # files are still there still launches and keeps its saves in the
-        # prefix. Wrapper stores delete their own, the game being inside it.
-        from unifideck.launcher.wrapper_stores import is_wrapper_store
-
-        if delete_prefix and getattr(result, "success", False) and not is_wrapper_store(store):
-            await asyncio.to_thread(delete_game_prefix, game_id)
-        return result
 
     async def get_available_updates(self) -> Any:
         """Return ``{store: [game_id, ...]}`` for every store, from cache only.

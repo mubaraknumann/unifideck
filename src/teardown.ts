@@ -43,6 +43,7 @@ export interface TeardownHandles {
   pluginUpdateNotice?: (() => void) | null;
   bootEventListener?: (() => void) | null;
   signedOutTabs?: (() => void) | null;
+  signedOutCleanup?: (() => void) | null;
   xboxPcResetWatch?: (() => void) | null;
   groupDuplicatesRefresh?: (() => void) | null;
 }
@@ -76,6 +77,7 @@ const DISPOSERS: Record<keyof TeardownHandles, (h: TeardownHandles) => void> = {
   // Its window listener outlives a reload and would rebuild a stale tabManager.
   groupDuplicatesRefresh: (h) => h.groupDuplicatesRefresh?.(),
   signedOutTabs: (h) => h.signedOutTabs?.(),
+  signedOutCleanup: (h) => h.signedOutCleanup?.(),
   // Unregisters from Steam's store-browser callback list and the router
   // history; a leak here would keep drawing ribbons after unload.
   storeOwnershipRibbon: (h) => h.storeOwnershipRibbon?.(),

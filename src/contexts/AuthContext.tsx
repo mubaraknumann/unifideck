@@ -7,7 +7,7 @@
  *
  * This context provides:
  *   - Reactive `statuses` via `useSyncExternalStore`
- *   - User-initiated actions: `startAuth`, `logout`, `logoutAll`
+ *   - User-initiated actions: `startAuth`, `logoutAll`
  *   - `notifyConnected` — synchronous bypass for `useStoreAuth`
  */
 import {
@@ -28,8 +28,6 @@ interface AuthContextValue {
   statuses: StatusMap;
   loading: boolean;
   startAuth: (store: StoreId) => Promise<AuthResult | null>;
-  /** Resolves true when the store confirmed the sign-out. */
-  logout: (store: StoreId) => Promise<boolean>;
   logoutAll: () => Promise<void>;
   /** Called by useStoreAuth after AuthDispatcher reports
    *  success — bypasses EventBus race by setting status
@@ -54,22 +52,11 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const startMut = useRPCMutation<[StoreId, "start"], AuthResult>(
     rpcRoutes.storeAuth,
   );
-  const logoutMut = useRPCMutation<[StoreId, "logout"], Result>(
-    rpcRoutes.storeAuth,
-  );
   const logoutAllMut = useRPCMutation<[], Result>(rpcRoutes.clearStoreAuths);
 
   const startAuth = useCallback(
     (store: StoreId) => startMut.mutate(store, "start"),
     [startMut],
-  );
-
-  const logout = useCallback(
-    async (store: StoreId): Promise<boolean> => {
-      const result = await logoutMut.mutate(store, "logout");
-      return result?.success === true;
-    },
-    [logoutMut],
   );
 
   const logoutAll = useCallback(async () => {
@@ -88,7 +75,6 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     statuses,
     loading,
     startAuth,
-    logout,
     logoutAll,
     notifyConnected,
   };

@@ -164,8 +164,8 @@ const StatusSlot: FC<{ status: StoreStatusLine }> = ({ status }) => {
 /**
  * One row: icon, name, status, the Sign in / Sign out button and the
  * options button. Not focusable itself; its buttons are the targets.
- * `onOptions` is absent for a store with no actions (signed out), and its
- * column stays reserved so every row's buttons line up.
+ * `onOptions` is absent for a store with no actions (signed out); its
+ * Sign in button then takes the right edge.
  */
 const OptionsRow: FC<{
   icon: ReactNode;
@@ -181,7 +181,7 @@ const OptionsRow: FC<{
       <span className="unifideck-store-row-name">{label}</span>
       <StatusSlot status={status} />
       {auth}
-      {onOptions ? (
+      {onOptions && (
         <DialogButton
           className="unifideck-store-row-options"
           aria-label={t("storeConnections.options", { store: label })}
@@ -189,8 +189,6 @@ const OptionsRow: FC<{
         >
           <FaEllipsisV size={12} />
         </DialogButton>
-      ) : (
-        <span className="unifideck-store-row-options-gap" aria-hidden />
       )}
     </div>
   );

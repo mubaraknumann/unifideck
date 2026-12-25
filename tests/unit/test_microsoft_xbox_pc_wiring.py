@@ -20,10 +20,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from unifideck.core import marker_sweep
 from unifideck.core.safe_delete import canonical_prefix
 from unifideck.core.types import Result
 from unifideck.launcher.xbox_pc.install_records import write_install_record
-from unifideck.rpc.mixins import download as download_mod
 from unifideck.rpc.mixins.download import DownloadRPCMixin
 from unifideck.stores.microsoft.microsoft_config import MicrosoftConfig
 from unifideck.stores.microsoft.microsoft_store import MicrosoftStore
@@ -127,7 +127,7 @@ class _Store:
 
 def _host(monkeypatch: pytest.MonkeyPatch, store_name: str, result: Result) -> list[tuple[str, str]]:
     swept: list[tuple[str, str]] = []
-    monkeypatch.setattr(download_mod.marker_sweep, "sweep_game", lambda s, g: swept.append((s, g)))
+    monkeypatch.setattr(marker_sweep, "sweep_game", lambda s, g: swept.append((s, g)))
     host = DownloadRPCMixin.__new__(DownloadRPCMixin)
     host.registry = SimpleNamespace(get_store=lambda _name: _Store(result))  # type: ignore[attr-defined]
     host.sync_service = SimpleNamespace(  # type: ignore[attr-defined]

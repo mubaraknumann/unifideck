@@ -40,6 +40,7 @@ import { startStoreOwnershipRibbon } from "./lib/steam-bridge/store-ownership-ri
 import { applyAppStorePatch } from "./lib/steam-bridge/app-store-patcher";
 import { loadCompatCacheFromBackend } from "./lib/protondb-cache";
 import { runBootstrapTasks } from "./bootstrap-tasks";
+import { startSignedOutCleanup } from "./services/store/sign-out";
 import { startLauncherToastPoll } from "./services/launcherToasts";
 import { startPluginUpdateNotice } from "./services/pluginUpdateNotice";
 import { PluginIcon, PluginTitleView } from "./components/PluginBadge";
@@ -215,6 +216,8 @@ export default definePlugin(() => {
     .catch((e) => {
       console.error("[Unifideck] app-store patch failed:", e);
     });
+  // After every sync, delete what Steam still shows of a signed-out store.
+  handles.signedOutCleanup = startSignedOutCleanup();
   // Bootstrap tasks (language, account switch, lifetime
   // listener) run async ; the lifetime listener handle is
   // captured for teardown when its promise resolves.
