@@ -32,6 +32,7 @@ from .common import (
 )
 from .redist import ensure_redist_downloaded, install_redistributables
 from .scripts import (
+    apply_galaxy_client_key,
     apply_script_registry,
     run_script_interpreter,
     run_temp_executable,
@@ -56,6 +57,7 @@ _MARKER_NAME = ".unifideck-gog-setup-done.v2"
 # heavy ``_MARKER_NAME``) re-apply their registry script once so 32-bit GOG
 # titles stop showing "Install". Bump the suffix again if the write changes.
 _REG_MARKER = ".unifideck-gog-script-reg.v2"
+_GALAXY_KEY_MARKER = ".unifideck-gog-galaxy-client-key.v1"
 
 
 def _prefix_root(plan: ProtonLaunchPlan) -> Path:
@@ -87,6 +89,7 @@ async def apply_gog_setup(
     # — guarded by its own versioned marker, INDEPENDENT of the heavy-setup
     # marker below, so prefixes built before the dual-view fix self-heal.
     await _ensure_script_registry(plan, game_id, install_path, prefix_root)
+    await _ensure_galaxy_client_key(plan, prefix_root)
 
     marker = prefix_root / _MARKER_NAME
     if marker.is_file():
@@ -171,6 +174,17 @@ async def _ensure_script_registry(
     await apply_script_registry(plan, game_id, install_path)
     _write_marker(reg_marker)
     logger.info("[gog_setup] script registry applied for %s", game_id)
+
+
+async def _ensure_galaxy_client_key(plan: ProtonLaunchPlan, prefix_root: Path) -> None:
+    marker = prefix_root / _GALAXY_KEY_MARKER
+    if marker.is_file():
+        return
+    if not await apply_galaxy_client_key(plan):
+        logger.warning("[gog_setup] GalaxyClient registry key not written; retrying next launch")
+        return
+    _write_marker(marker)
+    logger.info("[gog_setup] GalaxyClient registry key written for %s", prefix_root)
 
 
 def _write_marker(marker: Path) -> None:
