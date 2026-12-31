@@ -15,6 +15,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from unifideck.launcher.proton.infrastructure.setup_run import run_setup_exe
+
 from .common import REDIST_DIR, SUPPORT_DIR, language_name, run_wine
 
 if TYPE_CHECKING:
@@ -27,6 +29,8 @@ _ROOT_MAP = {
     "HKEY_CURRENT_USER": "HKCU", "HKCU": "HKCU",
     "HKEY_CLASSES_ROOT": "HKCR", "HKCR": "HKCR",
 }
+GALAXY_CLIENT_KEY = "HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\GalaxyClient\\paths"
+GALAXY_CLIENT_DIR = "C:\\Program Files (x86)\\GOG Galaxy"
 _TYPE_MAP = {
     "string": "REG_SZ", "dword": "REG_DWORD", "binary": "REG_BINARY",
     "expandstring": "REG_EXPAND_SZ", "multistring": "REG_MULTI_SZ",
@@ -182,3 +186,14 @@ async def apply_script_registry(
                     plan, install.get("arguments", {}) or {}, install_path,
                 )
             # 'Execute' actions intentionally skipped (headless hang risk).
+
+
+async def apply_galaxy_client_key(plan: ProtonLaunchPlan) -> bool:
+    return await run_setup_exe(
+        plan,
+        "reg.exe",
+        ["add", GALAXY_CLIENT_KEY, "/v", "client", "/t", "REG_SZ", "/d", GALAXY_CLIENT_DIR, "/f"],
+        store="gog",
+        timeout_s=30,
+        label="gog_setup",
+    )

@@ -131,6 +131,7 @@ async def test_marker_written_only_when_redists_landed(
 
     monkeypatch.setattr(gog_setup, "wait_for_prefix_ready", lambda *a, **k: True)
     monkeypatch.setattr(gog_setup, "_ensure_script_registry", _async_noop)
+    monkeypatch.setattr(gog_setup, "_ensure_galaxy_client_key", _async_noop)
     monkeypatch.setattr(gog_setup, "_run_setup_scripts", _async_noop)
     monkeypatch.setattr(
         gog_setup, "load_manifest", lambda _gid: {"version": 2, "dependencies": ["MSVC2019"]},
