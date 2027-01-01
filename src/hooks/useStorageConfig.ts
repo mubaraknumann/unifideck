@@ -40,10 +40,10 @@ export function useStorageConfig(): UseStorageConfigResult {
     rpcRoutes.getStorageLocations,
     [],
   );
-  const setDefaultRPC = useRPC<[StorageLocation], { success: boolean }>(
+  const setDefaultRPC = useRPC<[StorageLocation], unknown>(
     rpcRoutes.setDefaultStorageLocation,
   );
-  const setCustomRPC = useRPC<[string], { success: boolean }>(
+  const setCustomRPC = useRPC<[string], unknown>(
     rpcRoutes.setCustomInstallPath,
   );
 
@@ -51,22 +51,30 @@ export function useStorageConfig(): UseStorageConfigResult {
     await query.refetch();
   }, [query]);
 
-  const setDefault = useCallback(
-    async (id: StorageLocation): Promise<boolean> => {
-      const r = await setDefaultRPC(id);
-      if (r?.success) await refresh();
-      return Boolean(r?.success);
+  // `useRPC` strips the envelope's `success` and throws when it is false, so
+  // resolving at all means the backend accepted the change.
+  const saved = useCallback(
+    async (save: Promise<unknown>): Promise<boolean> => {
+      try {
+        await save;
+      } catch (err) {
+        console.error("[useStorageConfig] save refused:", err);
+        return false;
+      }
+      await refresh();
+      return true;
     },
-    [setDefaultRPC, refresh],
+    [refresh],
+  );
+
+  const setDefault = useCallback(
+    (id: StorageLocation): Promise<boolean> => saved(setDefaultRPC(id)),
+    [setDefaultRPC, saved],
   );
 
   const setCustomPath = useCallback(
-    async (path: string): Promise<boolean> => {
-      const r = await setCustomRPC(path);
-      if (r?.success) await refresh();
-      return Boolean(r?.success);
-    },
-    [setCustomRPC, refresh],
+    (path: string): Promise<boolean> => saved(setCustomRPC(path)),
+    [setCustomRPC, saved],
   );
 
   return {

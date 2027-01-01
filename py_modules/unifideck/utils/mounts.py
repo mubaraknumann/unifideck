@@ -68,6 +68,17 @@ SKIP_FSTYPES = frozenset({
 
 VIRTUAL_PREFIXES = ("/dev/", "/sys/", "/proc/", "/run/user/")
 
+# OS folders that are never an install target, even when writable. Some
+# btrfs layouts mount these as their own subvolumes, each with its own
+# ``st_dev``, so they look like separate drives; ``/var/tmp`` is writable
+# by everyone and gets cleaned by the system. Not all of ``/var``: Fedora
+# Atomic distros mount real drives under ``/var/mnt`` and ``/var/media``.
+SYSTEM_DIRS = (
+    "/boot", "/efi", "/etc", "/nix", "/root", "/usr",
+    "/var/cache", "/var/lib", "/var/log", "/var/spool",
+    "/var/tmp",  # noqa: S108 - compared against, never written to
+)
+
 # Where the desktop session automounts removable media. A mount under
 # one of these is something the *user* plugged in, so refusing it is
 # worth a warning; refusing a system mount is routine and stays debug.
@@ -133,6 +144,14 @@ def is_eligible_type(fstype: str, mount_point: str) -> bool:
     routed through the demotion fallback below.
     """
     return fstype not in SKIP_FSTYPES and not mount_point.startswith(VIRTUAL_PREFIXES)
+
+
+def is_system_dir(mount_point: str) -> bool:
+    """True if *mount_point* is, or is inside, a folder the OS owns."""
+    exact = ("/", "/tmp", "/var")  # noqa: S108 - compared against, never written to
+    return mount_point in exact or any(
+        mount_point == d or mount_point.startswith(d + "/") for d in SYSTEM_DIRS
+    )
 
 
 def stat_dev(path: str) -> int:
@@ -428,7 +447,9 @@ def scan_mounts(
     readable-but-not-writable mount (``paths.py``'s use case —
     discovering already-installed games, a read-only concern); the
     default ``True`` matches ``storage.py``/``download.py``'s need
-    to offer only genuinely usable install targets.
+    to offer only genuinely usable install targets, so it also leaves
+    out system folders (``is_system_dir``). Discovery still sees those:
+    a game already installed in one must not disappear.
 
     Does not dedupe by device — see ``dedupe_by_device``, an opt-in
     step only ``storage.py`` needs (one row per physical device).
@@ -464,6 +485,9 @@ def scan_mounts(
             unescape_mount_field(field) for field in parts[:4]
         )
         if not is_eligible_type(fstype, mp):
+            continue
+        if require_writable and is_system_dir(mp):
+            logger.debug("[mounts] skip %s: system folder", mp)
             continue
         info = _resolve_mount(
             device, mp, fstype, raw_options, require_writable,

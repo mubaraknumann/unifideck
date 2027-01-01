@@ -561,3 +561,44 @@ def test_assign_unique_ids_stable_across_repeat_calls() -> None:
     a = _mount_info("/run/media/deck/GAMES", st_dev=11)
     b = _mount_info("/media/GAMES", st_dev=22)
     assert mounts.assign_unique_ids([a, b]) == mounts.assign_unique_ids([a, b])
+
+
+# ─── System folders are not install targets ─────────────────────
+
+
+@pytest.mark.parametrize(
+    "path", ["/", "/tmp", "/var", "/var/tmp", "/var/log", "/var/cache/x", "/root", "/boot/efi"],
+)
+def test_is_system_dir_matches_os_folders(path: str) -> None:
+    assert mounts.is_system_dir(path) is True
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/run/media/deck/CARD", "/media/Disk", "/mnt/games", "/var/mnt/games",
+     "/var/media/Disk", "/var/tmpfoo", "/bootleg"],
+)
+def test_is_system_dir_leaves_real_drives_alone(path: str) -> None:
+    assert mounts.is_system_dir(path) is False
+
+
+def test_scan_mounts_hides_system_folders_from_install_targets_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A writable system subvolume is not offered, but is still searched for games."""
+    drive, system = tmp_path / "drive", tmp_path / "system"
+    drive.mkdir()
+    system.mkdir()
+    monkeypatch.setattr(mounts, "SYSTEM_DIRS", (str(system),))
+    mounts_file = _write_mounts(tmp_path, [
+        f"/dev/sda1 {system} btrfs rw 0 0",
+        f"/dev/sdb1 {drive} ext4 rw 0 0",
+    ])
+
+    targets = mounts.scan_mounts(999999, mounts_path=mounts_file)
+    searched = mounts.scan_mounts(
+        999999, mounts_path=mounts_file, require_writable=False,
+    )
+
+    assert [m.mount_point for m in targets] == [str(drive)]
+    assert [m.mount_point for m in searched] == [str(system), str(drive)]

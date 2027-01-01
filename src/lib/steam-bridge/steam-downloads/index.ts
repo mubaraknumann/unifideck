@@ -56,9 +56,26 @@ export function isSteamDownloadsActive(): boolean {
   return active;
 }
 
+/** Steam's Downloads page reads `overview.appid` of every row unchecked, so
+ *  one row whose shortcut Steam does not have crashes the whole page. */
+function steamHasApp(appid: number): boolean {
+  const { appStore } = window as unknown as {
+    appStore?: { GetAppOverviewByAppID?: (id: number) => unknown };
+  };
+  return !!appStore?.GetAppOverviewByAppID?.(appid);
+}
+
+/** The item's shortcut appid; null when Steam has no such shortcut (removed,
+ *  or added by a sync and not loaded yet). Our own cache can still list it. */
 function appIdOf(item: DownloadItem): number | null {
   const id = resolveAppIdFromStoreGame(item.store, item.game_id);
-  return id == null ? null : toUnsignedAppId(id);
+  if (id == null) return null;
+  const appid = toUnsignedAppId(id);
+  return steamHasApp(appid) ? appid : null;
+}
+
+function rowKey(lay: Layout): string {
+  return lay.rows.map((r) => r.appid).join();
 }
 
 function splitId(item: DownloadItem): [string, string] {
@@ -143,7 +160,11 @@ export function startSteamDownloads(): (() => void) | null {
 
   const chip = createHeroStoreChip();
   const sampleHero = () => {
-    const hero = layoutNow().hero;
+    const before = current ? rowKey(current) : "";
+    const lay = layoutNow();
+    // A shortcut appeared or was removed: no download event reports that.
+    if (rowKey(lay) !== before) scheduleRefresh();
+    const hero = lay.hero;
     // Once a second is often enough for a decoration, and it follows route
     // changes as well as hero changes without a listener of its own.
     chip.update(hero ? { appid: hero.appid, store: hero.item.store } : null);

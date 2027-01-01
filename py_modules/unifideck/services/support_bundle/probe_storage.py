@@ -280,18 +280,24 @@ def _device_record(
         "offered_in_picker": selectable,
         "visibility_note": _visibility_note(
             mountpoint, fstype, visible, selectable,
+            writable=any(
+                bool(view.get(point, {}).get("writable")) for point in points
+            ),
         ),
     }
 
 
 def _visibility_note(
     mountpoint: str, fstype: str, visible: bool, selectable: bool,
+    *, writable: bool = False,
 ) -> str:
     """Explain a visibility mismatch in one phrase."""
     if visible and selectable:
         return ""
     if not mountpoint:
         return "not mounted (never automounted, or no filesystem driver)"
+    if visible and writable:
+        return "system folder: the install picker hides it on purpose"
     if visible:
         # Seen by the scanner but refused by the picker's writability
         # gate — a different failure with a different fix (ownership of
@@ -407,7 +413,8 @@ def storage_block(config: Any) -> dict[str, Any]:
         "plugin_view_mount_points": sorted(view),
         # The subset the install picker actually offers. Compare the two
         # lists first: equal means any missing drive died in the
-        # scanner, shorter means the writability gate ate it.
+        # scanner, shorter means the writability gate ate it or it is a
+        # system folder.
         "plugin_view_picker_mount_points": sorted(
             point for point, data in view.items() if data.get("in_picker")
         ),

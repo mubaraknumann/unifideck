@@ -63,8 +63,15 @@ function makeStore() {
 }
 
 const w = window as unknown as Record<string, unknown>;
+/** Shortcuts Steam does not have. */
+const missingApps = new Set<number>();
 
 beforeEach(() => {
+  missingApps.clear();
+  w.appStore = {
+    GetAppOverviewByAppID: (id: number) =>
+      missingApps.has(id) ? null : { appid: id },
+  };
   resetSurfaceReports();
   vi.useFakeTimers();
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -75,6 +82,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   fakeStore = null;
   delete w.SteamClient;
+  delete w.appStore;
 });
 
 describe("startSteamDownloads", () => {
@@ -131,5 +139,27 @@ describe("startSteamDownloads", () => {
     expect((w.SteamClient as { Downloads: Record<string, unknown> }).Downloads.PauseAppUpdate).toBe(
       nativePause,
     );
+  });
+
+  it("never gives Steam a row whose shortcut it does not have", () => {
+    const store = makeStore();
+    fakeStore = store;
+    w.SteamClient = { Downloads: {} };
+    missingApps.add(3_000_000_002);
+    snapshot.queue = queue({
+      finished: [ours("1", { status: "complete" }), ours("2", { status: "complete" })],
+    });
+    const appids = () =>
+      (store.m_DownloadItems.get("0") as Array<{ appid: number }>).map((i) => i.appid);
+
+    const dispose = startSteamDownloads();
+    expect(appids()).toEqual([570, 3_000_000_001]);
+
+    // Removed and added while running, with no download event.
+    missingApps.clear();
+    missingApps.add(3_000_000_001);
+    vi.advanceTimersByTime(1200);
+    expect(appids()).toEqual([570, 3_000_000_002]);
+    dispose!();
   });
 });

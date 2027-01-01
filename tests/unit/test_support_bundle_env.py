@@ -522,3 +522,12 @@ def test_fuse_conf_state_is_reported() -> None:
     block = probe_storage._fuse_conf()
     assert "user_allow_other" in block
     assert isinstance(block["present"], bool)
+
+
+def test_visibility_note_says_a_writable_system_folder_is_hidden_on_purpose() -> None:
+    from unifideck.services.support_bundle.probe_storage import _visibility_note
+
+    hidden = _visibility_note("/var/tmp", "btrfs", True, False, writable=True)
+    refused = _visibility_note("/media/SD", "ext4", True, False, writable=False)
+    assert "system folder" in hidden
+    assert "NOT writable" in refused
