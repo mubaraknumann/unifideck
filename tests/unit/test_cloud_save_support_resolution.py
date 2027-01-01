@@ -122,3 +122,46 @@ def test_gog_falls_through_to_the_catalog(_legendary) -> None:
 
 def test_unknown_when_nobody_knows() -> None:
     assert support.resolve_cloud_support("gog", "123", {}) is None
+
+
+# ── Epic games without cloud saves are not synced ────────────────────
+
+
+@pytest.mark.parametrize(("attrs", "noop"), [
+    ({}, True),
+    ({"CloudSaveFolder": {"value": "{AppData}/Foo"}}, False),
+    ({"CloudSaveFolder_MAC": {"value": "~/Foo"}}, False),
+])
+def test_epic_sync_is_noop_follows_legendarys_rule(_legendary, attrs, noop) -> None:
+    _legendary("g1", {"metadata": {"customAttributes": attrs}})
+    assert support.epic_sync_is_noop("g1") is noop
+
+
+def test_epic_sync_is_tried_when_metadata_is_missing(_legendary) -> None:
+    assert support.epic_sync_is_noop("never-seen") is False
+
+
+@pytest.mark.asyncio
+async def test_epic_game_without_cloud_saves_never_runs_legendary(
+    _legendary, tmp_path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No subprocess, no failure and no "no local saves" refusal."""
+    from unifideck.services.cloud_save import epic_strategy
+
+    async def _no_spawn(*args: object, **kw: object) -> None:
+        raise AssertionError(f"spawned {args}")
+
+    def _no_run(*args: object, **kw: object) -> None:
+        raise AssertionError(f"ran {args}")
+
+    monkeypatch.setattr(epic_strategy.asyncio, "create_subprocess_exec", _no_spawn)
+    monkeypatch.setattr(epic_strategy.subprocess, "run", _no_run)
+    _legendary("g1", _epic_payload(None))
+    strategy = epic_strategy.EpicCloudSaveStrategy(str(tmp_path / "saves"))
+
+    assert await strategy.sync_down("g1") is True
+    assert await strategy.sync_up("g1", auto=True) is True
+    assert strategy.get_local_save_dir("g1") is None
+    assert await strategy.get_cloud_save_info("g1") == {
+        "has_saves": False, "timestamp": 0.0,
+    }

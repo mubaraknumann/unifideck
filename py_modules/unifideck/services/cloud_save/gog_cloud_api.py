@@ -132,6 +132,16 @@ def fetch_gog_save_locations(client_id: str) -> list[tuple[str, str]]:
     ]
 
 
+def fetch_gog_cloud_enabled(client_id: str) -> bool | None:
+    """remote-config's ``cloudStorage.enabled``, or ``None`` when it is absent."""
+    cfg = http_json(_REMOTE_CONFIG_URL.format(client_id=client_id))
+    try:
+        enabled = cfg["content"]["Windows"]["cloudStorage"]["enabled"]
+    except (KeyError, TypeError):
+        return None
+    return enabled if isinstance(enabled, bool) else None
+
+
 def resolve_gog_save_locations(
     client_id: str, drive_c: Path, install_path: str = "",
 ) -> list[tuple[Path, str]]:

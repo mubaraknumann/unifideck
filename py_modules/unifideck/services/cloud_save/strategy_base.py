@@ -152,6 +152,21 @@ class CloudSaveStrategy(ABC):
         override or memo here — the base handles both.
         """
 
+    # ── games the store has no cloud saves for ───────────────────────
+    async def _nothing_to_sync(self, game_id: str) -> bool:
+        """True only when the store says the game has no cloud saves.
+
+        Unknown is False: a sync that may be needed is always tried.
+        """
+        return False
+
+    async def _skip_sync(self, game_id: str) -> bool:
+        """:meth:`_nothing_to_sync`, logged."""
+        if not await self._nothing_to_sync(game_id):
+            return False
+        logger.info("[%sSync] %s has no cloud saves; nothing to sync", self.store_id, game_id)
+        return True
+
     # ── shared sync scaffolding (the safety contract) ────────────────
     async def sync_down(self, game_id: str, force: bool = False) -> bool:
         """Pull cloud saves to the local save dir (snapshotting first).
@@ -160,6 +175,8 @@ class CloudSaveStrategy(ABC):
         the automatic path leaves it False so newer local saves aren't
         overwritten. The store CLI runs in ``_do_sync_down``.
         """
+        if await self._skip_sync(game_id):
+            return True
         local_dir = self.get_local_save_dir(game_id)
         if not local_dir:
             logger.warning(
@@ -197,6 +214,8 @@ class CloudSaveStrategy(ABC):
         overwrite it. A manual Upload (and the modal's "Use Local") is that
         choice, so it pushes with ``force``.
         """
+        if await self._skip_sync(game_id):
+            return True
         local_dir = self.get_local_save_dir(game_id)
         if not local_dir:
             logger.warning(
@@ -304,6 +323,8 @@ class CloudSaveStrategy(ABC):
         cached = self._cached_cloud_info.get(game_id)
         if cached and (time.time() - cached[0]) < _CLOUD_INFO_TTL:
             return cached[1]
+        if await self._nothing_to_sync(game_id):
+            return {"has_saves": False, "timestamp": 0.0}
         info = await self._fetch_cloud_info(game_id)
         if info is not None:
             self._cached_cloud_info[game_id] = (time.time(), info)

@@ -297,6 +297,14 @@ def _isolate_launcher_bridge(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _never_ask_gog_for_cloud_support(monkeypatch):
+    """A GOG sync test must not send the support check to GOG: unknown instead."""
+    from unifideck.services.cloud_save import gog_support
+
+    monkeypatch.setattr(gog_support, "_ask_gog", lambda game_id: None)
+
+
+@pytest.fixture(autouse=True)
 def _isolate_ge_install(tmp_path_factory, monkeypatch):
     """Keep every test away from the real GE-Proton installs.
 

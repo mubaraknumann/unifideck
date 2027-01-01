@@ -16,11 +16,9 @@ Source precedence — most authoritative first:
    "not recorded", not "no".
 3. **Unknown** (``None``).
 
-GOG has an equivalent authoritative signal (the Galaxy ``clientId`` from the
-build manifest plus the ``cloudStorage`` block in remote-config), but unlike
-Epic's it costs two network round-trips per game and cannot be answered from
-local state — so it is deliberately NOT done here on the metadata path. See
-``gog_cloud_api`` for that machinery.
+GOG's own flag takes network requests, so it is never fetched here. Once a
+sync or the cloud-save window has asked for it, the remembered answer is used
+(``gog_support``); before that, GOG games answer from the catalog.
 """
 from __future__ import annotations
 
@@ -30,27 +28,24 @@ from pathlib import Path
 from typing import Any
 
 from unifideck.launcher.xbox_pc.layout import is_xodus_store
+from unifideck.services.cloud_save import gog_support
 
 logger = logging.getLogger(__name__)
 
 _LEGENDARY_METADATA_DIR = "~/.config/legendary/metadata"
+_DATA_DIR = "~/.local/share/unifideck"
 
 
-def epic_cloud_support(game_id: str) -> bool | None:
-    """Epic's own answer for ``game_id``, or ``None`` if it has no metadata.
+def _epic_custom_attributes(game_id: str) -> dict[str, Any] | None:
+    """The game's ``customAttributes`` from legendary's cache, or ``None``.
 
-    ``CloudSaveFolder`` is the Epic-side declaration of a cloud-save path;
-    present ⇒ the title syncs saves, absent ⇒ it does not. Legendary caches
-    this for every owned game at login/sync, so the file exists long before
-    the game is installed.
-
-    ``None`` (rather than ``False``) when there is no metadata file at all —
-    that means "we have not synced Epic", not "no cloud saves".
+    Legendary caches this for every owned game at login/sync, so the file
+    exists long before the game is installed.
     """
     path = Path(_LEGENDARY_METADATA_DIR).expanduser() / f"{game_id}.json"
     try:
         payload = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return None
     if not isinstance(payload, dict):
         return None
@@ -58,13 +53,38 @@ def epic_cloud_support(game_id: str) -> bool | None:
     if not isinstance(attrs, dict):
         return None
     custom = attrs.get("customAttributes")
-    if not isinstance(custom, dict):
-        return False
+    return custom if isinstance(custom, dict) else {}
+
+
+def epic_cloud_support(game_id: str) -> bool | None:
+    """Epic's own answer for ``game_id``, or ``None`` if it has no metadata.
+
+    ``CloudSaveFolder`` is the Epic-side declaration of a cloud-save path;
+    present ⇒ the title syncs saves, absent ⇒ it does not.
+
+    ``None`` (rather than ``False``) when there is no metadata file at all —
+    that means "we have not synced Epic", not "no cloud saves".
+    """
+    custom = _epic_custom_attributes(game_id)
+    if custom is None:
+        return None
     folder = custom.get("CloudSaveFolder")
     # Present-but-empty counts as absent: a blank path syncs nothing.
     if isinstance(folder, dict):
         return bool(folder.get("value"))
     return bool(folder)
+
+
+def epic_sync_is_noop(game_id: str) -> bool:
+    """True when ``legendary sync-saves`` would skip ``game_id``.
+
+    Legendary's own rule: neither a Windows nor a Mac cloud folder is declared.
+    False when the metadata is missing, so an unknown game is still tried.
+    """
+    custom = _epic_custom_attributes(game_id)
+    return custom is not None and not any(
+        custom.get(key) is not None for key in ("CloudSaveFolder", "CloudSaveFolder_MAC")
+    )
 
 
 def xbox_pc_cloud_support(game_id: str) -> bool | None:
@@ -106,6 +126,12 @@ def resolve_cloud_support(
     """
     if store == "epic":
         native = epic_cloud_support(game_id)
+        if native is not None:
+            return native
+    if store == "gog":
+        native = gog_support.known_support(
+            Path(_DATA_DIR).expanduser() / gog_support.SUPPORT_FILE, game_id,
+        )
         if native is not None:
             return native
     if is_xodus_store(store):

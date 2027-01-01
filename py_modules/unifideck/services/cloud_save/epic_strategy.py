@@ -13,6 +13,7 @@ from unifideck.core.binaries import clean_cli_env
 from unifideck.launcher.proton.infrastructure.prefix_layout import resolve_registry_prefix
 from unifideck.services.cloud_save.path_resolver import WinePrefixResolver
 from unifideck.services.cloud_save.strategy_base import CloudSaveStrategy, CloudUnreachableError
+from unifideck.services.cloud_save.support import epic_sync_is_noop
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,10 @@ class EpicCloudSaveStrategy(CloudSaveStrategy):
 
     def _resolve_store_save_dir(self, game_id: str) -> str | None:
         """Resolve the Epic save dir via legendary info (override+memo in base)."""
+        if epic_sync_is_noop(game_id):
+            # ``legendary info`` takes seconds and has no folder to give. An
+            # unresolved dir is not memoized, so a launch paid that repeatedly.
+            return self._resolve_save_dir_from_enriched(game_id, "")
         try:
             # Query legendary for game metadata
             cmd = [self.legendary_bin, "info", game_id, "--json"]
@@ -188,6 +193,10 @@ class EpicCloudSaveStrategy(CloudSaveStrategy):
             if enriched:
                 return enriched, "enriched"
         return resolved, "resolver"
+
+    async def _nothing_to_sync(self, game_id: str) -> bool:
+        """True when Epic declares no cloud saves for the game."""
+        return await asyncio.to_thread(epic_sync_is_noop, game_id)
 
     async def _fetch_cloud_info(self, game_id: str) -> dict[str, Any] | None:
         """Real Epic-cloud save info via ``legendary list-saves``.

@@ -228,6 +228,12 @@ _STATE_SMALL: tuple[SourceSpec, ...] = (
         writer="services/cloud_save/gog_state_mixin.py",
     ),
     SourceSpec(
+        key="gog_cloud_support", what="Which GOG games have cloud saves, per GOG",
+        root="data", pattern="gog_cloud_support.json", arch_dir="data",
+        scrub="json", priority=50, expect="optional",
+        writer="services/cloud_save/gog_support.py",
+    ),
+    SourceSpec(
         key="lastplaytime_marker", what="One-shot playtime-reset marker",
         root="data", pattern="lastplaytime_reset.done", arch_dir="data",
         scrub="none", priority=50, expect="optional",

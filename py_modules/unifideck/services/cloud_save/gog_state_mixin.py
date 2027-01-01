@@ -8,6 +8,7 @@ dependency is ``local_save_root`` (provided by ``CloudSaveStrategy``).
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from unifideck.security.secure_token_store import SecureTokenStore
+from unifideck.services.cloud_save import gog_support
 from unifideck.services.cloud_save.gog_cloud_api import GOG_DEFAULT_NAMESPACE
 
 logger = logging.getLogger(__name__)
@@ -134,6 +136,19 @@ class GOGStateMixin:
         except Exception:
             logger.exception("[GOGSync] Failed to convert/decrypt GOG OAuth token")
             return None
+
+    async def _nothing_to_sync(self, game_id: str) -> bool:
+        """True when GOG says cloud saves are off for the game."""
+        return await asyncio.to_thread(self._cloud_is_off, game_id)
+
+    def _cloud_is_off(self, game_id: str) -> bool:
+        record = self._read_cached_record(game_id)
+        targets = record["targets"] if record else []
+        if any(name != GOG_DEFAULT_NAMESPACE for _, name in targets):
+            # GOG gave this game a save location, so it has cloud saves.
+            return False
+        path = self._get_state_file().with_name(gog_support.SUPPORT_FILE)
+        return gog_support.check_support(path, game_id) is False
 
     def _get_state_file(self) -> Path:
         return Path(self.local_save_root).parent / "cloud_sync_state.json"
