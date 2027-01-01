@@ -1444,5 +1444,16 @@
     "totalDownload": "총 다운로드: {{size}}",
     "breakdown": "게임 {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}} (게임 크기 알 수 없음)"
+  },
+  "standalone": {
+    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "독립 실행형 Unifideck이 활성화되어 있습니다.",
+    "switchBack": "플러그인으로 돌아가기",
+    "deleteTitle": "Decky 플러그인을 삭제할까요?",
+    "deleteBody": "독립 실행형이 준비되었습니다. 게임, 저장 데이터, 로그인은 유지됩니다.",
+    "deletePlugin": "플러그인 삭제",
+    "keepPlugin": "플러그인 유지",
+    "pluginSection": "Decky 플러그인",
+    "deleteFailed": "플러그인이 삭제되지 않았습니다."
   }
 }

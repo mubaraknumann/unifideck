@@ -17,10 +17,12 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .games_map import UNIFIDECK_TAG, GameMapEntry, generate_app_id
+from .appid_anchor import shortcut_app_id
+from .games_map import UNIFIDECK_TAG, GameMapEntry
 from .launch_options import with_store_defaults
 from .reconcile_helpers import (
     build_launch_index,
+    compute_valid_app_ids,
     dedup_shortcuts,
     log_restart_banner,
 )
@@ -94,7 +96,7 @@ class _ReconcilePhasesMixin:
         """Prune, sync, drop-stale, then dedup; return the counts dict."""
         launcher = getattr(self, "_launcher_path", "") or ""
         valid_keys = {f"{g.store}:{g.store_game_id}" for g in games}
-        valid_app_ids = self._compute_valid_app_ids(games, launcher)
+        valid_app_ids = compute_valid_app_ids(games, launcher)
         # Default to stores-with-games. This comment used to end "a caller
         # (the post-sync reconcile) can widen this to every registered store
         # so stale shortcuts for a logged-out / empty store also get swept" —
@@ -121,14 +123,6 @@ class _ReconcilePhasesMixin:
         return {
             "added": added, "removed": removed,
             "kept": kept, "reclaimed": reclaimed,
-        }
-
-    @staticmethod
-    def _compute_valid_app_ids(games: list[Game], launcher: str) -> set[int]:
-        """The set of app_ids the current library should keep."""
-        return {
-            g.app_id or generate_app_id(launcher, f"{g.store}:{g.store_game_id}")
-            for g in games
         }
 
     def _log_reconcile_result(
@@ -260,7 +254,7 @@ class _ReconcilePhasesMixin:
         from .user_title import get_registered_title
 
         key = f"{game.store}:{game.store_game_id}"
-        app_id = game.app_id or generate_app_id(launcher, key)
+        app_id = game.app_id or shortcut_app_id(launcher, key)
         self._update_games_map_row(game, key, app_id)
 
         if self._try_reclaim_orphan(shortcuts_dict, registry, game, key):

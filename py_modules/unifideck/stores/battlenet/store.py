@@ -31,6 +31,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from unifideck.core.paths import launcher_exe
 from unifideck.core.types.domain import Game, StoreInfo
 from unifideck.core.types.results import AuthResult, InstallResult, Result
 from unifideck.event_bus.event_bus_devex import auto_wire
@@ -180,7 +181,7 @@ class BattlenetStore(WrapperSessionHooks, StoreBase):
 
     def _launcher_path(self) -> str:
         base = Path(self._plugin_dir) if self._plugin_dir else Path()
-        return str(base / "bin" / "unifideck-launcher")
+        return launcher_exe(base)
 
     # -- StoreBase ---------------------------------------------------------
 

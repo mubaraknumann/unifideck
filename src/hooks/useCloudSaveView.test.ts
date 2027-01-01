@@ -8,7 +8,7 @@ vi.mock("../api/cloud-save-pending", () => ({}));
 vi.mock("../services/toast-text", () => ({}));
 vi.mock("../components/modals/CloudSaveModal", () => ({}));
 
-import { cloudSaveViewLine } from "./useCloudSaveView";
+import { cloudSaveViewLine, showsCloudSaveLine } from "./useCloudSaveView";
 
 const view = (
   state: Parameters<typeof cloudSaveViewLine>[0]["state"],
@@ -48,5 +48,17 @@ describe("cloudSaveViewLine", () => {
   it("marks only a running sync as busy", () => {
     expect(cloudSaveViewLine(view("syncing"))?.busy).toBe(true);
     expect(cloudSaveViewLine(view("unresolved"))?.problem).toBe(true);
+  });
+});
+
+describe("showsCloudSaveLine", () => {
+  it("shows the line only for an installed game", () => {
+    expect(showsCloudSaveLine({ installed: true, is_installed: true })).toBe(true);
+    expect(showsCloudSaveLine({ installed: false, is_installed: false })).toBe(false);
+  });
+
+  it("trusts the backend's flag over the adapted one", () => {
+    expect(showsCloudSaveLine({ installed: false, is_installed: true })).toBe(false);
+    expect(showsCloudSaveLine({ is_installed: true })).toBe(true);
   });
 });

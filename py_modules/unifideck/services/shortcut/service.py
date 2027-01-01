@@ -23,8 +23,9 @@ from typing import TYPE_CHECKING, Any
 
 from unifideck.event_bus.event_bus_devex import auto_wire
 
+from .appid_anchor import shortcut_app_id
 from .events import EventsMixin
-from .games_map import GameMapEntry, generate_app_id
+from .games_map import GameMapEntry
 from .games_map_mixin import UNIFIDECK_TAG, _GamesMapMixin
 from .pending import (
     apply_pending,
@@ -139,8 +140,8 @@ class ShortcutService(
 
     @staticmethod
     def generate_app_id(launcher: str, identity: str) -> int:
-        """Delegate to module-level generate_app_id in games_map.py."""
-        return generate_app_id(launcher, identity)
+        """The shortcut's ID: see ``appid_anchor.shortcut_app_id``."""
+        return shortcut_app_id(launcher, identity)
 
     async def _load_shortcuts(self) -> None:
         """Load shortcuts.vdf into memory, again if the file has changed.

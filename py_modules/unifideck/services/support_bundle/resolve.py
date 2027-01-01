@@ -67,6 +67,7 @@ def resolve_decky_log_dir() -> tuple[Path | None, str, list[str]]:
     decky_home = os.environ.get("DECKY_HOME") or str(home / "homebrew")
     name = os.environ.get("DECKY_PLUGIN_NAME") or _PLUGIN_NAME
     rungs = (
+        ("UNIFIDECK_LOG_DIR", os.environ.get("UNIFIDECK_LOG_DIR")),
         ("DECKY_PLUGIN_LOG_DIR", os.environ.get("DECKY_PLUGIN_LOG_DIR")),
         ("DECKY_HOME", str(Path(decky_home) / "logs" / name)),
         ("plugin_dir_sibling", sibling),

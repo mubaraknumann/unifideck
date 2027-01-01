@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from unifideck.core.compat_bridge import to_unsigned
+from unifideck.core.paths import launcher_exe
 
 if TYPE_CHECKING:
     from unifideck.services.shortcut import ShortcutService
@@ -105,11 +106,7 @@ class _AuthShortcut:
             plugin_dir = str(
                 Path(__file__).resolve().parent.parent.parent.parent,
             )
-        return str(
-            Path(plugin_dir)
-            / "bin"
-            / "unifideck-launcher",
-        )
+        return launcher_exe(plugin_dir)
 
     def build_auth_launch_options(self) -> str:
         """Build auth launch options."""

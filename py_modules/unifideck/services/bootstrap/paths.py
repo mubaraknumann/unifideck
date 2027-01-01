@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from unifideck.core.paths import launcher_exe
+
 if TYPE_CHECKING:
     from unifideck.config import ConfigManager
 
@@ -148,9 +150,7 @@ class ServicePaths:
             if plugin_dir
             else str(Path(__file__).resolve().parents[3])
         )
-        launcher_path = str(
-            Path(resolved_plugin_dir) / "bin" / "unifideck-launcher",
-        )
+        launcher_path = launcher_exe(resolved_plugin_dir)
 
         data_dir_path = Path(data_dir)
 

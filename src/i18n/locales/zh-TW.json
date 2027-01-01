@@ -1444,5 +1444,16 @@
     "totalDownload": "總下載量：{{size}}",
     "breakdown": "遊戲 {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}}（遊戲大小未知）"
+  },
+  "standalone": {
+    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "獨立版 Unifideck 正在執行。",
+    "switchBack": "切換回外掛程式",
+    "deleteTitle": "刪除 Decky 外掛程式？",
+    "deleteBody": "獨立版已就緒。遊戲、存檔和登入都會保留。",
+    "deletePlugin": "刪除外掛程式",
+    "keepPlugin": "保留外掛程式",
+    "pluginSection": "Decky 外掛程式",
+    "deleteFailed": "外掛程式未被刪除。"
   }
 }

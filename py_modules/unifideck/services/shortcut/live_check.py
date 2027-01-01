@@ -14,8 +14,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .appid_anchor import shortcut_app_id
 from .events import _find_icon_for_appid
-from .games_map import generate_app_id
 from .pending import PendingChanges, load_record, save_record, steam_session
 from .persistence import vdf_write_lock
 from .reconcile_helpers import build_launch_index
@@ -138,7 +138,7 @@ def add_missing_rows(
         key = f"{game.store}:{game.store_game_id}"
         app_id = (
             get_registered_appid(registry, key) or game.app_id
-            or generate_app_id(svc._launcher_path, key)
+            or shortcut_app_id(svc._launcher_path, key)
         )
         if key in by_launch or app_id in app_ids:
             continue

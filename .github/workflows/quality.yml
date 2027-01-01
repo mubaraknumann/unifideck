@@ -85,7 +85,7 @@ jobs:
       # Hard-gates on zero errors — the typing campaign delivered
       # 484 → 0 on April 2026 and this job is what keeps us there.
       - name: mypy (hard gate)
-        run: mypy py_modules/unifideck/
+        run: mypy py_modules/unifideck/ py_modules/unifideck_host/
 
       # ── Gate 3: import-linter (architectural invariants) ──
       # Enforces two hard invariants codified in .importlinter:
@@ -118,7 +118,7 @@ jobs:
       # duplicate that lot 12b removed, plus future drift where
       # a refactor leaves callers of a removed function dangling.
       - name: vulture (hard gate)
-        run: vulture py_modules/unifideck vulture_whitelist.py
+        run: vulture py_modules/unifideck py_modules/unifideck_host vulture_whitelist.py
 
       # Every unguarded config.get("key") must be registered in
       # key_presence.RUNTIME_REQUIRED_KEYS, otherwise the boot-time

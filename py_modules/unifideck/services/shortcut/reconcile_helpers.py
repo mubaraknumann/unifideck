@@ -9,9 +9,13 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from .appid_anchor import shortcut_app_id
 from .launch_options import get_full_id
+
+if TYPE_CHECKING:
+    from unifideck.core.types import Game
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +30,14 @@ def touch_marker(marker: Path) -> None:
             "[ShortcutService] could not write migration marker %s: %s",
             marker, e,
         )
+
+
+def compute_valid_app_ids(games: list[Game], launcher: str) -> set[int]:
+    """The set of app_ids the current library should keep."""
+    return {
+        g.app_id or shortcut_app_id(launcher, f"{g.store}:{g.store_game_id}")
+        for g in games
+    }
 
 
 def dedup_shortcuts(

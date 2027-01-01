@@ -14,6 +14,7 @@
 [importlinter]
 root_packages =
     unifideck
+    unifideck_host
 
 ; ── Invariant 1 — RPC is the top layer. Nothing inside
 ; unifideck.* may import unifideck.rpc except rpc itself.
@@ -50,3 +51,13 @@ forbidden_modules =
     unifideck.stores
     unifideck.launcher
     unifideck.rpc
+
+; ── Invariant 3 — the backend does not know its host. The
+; standalone host loads the backend, never the other way round.
+[importlinter:contract:host-is-outside]
+name = unifideck must not import unifideck_host
+type = forbidden
+source_modules =
+    unifideck
+forbidden_modules =
+    unifideck_host

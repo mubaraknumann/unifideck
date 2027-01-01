@@ -1444,5 +1444,16 @@
     "totalDownload": "Toplam indirme: {{size}}",
     "breakdown": "Oyun {{game}} + DLC'ler {{addons}}",
     "addonsOnly": "DLC'ler {{addons}} (oyun boyutu bilinmiyor)"
+  },
+  "standalone": {
+    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "Bağımsız Unifideck etkin.",
+    "switchBack": "Eklentiye geri dön",
+    "deleteTitle": "Decky eklentisi silinsin mi?",
+    "deleteBody": "Bağımsız sürüm hazır. Oyunların, kayıtların ve oturumların kalır.",
+    "deletePlugin": "Eklentiyi sil",
+    "keepPlugin": "Eklentiyi tut",
+    "pluginSection": "Decky eklentisi",
+    "deleteFailed": "Eklenti silinmedi."
   }
 }

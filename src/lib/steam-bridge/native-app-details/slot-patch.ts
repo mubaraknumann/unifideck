@@ -40,6 +40,9 @@ export function patchSlot<F extends AnyFn>(
   }
   const wrapper = makeWrapper(original) as F & { [BRAND]?: true };
   wrapper[BRAND] = true;
+  // Steam's components are found by their source: a wrapper must show it.
+  const source = original;
+  wrapper.toString = () => String(source);
   o[stashKey(key)] = original;
   o[key] = wrapper;
   const restore = original;

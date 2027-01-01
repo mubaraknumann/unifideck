@@ -27,6 +27,7 @@ and the bootstrap helpers ; it never imports a service or store directly.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
@@ -36,7 +37,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from unifideck.event_bus.bus_pipeline import BusPipeline
 
-DECKY_PLUGIN_DIR = os.environ.get(
+# ``UNIFIDECK_*`` come from the standalone host and win over Decky's.
+DECKY_PLUGIN_DIR = os.environ.get("UNIFIDECK_PLUGIN_DIR") or os.environ.get(
     "DECKY_PLUGIN_DIR", str(Path(__file__).parent),
 )
 
@@ -47,7 +49,7 @@ DECKY_PLUGIN_DIR = os.environ.get(
 # directory used when running outside Decky (tests, dev shells).
 # NEVER write into DECKY_PLUGIN_DIR — that location is install-managed
 # and read-only on normal user installs.
-DECKY_PLUGIN_RUNTIME_DIR = os.environ.get(
+DECKY_PLUGIN_RUNTIME_DIR = os.environ.get("UNIFIDECK_RUNTIME_DIR") or os.environ.get(
     "DECKY_PLUGIN_RUNTIME_DIR",
     str(Path("~/.local/share/unifideck").expanduser()),
 )
@@ -70,6 +72,7 @@ sys.path.insert(0, str(Path(DECKY_PLUGIN_DIR) / "py_modules" / "_vendor"))
 # imports above ``sys.path.insert`` would raise ImportError on
 # every plugin boot. The pattern is canonical for Decky plugins.
 from unifideck.config.user_config_path import resolve_user_config_path  # noqa: E402
+from unifideck.core import active_host  # noqa: E402
 from unifideck.rpc import auto_wrap_rpc_methods  # noqa: E402
 from unifideck.rpc.mixins.account import AccountRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.achievements import AchievementsRPCMixin  # noqa: E402
@@ -79,6 +82,7 @@ from unifideck.rpc.mixins.cloud_save import CloudSaveRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.download import DownloadRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.edge import EdgeRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.executable import ExecutableRPCMixin  # noqa: E402
+from unifideck.rpc.mixins.host import HostRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.install_options import InstallOptionsRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.launch import LaunchRPCMixin  # noqa: E402
 from unifideck.rpc.mixins.library_facets import LibraryFacetsRPCMixin  # noqa: E402
@@ -119,6 +123,7 @@ class Plugin(
     AchievementsRPCMixin,
     UpdaterRPCMixin,
     XboxPcRPCMixin,
+    HostRPCMixin,
 ):
     """The Decky Loader plugin class.
 
@@ -154,6 +159,20 @@ class Plugin(
         Layer 5 surface, which we don't want loaded until the event
         loop is alive).
         """
+        self._host_lock = active_host.HostLock()
+        if (
+            active_host.this_host() == active_host.PLUGIN
+            and active_host.plugin_must_step_aside(self._host_lock)
+        ):
+            self._stepped_aside = True
+            logger.warning(
+                "[Unifideck] the standalone Unifideck is active on this "
+                "device: the plugin does nothing until you switch back",
+            )
+            return
+        self._host_lock_task = asyncio.create_task(
+            active_host.acquire_when_free(self._host_lock),
+        )
         from unifideck.bootstrap.boot import boot_plugin
 
         await boot_plugin(
@@ -222,9 +241,15 @@ class Plugin(
         and HTTP sessions. Called by Decky on plugin unmount or
         when the user disables the plugin from the UI.
         """
+        if self._stepped_aside:
+            return
         from unifideck.bootstrap.teardown import unload_plugin
 
-        await unload_plugin(self)
+        try:
+            await unload_plugin(self)
+        finally:
+            self._host_lock_task.cancel()
+            self._host_lock.release()
 
     def _register_caches(self) -> None:
         """Register the canonical cache namespaces with the cache manager.

@@ -114,6 +114,7 @@ an RPC mixin calls into:
 | Module                   | Purpose                                        |
 | ------------------------ | ---------------------------------------------- |
 | `sync_service.py`        | Cross-store library sync orchestration         |
+| `active_host.py`         | Plugin or standalone: the user's choice, the lock that keeps one backend running, when the plugin steps aside |
 | `sync_queue.py`          | The per-store plan each run executes; merges requests store by store |
 | `sync_worker_mixin.py`   | The request queue, its one background worker, and cancel |
 | `sync_run_tracker.py`    | When a run has really finished, post-sync chain included |
@@ -161,7 +162,7 @@ Infrastructure services that subscribe to the EventBus and own cross-cutting con
 | `services/download/`               | Download queue, progress tracking, worker     |
 | `services/playtime/`               | Session recording, DB persistence             |
 | `services/cloud_save/`             | Save sync — upload/download/conflict. `gog_native.py` maps GOG saves onto Linux-native builds (Unity, DOSBox) |
-| `services/shortcut/`               | Steam VDF shortcut create/delete/update       |
+| `services/shortcut/`               | Steam VDF shortcut create/delete/update. `appid_anchor.py` keeps every shortcut ID when the launcher moves |
 | `services/artwork/`                | SteamGridDB artwork fetching                  |
 | `services/launcher/`               | Game launch orchestration, circuit breaker. `xbox_pc_game.py` runs an Xbox PC title through `launcher/xbox_pc/` |
 | `services/security/`               | Token store, bruteforce protection, audit log |
@@ -457,3 +458,22 @@ All remote binaries are declared in `package.json` under `"remote_binary"`. The 
 `nile` is deliberately held at v1.1.2. v1.2.0 migrates auth into an encrypted store and **deletes** `~/.config/nile/user.json` on first run — the file `AmazonStore._check_nile_authenticated` reads to decide the store is available. Bumping it without migrating that check silently empties the Amazon library for users who are still perfectly authenticated.
 
 **Packaging note:** `legendary` (>= 0.20.40) and `gogdl` (>= 1.2.2) ship as Python **zipapps**, not PyInstaller ELF binaries. They require a `python3` on `PATH` (via `#!/usr/bin/env python3`) and a writable `HOME` — on first run they extract native modules to `~/.cache/legendary/vendored` and `~/.cache/heroic_gogdl/vendored`. Unlike a frozen ELF they also honour `PYTHONPATH`/`PYTHONHOME` and the dynamic-loader variables, which is why every store-CLI spawn goes through `core/binaries/cli_env.clean_cli_env()`.
+
+## Two hosts, one Unifideck
+
+The same backend (`main.Plugin`) and the same UI (`src/app/start-unifideck.tsx`) run in two hosts:
+
+| | Decky plugin | Standalone |
+|---|---|---|
+| Starts the backend | Decky Loader | `py_modules/unifideck_host/` as the user service `unifideck.service` |
+| Puts the UI in Steam | Decky, from `dist/` | `injector.py` over Steam's DevTools port, from `dist-standalone/` |
+| Entry | `src/index.tsx` | `src/standalone/boot.ts`, then `app.tsx` |
+| `@decky/api` | Decky's | `src/standalone/decky-api.ts` |
+| Code lives in | `~/homebrew/plugins/Unifideck` | `~/.local/lib/unifideck/app` |
+| Log | `~/homebrew/logs/Unifideck/` | `~/.local/state/unifideck/logs/unifideck.log` |
+
+Library, queue, settings, prefixes and shortcuts are shared, so **only one backend may run**. `core/active_host.py` decides. The plugin runs unless the user chose the standalone; then it starts, does nothing, and shows a way back (`src/platform/stepped-aside.tsx`). Shortcuts keep the plugin's launcher (`UNIFIDECK_LAUNCHER`) until `unifideck_host/handover.py` has moved them.
+
+**Leaving the plugin behind.** `handover.py` points every shortcut at the standalone's launcher with `SetShortcutExe`, which keeps the ID, then reads Steam's file back. Only when all of them moved does the user get asked whether to delete the plugin; Decky deletes it, and only its code. A failed move goes back. A move that lost a shortcut blocks for good and keeps the plugin. Removing the standalone moves the shortcuts to the plugin first, and refuses when there is no plugin to go back to.
+
+Rules: code outside `src/standalone/` and `src/platform/` must not know which host it runs in, except through `STANDALONE` in `src/platform/build.ts`. `unifideck` never imports `unifideck_host`.

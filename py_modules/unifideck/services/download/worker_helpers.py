@@ -124,9 +124,9 @@ async def pick_new_install_proton(
     ``Game`` record), so the install-time setup reads the game's own setting.
     """
     if launcher_path:
-        from unifideck.services.shortcut.games_map import generate_app_id
+        from unifideck.services.shortcut.appid_anchor import shortcut_app_id
 
-        item.steam_app_id = generate_app_id(launcher_path, f"{item.store}:{item.game_id}")
+        item.steam_app_id = shortcut_app_id(launcher_path, f"{item.store}:{item.game_id}")
     if item.is_update or not gets_prefix_setup or is_wrapper_store(item.store):
         return
     from unifideck.launcher.proton import select_managed_ge_proton

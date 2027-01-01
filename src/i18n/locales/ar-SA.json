@@ -1444,5 +1444,16 @@
     "totalDownload": "إجمالي التنزيل: {{size}}",
     "breakdown": "اللعبة {{game}} + الإضافات {{addons}}",
     "addonsOnly": "الإضافات {{addons}} (حجم اللعبة غير معروف)"
+  },
+  "standalone": {
+    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "إصدار Unifideck المستقل نشط.",
+    "switchBack": "العودة إلى الإضافة",
+    "deleteTitle": "حذف إضافة Decky؟",
+    "deleteBody": "الإصدار المستقل جاهز. ستبقى ألعابك وملفات الحفظ وتسجيلات الدخول.",
+    "deletePlugin": "حذف الإضافة",
+    "keepPlugin": "الاحتفاظ بالإضافة",
+    "pluginSection": "إضافة Decky",
+    "deleteFailed": "لم تُحذف الإضافة."
   }
 }

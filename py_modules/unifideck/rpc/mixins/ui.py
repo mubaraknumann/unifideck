@@ -122,7 +122,10 @@ class UIRPCMixin:
         BCP-47 tag. Defaults to ``"auto"`` so a fresh install
         auto-detects rather than forcing English.
         """
-        return {"success": True, "locale": self.config.get("ui.locale", "auto")}
+        # No config yet in a plugin that stepped aside for the standalone.
+        config = getattr(self, "config", None)
+        locale = config.get("ui.locale", "auto") if config else "auto"
+        return {"success": True, "locale": locale}
 
     async def set_language_preference(self, locale: str) -> Any:
         """Persist the UI locale via config."""

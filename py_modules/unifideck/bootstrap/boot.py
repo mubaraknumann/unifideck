@@ -47,6 +47,7 @@ from unifideck.bootstrap.pipeline_factory import build_eventbus_pipeline
 from unifideck.config import ConfigManager
 from unifideck.config.startup import validate_config_at_startup
 from unifideck.core.cache_manager import CacheManager
+from unifideck.core.paths import launcher_exe
 from unifideck.core.sync_service import SyncService
 from unifideck.event_bus.event_bus import EventBus
 from unifideck.services.bootstrap import (
@@ -97,7 +98,7 @@ async def boot_plugin(
     the ServiceContainer itself and leave the failed service
     entry as ``None`` for the mixin guards to handle.
     """
-    await _prepare_files()
+    await _prepare_files(decky_plugin_dir)
     pipeline = await _boot_layer2_core(plugin, decky_runtime_dir)
     await _boot_config_and_validate(
         plugin, decky_plugin_dir, user_config_path_resolver,
@@ -111,9 +112,10 @@ async def boot_plugin(
     _wire_prefix_bridge(plugin)
     logger.info("[Unifideck] plugin loaded")
 
-async def _prepare_files() -> None:
+async def _prepare_files(plugin_dir: str) -> None:
     """Fix files on disk before anything reads them."""
     await asyncio.to_thread(_repair_shortcuts_before_steam_reads_them)
+    await asyncio.to_thread(_establish_appid_anchor, plugin_dir)
     run_startup_migrations()
 
 def _repair_shortcuts_before_steam_reads_them() -> None:
@@ -133,6 +135,24 @@ def _repair_shortcuts_before_steam_reads_them() -> None:
         logger.exception(
             "[ShortcutGuard] boot repair failed: games added by the last "
             "sync may be missing in Steam",
+        )
+
+def _establish_appid_anchor(plugin_dir: str) -> None:
+    """Settle which launcher path shortcut IDs come from.
+
+    Before the stores and the sync service exist, because both compute IDs.
+    """
+    try:
+        from unifideck.services.shortcut.appid_anchor import establish_anchor
+        from unifideck.utils.vdf_compat import find_steam_root
+
+        root = find_steam_root()
+        files = sorted(root.glob("userdata/*/config/shortcuts.vdf")) if root else []
+        establish_anchor(files, launcher_exe(plugin_dir))
+    except Exception:
+        logger.exception(
+            "[AppIdAnchor] check failed: shortcut IDs use the saved path, or "
+            "the plugin's own launcher path",
         )
 
 def _boot_shortcut_guard(plugin: Any) -> None:
@@ -230,9 +250,7 @@ def _boot_layer4_stores(plugin: Any, decky_plugin_dir: str) -> None:
     # ``app_id`` stays at the per-store-default ``0`` and
     # downstream ShortcutService.reconcile + ArtworkService can't
     # key on it.
-    launcher_path = str(
-        Path(decky_plugin_dir) / "bin" / "unifideck-launcher",
-    )
+    launcher_path = launcher_exe(decky_plugin_dir)
     plugin.sync_service = SyncService(
         plugin.registry, plugin.bus, launcher_path=launcher_path,
         config=plugin.config, cache=plugin.cache,

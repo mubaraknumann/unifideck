@@ -49,6 +49,26 @@ def comet_config_file() -> Path:
     return comet_config_home() / "comet" / "config.toml"
 
 
+def launcher_exe(plugin_dir: str | Path) -> str:
+    """The launcher that shortcuts run: the one path written to ``Exe``.
+
+    The standalone sets ``UNIFIDECK_LAUNCHER`` while the plugin is still
+    installed, so shortcuts keep working whichever of the two runs.
+    """
+    return os.environ.get("UNIFIDECK_LAUNCHER") or str(
+        Path(plugin_dir) / "bin" / "unifideck-launcher",
+    )
+
+
+def plugin_dir_from_env(fallback: str) -> str:
+    """The running copy's own folder, as its host named it."""
+    return (
+        os.environ.get("UNIFIDECK_PLUGIN_DIR")
+        or os.environ.get("DECKY_PLUGIN_DIR")
+        or fallback
+    )
+
+
 def resolve_plugin_dir(start: Path | None = None) -> Path:
     """Return the plugin's root directory using a 4-step fallback chain.
 

@@ -37,8 +37,20 @@ interface DeckyResolverInternals {
   scopedObjects: Map<number, unknown>;
 }
 
+/** What the standalone publishes in place of Decky's `DFLModules`. */
+interface StandaloneModules extends DflModules {
+  resolveScope: (fn: unknown) => Promise<{ object?: unknown } | undefined>;
+}
+
+function standaloneModules(): StandaloneModules | undefined {
+  return (window as unknown as { __unifideckModules?: StandaloneModules })
+    .__unifideckModules;
+}
+
 function dflModules(): DflModules | null {
-  const m = (window as unknown as { DFLModules?: DflModules }).DFLModules;
+  const m =
+    standaloneModules() ??
+    (window as unknown as { DFLModules?: DflModules }).DFLModules;
   return m && m.moduleScopes instanceof Map ? m : null;
 }
 
@@ -169,6 +181,11 @@ export function lookupName(unit: string, name: string): unknown {
   }
 }
 
+/** All top-level variables of chunk `unit`, or undefined. */
+export function scopeOf(unit: string): Record<string, unknown> | undefined {
+  return getIndex()?.scopes.get(unit);
+}
+
 /** Candidates of chunk `unit` whose own source references `name`. */
 export function referencing(
   unit: string,
@@ -249,6 +266,15 @@ let nextScopeId = 2_000_000_000;
  */
 export async function addScopeOf(fn: unknown, unit: string): Promise<boolean> {
   if (!isFn(fn) || extraScopes.has(unit)) return extraScopes.has(unit);
+  const standalone = standaloneModules();
+  if (standalone) {
+    const own = (await standalone.resolveScope(fn).catch(() => undefined))
+      ?.object;
+    if (!own || typeof own !== "object") return false;
+    extraScopes.set(unit, own as Record<string, unknown>);
+    index = null;
+    return true;
+  }
   const w = window as unknown as {
     _deckyModuleResolverInternals?: DeckyResolverInternals;
     DeckyBackend?: { call?: (route: string, ...args: unknown[]) => unknown };

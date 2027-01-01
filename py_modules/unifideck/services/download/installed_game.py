@@ -99,10 +99,10 @@ async def build_installed_game(
     # The real launcher-anchored app_id, so the frontend's DOWNLOAD_COMPLETE
     # handler invalidates the right cache entry. Same (launcher, store:game_id)
     # formula as ``SyncService._populate_app_ids`` — no drift possible.
-    from unifideck.services.shortcut.games_map import generate_app_id
+    from unifideck.services.shortcut.appid_anchor import shortcut_app_id
 
     computed_app_id = (
-        generate_app_id(launcher_path, f"{item.store}:{item.game_id}")
+        shortcut_app_id(launcher_path, f"{item.store}:{item.game_id}")
         if launcher_path
         else 0
     )

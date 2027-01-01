@@ -50,6 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from unifideck.core.compat_bridge import to_unsigned
+from unifideck.core.paths import launcher_exe, plugin_dir_from_env
 
 logger = logging.getLogger(__name__)
 
@@ -210,12 +211,8 @@ class AuthShortcutsRPCMixin:
                 store_game_id, appid_unsigned, tool_name,
                 global_default, is_global_default,
             )
-            plugin_dir = os.environ.get(
-                "DECKY_PLUGIN_DIR", _FALLBACK_PLUGIN_DIR,
-            )
-            launcher_path = str(
-                Path(plugin_dir) / "bin" / "unifideck-launcher",
-            )
+            plugin_dir = plugin_dir_from_env(_FALLBACK_PLUGIN_DIR)
+            launcher_path = launcher_exe(plugin_dir)
             # ``appid_unsigned`` + ``current_launch_options`` let the
             # frontend RunGame this shortcut directly (Ubisoft install
             # flow) without a separate context RPC: it injects the
@@ -282,7 +279,6 @@ class AuthShortcutsRPCMixin:
         tester diagnostic bundles) pushes the store id token past position
         0, and RunGame silently never fired because this returned 0.
         """
-        from pathlib import Path
 
         import vdf
 
@@ -361,18 +357,15 @@ def _build_auth_shortcut_context(store: str) -> dict[str, Any]:
     meta = _AUTH_SHORTCUT_META.get(store)
     if meta is None:
         return {"success": False, "error": "unknown_store"}
-    plugin_dir = os.environ.get(
-        "DECKY_PLUGIN_DIR", _FALLBACK_PLUGIN_DIR,
-    )
-    wrapper_path = str(Path(plugin_dir) / "bin" / "unifideck-launcher")
+    plugin_dir = plugin_dir_from_env(_FALLBACK_PLUGIN_DIR)
+    wrapper_path = launcher_exe(plugin_dir)
     try:
-        from unifideck.services.shortcut.games_map import (
-            generate_app_id,
-        )
-        app_id = generate_app_id(wrapper_path, meta["title"])
+        from unifideck.services.shortcut.appid_anchor import shortcut_app_id
+
+        app_id = shortcut_app_id(wrapper_path, meta["title"])
     except Exception as e:
         logger.warning(
-            "[AuthShortcutsRPCMixin] generate_app_id failed "
+            "[AuthShortcutsRPCMixin] shortcut_app_id failed "
             "for %s: %s",
             store, e,
         )

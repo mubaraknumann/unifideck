@@ -64,6 +64,8 @@ import {
   PluginUpdater,
 } from "../components/settings";
 import { DownloadsTab } from "../components/downloads";
+import { STANDALONE } from "../platform/build";
+import { HostSection } from "../platform/HostSection";
 import { QamTabLabel } from "./QamTabLabel";
 
 /** The two Quick-Access tabs. */
@@ -160,7 +162,12 @@ export const QuickAccessPanel: FC = () => {
       setHeight(Math.max(0, slot.clientHeight - offset));
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    // The panel's own window: an observer of the hidden context this code
+    // runs in never fires, which left a panel mounted before its first
+    // opening one pixel tall.
+    const view = (slot.ownerDocument.defaultView ?? window) as Window &
+      typeof globalThis;
+    const observer = new view.ResizeObserver(measure);
     observer.observe(slot);
     return () => observer.disconnect();
   }, []);
@@ -202,7 +209,9 @@ export const QuickAccessPanel: FC = () => {
                 <GameDetailsViewModeToggle />
                 <CollectionsToggle />
                 <StoreOwnershipToggle />
-                <PluginUpdater />
+                {/* The updater installs through Decky. */}
+                {!STANDALONE && <PluginUpdater />}
+                <HostSection />
                 <CaptureLogsSection />
                 <CleanupSection />
               </>

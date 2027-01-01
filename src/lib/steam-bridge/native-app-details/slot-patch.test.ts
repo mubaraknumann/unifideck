@@ -13,6 +13,14 @@ describe("patchSlot", () => {
     expect(owner.render).toBe(original);
   });
 
+  it("still shows Steam's source, which is how the component is found", () => {
+    const owner: { render: Render } = { render: (x) => `steam ${x}` };
+    const source = String(owner.render);
+    patchSlot<Render>(owner, "render", (orig) => (x) => `a ${orig(x)}`);
+    patchSlot<Render>(owner, "render", (orig) => (x) => `b ${orig(x)}`);
+    expect(String(owner.render)).toBe(source);
+  });
+
   it("never wraps a wrapper left by a previous plugin instance", () => {
     const owner: { render: Render } = { render: (x) => `orig ${x}` };
     // First instance installs, then the plugin reloads without teardown.

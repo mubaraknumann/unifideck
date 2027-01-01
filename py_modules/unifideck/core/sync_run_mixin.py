@@ -346,14 +346,14 @@ class _SyncRunMixin:
                 "be populated, shortcuts cannot be created",
             )
             return
-        from unifideck.services.shortcut.games_map import generate_app_id
+        from unifideck.services.shortcut.appid_anchor import shortcut_app_id
 
         filled = 0
         for games in libraries.values():
             for game in games:
                 if game.app_id:
                     continue
-                game.app_id = generate_app_id(
+                game.app_id = shortcut_app_id(
                     self._launcher_path,
                     f"{game.store}:{game.store_game_id}",
                 )

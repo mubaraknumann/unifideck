@@ -1444,5 +1444,16 @@
     "totalDownload": "Łączne pobieranie: {{size}}",
     "breakdown": "Gra {{game}} + DLC {{addons}}",
     "addonsOnly": "DLC {{addons}} (rozmiar gry nieznany)"
+  },
+  "standalone": {
+    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "Samodzielny Unifideck jest aktywny.",
+    "switchBack": "Wróć do wtyczki",
+    "deleteTitle": "Usunąć wtyczkę Decky?",
+    "deleteBody": "Samodzielna wersja jest gotowa. Gry, zapisy i logowania zostają.",
+    "deletePlugin": "Usuń wtyczkę",
+    "keepPlugin": "Zachowaj wtyczkę",
+    "pluginSection": "Wtyczka Decky",
+    "deleteFailed": "Wtyczka nie została usunięta."
   }
 }

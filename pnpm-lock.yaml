@@ -68,6 +68,9 @@ importers:
       "@vitest/coverage-v8":
         specifier: ^2.1.0
         version: 2.1.9(vitest@2.1.9(@types/node@25.0.3)(jsdom@25.0.1)(terser@5.44.1))
+      decky-ui-v5:
+        specifier: npm:@decky/ui@5.0.4
+        version: "@decky/ui@5.0.4"
       eslint:
         specifier: ^8.57.0
         version: 8.57.1
@@ -98,6 +101,9 @@ importers:
       rollup:
         specifier: ^4.53.3
         version: 4.54.0
+      rollup-plugin-external-globals:
+        specifier: 0.11.0
+        version: 0.11.0(rollup@4.54.0)
       typescript:
         specifier: ^5.6.2
         version: 5.9.3
@@ -233,6 +239,12 @@ packages:
     resolution:
       {
         integrity: sha512-+x+rJB0MBQSQGp0UpsRJ4BOv7zlHzcBPT76enopjGf56H41beR8VZua9F4upLtDgPku4Zh8z3uB53nFlvTilXQ==,
+      }
+
+  "@decky/ui@5.0.4":
+    resolution:
+      {
+        integrity: sha512-DAqNvxRCJRVymSIjSXoods3JO/H0d2o8+Xe9FP8GWvlXaoOUrkHs7mI2tpa5/tmrwTMIEnw5hFTNpzUMc2trgQ==,
       }
 
   "@esbuild/aix-ppc64@0.21.5":
@@ -4519,6 +4531,8 @@ snapshots:
       typescript: 5.9.3
 
   "@decky/ui@4.11.1": {}
+
+  "@decky/ui@5.0.4": {}
 
   "@esbuild/aix-ppc64@0.21.5":
     optional: true

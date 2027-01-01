@@ -1327,6 +1327,38 @@ def report_unstamped_skills() -> int:
     return 1
 
 
+#: The only files that may call the bare shortcut-ID formula: the one that
+#: defines it, and the one that picks the launcher path for it.
+_APPID_FORMULA_FILES = {"games_map.py", "appid_anchor.py"}
+
+
+def find_unanchored_app_ids() -> list[str]:
+    """Calls of ``generate_app_id`` that bypass the saved launcher path."""
+    found: list[str] = []
+    for path in sorted(PY.rglob("*.py")):
+        if path.name in _APPID_FORMULA_FILES:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                    and node.func.id == "generate_app_id":
+                found.append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
+    return found
+
+
+def report_unanchored_app_ids() -> int:
+    """Check 15 (hard): shortcut IDs come from the anchor."""
+    found = find_unanchored_app_ids()
+    for where in found:
+        _fail(
+            f"{where}: generate_app_id called directly. Use "
+            "appid_anchor.shortcut_app_id, or moving the launcher gives "
+            "every shortcut a new ID"
+        )
+    if not found:
+        print("OK: every shortcut ID is computed through the saved anchor")
+    return len(found)
+
+
 def main() -> int:
     main_path = REPO_ROOT / "main.py"
     mixins_init = PY / "rpc" / "mixins" / "__init__.py"
@@ -1547,6 +1579,9 @@ def main() -> int:
     # stamp. Register item 22 — the roadmap claimed all skills had one; two
     # did not, and nothing enforced it.
     hard_failures += report_unstamped_skills()
+
+    # Check 15 (hard): no shortcut ID computed past the saved anchor.
+    hard_failures += report_unanchored_app_ids()
 
     if hard_failures:
         print(f"\n{hard_failures} architecture invariant(s) violated")

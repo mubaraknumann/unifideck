@@ -347,6 +347,15 @@ _HEAVY: tuple[SourceSpec, ...] = (
              "shortcut_count_triangulation check.",
     ),
     SourceSpec(
+        key="shortcut_identity",
+        what="The launcher path every shortcut ID is computed from",
+        root="data", pattern="shortcut_identity.json", arch_dir="data",
+        scrub="json", priority=80, expect="sync",
+        writer="services/shortcut/appid_anchor.py",
+        note="When it differs from the launcher in shortcuts.vdf, the "
+             "launcher has moved and the IDs were kept.",
+    ),
+    SourceSpec(
         key="pending_shortcuts",
         what="Shortcut changes the running Steam has not loaded yet",
         root="data", pattern="pending_shortcuts.json", arch_dir="data",

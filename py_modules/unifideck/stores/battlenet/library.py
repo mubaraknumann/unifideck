@@ -148,10 +148,10 @@ def _game_from(
     version_family, client_selects = _version_family_and_client_selects(
         entry, installed, versions_installed,
     )
-    from unifideck.services.shortcut.games_map import generate_app_id
+    from unifideck.services.shortcut.appid_anchor import shortcut_app_id
 
     return Game(
-        app_id=generate_app_id(launcher_path, f"{STORE_NAME}:{uid}"),
+        app_id=shortcut_app_id(launcher_path, f"{STORE_NAME}:{uid}"),
         store=STORE_NAME,
         store_game_id=uid,
         title=name,

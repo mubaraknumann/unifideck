@@ -31,6 +31,7 @@ Per-mixin scope:
 * ``SyncRPCMixin``            — library sync + game info;
 * ``UIRPCMixin``              — Steam-UI manipulation + locale;
 * ``UpdaterRPCMixin``         — self-update + release notes;
+* ``HostRPCMixin``: plugin or standalone, and switching back.
 * ``XboxPcRPCMixin``: Xbox PC toggle, components and Xodus sign-in.
 """
 
@@ -44,6 +45,7 @@ from .cloud_save import CloudSaveRPCMixin
 from .download import DownloadRPCMixin
 from .edge import EdgeRPCMixin
 from .executable import ExecutableRPCMixin
+from .host import HostRPCMixin
 from .install_options import InstallOptionsRPCMixin
 from .launch import LaunchRPCMixin
 from .library_facets import LibraryFacetsRPCMixin
@@ -67,6 +69,7 @@ __all__ = [
     "DownloadRPCMixin",
     "EdgeRPCMixin",
     "ExecutableRPCMixin",
+    "HostRPCMixin",
     "InstallOptionsRPCMixin",
     "LaunchRPCMixin",
     "LibraryFacetsRPCMixin",

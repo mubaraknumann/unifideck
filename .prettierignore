@@ -18,6 +18,7 @@ CLAUDE.md
 __pycache__
 tmp
 out
+dist-standalone
 dist
 .venv
 .venv.*

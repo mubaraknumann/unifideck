@@ -16,6 +16,7 @@ import { consumeCloudOpPending } from "../api/cloud-save-pending";
 import { Events } from "../types/events";
 import { toastText, headerText, type ToastKey } from "../services/toast-text";
 import { CloudSaveModal } from "../components/modals/CloudSaveModal";
+import type { Game } from "../types/api";
 import {
   CLOUD_LINES,
   verdictLine,
@@ -160,6 +161,17 @@ export function useCloudSaveView(
     open,
     disabled: loading || syncing || noCloudSupport || !data,
   };
+}
+
+/**
+ * Whether the game page shows a cloud-save line for this game. Only for an
+ * installed game: before that there is no save folder to find, and the line
+ * read "Unable to sync" on every game the user had not installed.
+ */
+export function showsCloudSaveLine(
+  game: Pick<Game, "installed" | "is_installed">,
+): boolean {
+  return (game.installed ?? game.is_installed) === true;
 }
 
 /**

@@ -5,7 +5,8 @@
  * game with Steam Cloud. This is the same row (Steam's `CloudStatusRow`
  * markup and status words) for our store's cloud saves, from our status
  * (`useCloudSaveView`). It is focusable, and selecting it opens our
- * Download / Upload dialog. Hidden for a store or game without cloud saves.
+ * Download / Upload dialog. Hidden for a store or game without cloud saves,
+ * and for a game that is not installed.
  *
  * An installed Xbox PC game gets a plain line with no action
  * (`useXboxSaveStatus`). Its runtime syncs inside the game, and Unifideck never
@@ -19,6 +20,7 @@ import { FaCloud, FaSyncAlt } from "react-icons/fa";
 import { useGameInfo } from "../../hooks/useGameInfo";
 import {
   cloudSaveViewLine,
+  showsCloudSaveLine,
   useCloudSaveView,
 } from "../../hooks/useCloudSaveView";
 import type { CloudLine } from "../../lib/cloud-save-line";
@@ -192,7 +194,7 @@ const RuntimeRow: FC<{ game: Game }> = ({ game }) => {
 
 export const NativeCloudStatusRow: FC<{ appId: number }> = ({ appId }) => {
   const { data: game } = useGameInfo(appId);
-  if (!game) return null;
+  if (!game || !showsCloudSaveLine(game)) return null;
   return usesXboxSaveLine(game) ? (
     <RuntimeRow game={game} />
   ) : (

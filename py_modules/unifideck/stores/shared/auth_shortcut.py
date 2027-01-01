@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Any
 
 from unifideck.core.compat_bridge import to_unsigned
+from unifideck.core.paths import launcher_exe
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +88,7 @@ class AuthShortcutSpec:
 def launcher_path_for(plugin_dir: str | None) -> str:
     """Absolute path to the shortcut launcher binary."""
     base = Path(plugin_dir) if plugin_dir else Path(__file__).resolve().parents[3]
-    return str(base / "bin" / "unifideck-launcher")
+    return launcher_exe(base)
 
 
 def _entry_matches(entry: Any, spec: AuthShortcutSpec) -> bool:

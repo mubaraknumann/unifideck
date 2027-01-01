@@ -3,6 +3,7 @@
 # ===========================================
 node_modules/
 dist/
+dist-standalone/
 build/
 .tmp/
 .cache/
@@ -38,6 +39,8 @@ py_modules/*
 # But include our plugin module
 !py_modules/unifideck/
 !py_modules/unifideck/**
+!py_modules/unifideck_host/
+!py_modules/unifideck_host/**
 
 # ===========================================
 # Build Output

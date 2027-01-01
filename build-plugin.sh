@@ -49,6 +49,9 @@ If you do name one, it must come first.
   push              dev only: publish the built zip to GitHub as a new
                     "Dev-*" prerelease and retire the previous one. WITHOUT
                     this argument nothing is ever uploaded to GitHub.
+  standalone quick-install
+                    install the standalone Unifideck (no Decky, no root) to
+                    ~/.local/lib/unifideck/app and start it
   -h, --help        show this message
 
 Examples:
@@ -81,6 +84,12 @@ case "${1:-}" in
         shift
         ;;
 esac
+# The standalone (no Decky) has its own short script: it shares the sources,
+# not the Decky packaging.
+if [ "${1:-}" = "standalone" ]; then
+    shift
+    exec "$(dirname "${BASH_SOURCE[0]}")/scripts/build_standalone.sh" "$ENV_MODE" "$@"
+fi
 INSTALL_AFTER=""
 PUSH_DEV_RELEASE=0
 
