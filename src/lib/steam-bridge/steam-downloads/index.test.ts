@@ -69,8 +69,7 @@ const missingApps = new Set<number>();
 beforeEach(() => {
   missingApps.clear();
   w.appStore = {
-    GetAppOverviewByAppID: (id: number) =>
-      missingApps.has(id) ? null : { appid: id },
+    GetAppOverviewByAppID: (id: number) => (missingApps.has(id) ? null : { appid: id }),
   };
   resetSurfaceReports();
   vi.useFakeTimers();

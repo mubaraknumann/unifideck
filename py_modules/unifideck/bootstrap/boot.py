@@ -97,7 +97,7 @@ async def boot_plugin(
     the ServiceContainer itself and leave the failed service
     entry as ``None`` for the mixin guards to handle.
     """
-    run_startup_migrations()
+    await _prepare_files()
     pipeline = await _boot_layer2_core(plugin, decky_runtime_dir)
     await _boot_config_and_validate(
         plugin, decky_plugin_dir, user_config_path_resolver,
@@ -110,6 +110,46 @@ async def boot_plugin(
     await _start_store_background_tasks(plugin)
     _wire_prefix_bridge(plugin)
     logger.info("[Unifideck] plugin loaded")
+
+async def _prepare_files() -> None:
+    """Fix files on disk before anything reads them."""
+    await asyncio.to_thread(_repair_shortcuts_before_steam_reads_them)
+    run_startup_migrations()
+
+def _repair_shortcuts_before_steam_reads_them() -> None:
+    """Put back shortcuts Steam erased just before the Deck went down.
+
+    First in the boot order because Steam starts at the same time, and reads
+    the file about ten seconds later. The config is not loaded yet, so this
+    uses the default data dir; the guard covers a custom one a bit later.
+    """
+    try:
+        from unifideck.services.bootstrap.paths import _FALLBACK_PATHS
+        from unifideck.services.shortcut.vdf_guard import repair_all
+
+        data_dir = str(Path(_FALLBACK_PATHS["paths.data_dir"]).expanduser())
+        repair_all(data_dir)
+    except Exception:
+        logger.exception(
+            "[ShortcutGuard] boot repair failed: games added by the last "
+            "sync may be missing in Steam",
+        )
+
+def _boot_shortcut_guard(plugin: Any) -> None:
+    """Start the guard that keeps synced shortcuts when Steam rewrites them."""
+    shortcut = getattr(plugin.services, "shortcut", None)
+    if shortcut is None:
+        logger.error(
+            "[ShortcutGuard] not started, no shortcut service: games added "
+            "by a sync may be missing after Steam restarts",
+        )
+        return
+    from unifideck.services.shortcut.vdf_guard import ShortcutGuard
+
+    plugin._shortcut_guard = ShortcutGuard(
+        shortcut._data_dir, shortcut._launcher_path,
+    )
+    plugin._shortcut_guard.start()
 
 async def _boot_layer2_core(plugin: Any, decky_runtime_dir: str) -> Any:
     """Layer 2 — EventBus + pipeline + cache.
@@ -284,7 +324,8 @@ async def _boot_updater(plugin: Any, decky_plugin_dir: str) -> None:
         plugin._updater_service = None
 
 async def _boot_background_sweeps(plugin: Any) -> None:
-    """Wire the periodic sweeps. Neither can fail boot."""
+    """Wire the background loops. None can fail boot."""
+    _boot_shortcut_guard(plugin)
     await _boot_update_sweep(plugin)
     await _boot_xbox_partial_sweep(plugin)
 

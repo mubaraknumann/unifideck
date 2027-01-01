@@ -1270,7 +1270,8 @@
     "body": "Please Restart Steam to apply your new games and artwork",
     "confirm": "Restart Now",
     "later": "Later",
-    "migrateTitle": "Data migrated"
+    "migrateTitle": "Data migrated",
+    "restoreTitle": "Missing games restored"
   },
   "updater": {
     "checkButton": "Check for Updates",

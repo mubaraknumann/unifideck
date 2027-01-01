@@ -199,8 +199,11 @@ class _SyncCacheMixin:
             self._get_library_cache_path().unlink(missing_ok=True)
         logger.info("[SyncService] library state reset (in-memory + cache file)")
 
-    async def forget_store(self, store: str) -> None:
+    async def forget_store(self, store: str) -> list[Game]:
         """Drop one store's games from the library, in memory and on disk.
+
+        Returns the dropped games. Read under the lock, so they include any
+        that a run still finishing added.
 
         Takes the sync lock, so a run that is still finishing has written its
         library first and cannot add the store's games back afterwards. A new
@@ -208,12 +211,14 @@ class _SyncCacheMixin:
         to tell that the library was replaced under it.
         """
         async with self._lock:
+            dropped = self._all_games.get(store, [])
             self._all_games = {
                 name: games for name, games in self._all_games.items()
                 if name != store
             }
             self._store_sync_times.pop(store, None)
             self._save_library_cache()
+            return dropped
 
     def _save_library_cache(self) -> None:
         """Save current unified library state to disk cache."""

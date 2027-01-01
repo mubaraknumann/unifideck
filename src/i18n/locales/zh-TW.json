@@ -1270,7 +1270,8 @@
     "body": "請重啟 Steam 以套用您的新遊戲和封面",
     "confirm": "立即重啟",
     "later": "稍後",
-    "migrateTitle": "資料已移轉"
+    "migrateTitle": "資料已移轉",
+    "restoreTitle": "已還原遺失的遊戲"
   },
   "updater": {
     "checkButton": "檢查更新",

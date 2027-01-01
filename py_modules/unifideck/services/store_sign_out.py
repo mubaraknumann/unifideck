@@ -191,8 +191,8 @@ class StoreSignOut:
         self, store: str, *, include_helpers: bool,
     ) -> list[int]:
         """Forget the store's library, shortcuts and cached data."""
-        known = [g.app_id for g in self._sync.get_games_by_store(store) if g.app_id]
-        await self._sync.forget_store(store)
+        dropped = await self._sync.forget_store(store)
+        known = [g.app_id for g in dropped if g.app_id]
         removed = set(await remove_store_shortcuts(
             self._shortcut, store, include_helpers=include_helpers,
             known_ids=known,

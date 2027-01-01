@@ -1231,7 +1231,8 @@
     "body": "Riavvia Steam per applicare i tuoi nuovi giochi e copertine",
     "confirm": "Riavvia ora",
     "later": "Più tardi",
-    "migrateTitle": "Dati migrati"
+    "migrateTitle": "Dati migrati",
+    "restoreTitle": "Giochi mancanti ripristinati"
   },
   "updater": {
     "checkButton": "Verifica aggiornamenti",

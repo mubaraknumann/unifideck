@@ -1231,7 +1231,8 @@
     "body": "새로운 게임과 이미지를 적용하려면 Steam을 재시작해 주세요",
     "confirm": "지금 재시작",
     "later": "나중에",
-    "migrateTitle": "데이터 이전됨"
+    "migrateTitle": "데이터 이전됨",
+    "restoreTitle": "누락된 게임을 복원했습니다"
   },
   "updater": {
     "checkButton": "업데이트 확인",

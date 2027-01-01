@@ -76,3 +76,25 @@ def check_shortcut_backups(view: _View) -> CheckResult:
         )
     newest = block.get("backup_newest") or "unknown"
     return _ok(name, f"{count} backup(s), newest {newest}")
+
+
+def check_library_shortcuts(view: _View) -> CheckResult:
+    """Warn when synced games have no shortcut.
+
+    The direct measurement of "the store lists the game, Steam does not". A
+    bundle with 108 of these passed every other shortcut check.
+    """
+    name = "library_games_have_shortcuts"
+    block = view.block("shortcuts_census")
+    missing = block.get("missing_by_store")
+    if not isinstance(missing, dict):
+        return _na(name, f"not measured: {block.get('missing_error', 'no data')}")
+    waiting = f"{block.get('pending_added', 0)} waiting for a Steam restart"
+    if missing:
+        return _warn(
+            name,
+            f"{sum(missing.values())} synced game(s) have no row in "
+            f"shortcuts.vdf: {missing} ({waiting}) - deleted by the user, or "
+            "lost when Steam rewrote the file",
+        )
+    return _ok(name, f"every synced game has a shortcut ({waiting})")

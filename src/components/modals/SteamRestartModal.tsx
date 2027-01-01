@@ -16,7 +16,7 @@ interface Props {
   closeModal?: () => void;
   store?: string;
   /** Why a restart is needed; picks the title. Defaults to a library sync. */
-  reason?: "sync" | "cleanup" | "migrate";
+  reason?: "sync" | "cleanup" | "migrate" | "restore";
 }
 
 /**
@@ -35,6 +35,8 @@ export const SteamRestartModal: FC<Props> = ({ closeModal, store, reason }) => {
       ? t("confirmModals.steamRestartCleanupTitle")
       : reason === "migrate"
       ? t("restart.migrateTitle")
+      : reason === "restore"
+      ? t("restart.restoreTitle")
       : t("restart.title");
   const description =
     reason === "cleanup"

@@ -35,6 +35,7 @@ import { showToast } from "./services/show-toast";
 import { headerText, toastText } from "./services/toast-text";
 import { uploadSteamOwnedTitles } from "./lib/steam-bridge/owned-library";
 import { uploadActiveSteamUser } from "./lib/steam-bridge/active-user";
+import { confirmLiveShortcuts } from "./lib/steam-bridge/confirm-live-shortcuts";
 import { loadDeviceType } from "./lib/device-type";
 import { tabManager } from "./lib/steam-bridge/tab-container";
 import type { Unregisterable } from "./types/steam";
@@ -370,6 +371,10 @@ export async function runBootstrapTasks(): Promise<Unregisterable | null> {
   // 100%-correct source of the active account, and everything below (account-
   // switch check, owned-titles, any sync) must target the right userdata dir.
   await uploadActiveSteamUser();
+  // Not awaited: it waits for Steam's app list, which can take a while.
+  void confirmLiveShortcuts().then((restart) => {
+    if (restart) showModal(<SteamRestartModal reason="restore" />);
+  });
   const [, , , , , listener] = await Promise.all([
     applyLanguagePreference(),
     // Name the compatibility tab after the actual hardware. Defaults to

@@ -64,6 +64,8 @@ export const rpcRoutes = {
   setActiveSteamUser: "set_active_steam_user",
   // Orphaned-shortcut sweep — boot-time cleanup (CleanupRPCMixin)
   scanOrphanedShortcuts: "scan_orphaned_shortcuts",
+  // Which shortcuts Steam has loaded (CleanupRPCMixin)
+  confirmLiveShortcuts: "confirm_live_shortcuts",
   // Downloads (DownloadRPCMixin)
   installGame: "install_game",
   uninstallGame: "uninstall_game",

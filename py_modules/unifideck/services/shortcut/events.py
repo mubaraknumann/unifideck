@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import copy
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -126,6 +128,11 @@ async def _update_icons_from_grid(svc: Any) -> int:
 
     grid_dir = str(Path(shortcuts_path).parent / "grid")
     try:
+        from unifideck.services.shortcut.pending import (
+            apply_pending,
+            load_record,
+            record_write,
+        )
         from unifideck.services.shortcut.persistence import (
             read_vdf,
             vdf_write_lock,
@@ -148,9 +155,19 @@ async def _update_icons_from_grid(svc: Any) -> int:
             return 0
 
         launcher = getattr(svc, "_launcher_path", "") or ""
+        data_dir = _data_dir_of(svc)
+        before = copy.deepcopy(data)
+        if data_dir:
+            record = await asyncio.to_thread(load_record, data_dir)
+            apply_pending(data, record.for_path(shortcuts_path), launcher)
         updated = _apply_icon_updates(shortcuts, grid_dir, launcher)
         if updated > 0:
-            await write_vdf(shortcuts_path, data, _data_dir_of(svc))
+            if data_dir:
+                await asyncio.to_thread(
+                    record_write, data_dir, shortcuts_path, before, data,
+                    launcher,
+                )
+            await write_vdf(shortcuts_path, data, data_dir)
             logger.info(
                 "[ShortcutService] updated icons for %d shortcuts in shortcuts.vdf",
                 updated,

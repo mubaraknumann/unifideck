@@ -200,6 +200,42 @@ def _atomic_write(shortcuts_path: str, data: dict[str, Any]) -> bool:
     return True
 
 
+def file_signature(path: str) -> tuple[int, int, int] | None:
+    """Identity of the file's current contents, or ``None`` if missing.
+
+    Steam and our own writers both replace the file by rename, so the inode
+    changes even when two writes land in the same clock tick.
+    """
+    try:
+        stat = Path(path).stat()
+    except OSError:
+        return None
+    return stat.st_ino, stat.st_mtime_ns, stat.st_size
+
+
+def replace_if_unchanged(
+    shortcuts_path: str, data: dict[str, Any],
+    expected: tuple[int, int, int] | None,
+) -> bool:
+    """Write *data* unless the file moved on from *expected*. Blocking."""
+    target = Path(shortcuts_path)
+    was_exec = os.access(shortcuts_path, os.X_OK)
+    tmp = _unique_tmp(shortcuts_path)
+    try:
+        tmp.write_bytes(vdf.binary_dumps(data))  # type: ignore[no-untyped-call]
+        if file_signature(shortcuts_path) != expected:
+            tmp.unlink()
+            return False
+        tmp.replace(target)
+    except Exception:
+        logger.exception("[ShortcutPersistence] failed to write shortcuts.vdf")
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        return False
+    _assert_exec_bit(shortcuts_path, was_exec=was_exec)
+    return True
+
+
 def _rollback_if_lossy(
     shortcuts_path: str, data: dict[str, Any], data_dir: str, *,
     backed_up: bool,

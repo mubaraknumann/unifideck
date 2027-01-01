@@ -1231,7 +1231,8 @@
     "body": "Por favor, reinicia Steam para aplicar tus nuevos juegos y portadas",
     "confirm": "Reiniciar ahora",
     "later": "Más tarde",
-    "migrateTitle": "Datos migrados"
+    "migrateTitle": "Datos migrados",
+    "restoreTitle": "Juegos que faltaban restaurados"
   },
   "updater": {
     "checkButton": "Buscar actualizaciones",

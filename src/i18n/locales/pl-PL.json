@@ -1231,7 +1231,8 @@
     "body": "Uruchom ponownie Steam, aby zastosować nowe gry i okładki",
     "confirm": "Uruchom ponownie teraz",
     "later": "Później",
-    "migrateTitle": "Dane przeniesione"
+    "migrateTitle": "Dane przeniesione",
+    "restoreTitle": "Przywrócono brakujące gry"
   },
   "updater": {
     "checkButton": "Sprawdź aktualizacje",

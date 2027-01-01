@@ -1231,7 +1231,8 @@
     "body": "Veuillez redémarrer Steam pour appliquer vos nouveaux jeux et images de couverture",
     "confirm": "Redémarrer maintenant",
     "later": "Plus tard",
-    "migrateTitle": "Données migrées"
+    "migrateTitle": "Données migrées",
+    "restoreTitle": "Jeux manquants restaurés"
   },
   "updater": {
     "checkButton": "Rechercher des mises à jour",

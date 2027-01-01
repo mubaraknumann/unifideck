@@ -16,6 +16,7 @@ and three loaders that pair ``_loaded`` flags with
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -25,7 +26,14 @@ from unifideck.event_bus.event_bus_devex import auto_wire
 from .events import EventsMixin
 from .games_map import GameMapEntry, generate_app_id
 from .games_map_mixin import UNIFIDECK_TAG, _GamesMapMixin
+from .pending import (
+    apply_pending,
+    canonical_row,
+    load_record,
+    record_write,
+)
 from .persistence import (
+    file_signature,
     merge_foreign_shortcuts,
     read_games_map,
     vdf_write_lock,
@@ -34,7 +42,7 @@ from .persistence import (
 )
 from .vdf_read import VdfStatus, read_vdf_checked
 from .vdf_shortcuts import _VdfShortcutsMixin
-from .write_guard import census, check_write, log_refusal
+from .write_guard import census, check_write, is_ours, log_refusal
 
 if TYPE_CHECKING:
     from unifideck.event_bus.event_bus import EventBus
@@ -82,6 +90,9 @@ class ShortcutService(
 
         self._shortcuts_loaded = False
         self._games_map_loaded = False
+        # The file our cached copy came from, and that copy's contents.
+        self._shortcuts_file: tuple[int, int, int] | None = None
+        self._shortcuts_digest: int | None = None
         # Set when the last read could not be trusted. Distinct from
         # ``not _shortcuts_loaded`` (which also covers "never read yet")
         # so callers can tell "no shortcuts" from "we cannot see them".
@@ -115,8 +126,15 @@ class ShortcutService(
         self._shortcuts_unreadable = False
 
     async def stop(self) -> None:
-        """Unsubscribe from EventBus events and persist pending changes."""
+        """Unsubscribe from EventBus events and persist pending changes.
+
+        An unedited cached copy is not written: Steam may have changed the
+        file since, and writing it back would undo that (a tile the user
+        deleted came back every time the plugin unloaded).
+        """
         self._bus.unsubscribe_all(self)
+        if not self._has_unsaved_shortcuts():
+            self._shortcuts_loaded = False
         await self._save_all()
 
     @staticmethod
@@ -125,7 +143,12 @@ class ShortcutService(
         return generate_app_id(launcher, identity)
 
     async def _load_shortcuts(self) -> None:
-        """Load shortcuts.vdf into memory (idempotent).
+        """Load shortcuts.vdf into memory, again if the file has changed.
+
+        Steam rewrites the file while we run, so a copy read once goes
+        stale. Edits that are not saved yet always win over a re-read.
+        Changes Steam has not loaded (:mod:`pending`) are laid over the
+        file, which may be read just after Steam erased them.
 
         An unreadable file is **not** cached as an empty library. That
         conflation is what let a single failed parse look like "the user
@@ -135,18 +158,50 @@ class ShortcutService(
         False keeps the read retryable and keeps ``_save_all`` from
         writing, so the next sync gets another chance at the real file.
         """
-        if self._shortcuts_loaded:
+        seen = await asyncio.to_thread(file_signature, self._shortcuts_path)
+        if self._keep_cached_shortcuts(seen):
             return
 
         result = await read_vdf_checked(self._shortcuts_path)
+        record = await asyncio.to_thread(load_record, self._data_dir)
+        # Checked again: another task may have edited the copy meanwhile.
+        if self._keep_cached_shortcuts(seen):
+            return
         if result.status is VdfStatus.UNREADABLE:
             self._shortcuts = {"shortcuts": {}}
             self._shortcuts_unreadable = True
+            self._shortcuts_loaded = False
             return
 
-        self._shortcuts = result.data
+        data = result.data
+        rows = data.get("shortcuts")
+        if isinstance(rows, dict):
+            for key, row in rows.items():
+                if is_ours(row, self._launcher_path):
+                    rows[key] = canonical_row(row)
+        pending = record.files.get(self._shortcuts_path)
+        if pending:
+            apply_pending(data, pending, self._launcher_path)
+        self._shortcuts = data
         self._shortcuts_unreadable = False
         self._shortcuts_loaded = True
+        self._mark_shortcuts_saved(seen)
+
+    def _keep_cached_shortcuts(
+        self, on_disk: tuple[int, int, int] | None,
+    ) -> bool:
+        return self._shortcuts_loaded and (
+            on_disk == self._shortcuts_file or self._has_unsaved_shortcuts()
+        )
+
+    def _has_unsaved_shortcuts(self) -> bool:
+        return hash(repr(self._shortcuts)) != self._shortcuts_digest
+
+    def _mark_shortcuts_saved(
+        self, on_disk: tuple[int, int, int] | None,
+    ) -> None:
+        self._shortcuts_file = on_disk
+        self._shortcuts_digest = hash(repr(self._shortcuts))
 
     async def _load_games_map(self) -> None:
         """Load games.map with retry-on-corruption (idempotent)."""
@@ -219,8 +274,16 @@ class ShortcutService(
             await self._emit_write_refused(verdict.reason)
             return
 
+        # Recorded first, so a Steam write right after ours is repaired.
+        await asyncio.to_thread(
+            record_write, self._data_dir, self._shortcuts_path,
+            disk.data, self._shortcuts, self._launcher_path,
+        )
         await write_vdf(
             self._shortcuts_path, self._shortcuts, self._data_dir,
+        )
+        self._mark_shortcuts_saved(
+            await asyncio.to_thread(file_signature, self._shortcuts_path),
         )
         # The path is logged, not just the census, because the failure it
         # exposes is invisible otherwise: the backend resolves the Steam user

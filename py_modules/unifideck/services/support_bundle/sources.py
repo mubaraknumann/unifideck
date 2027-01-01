@@ -341,6 +341,13 @@ _HEAVY: tuple[SourceSpec, ...] = (
              "shortcut_count_triangulation check.",
     ),
     SourceSpec(
+        key="pending_shortcuts",
+        what="Shortcut changes the running Steam has not loaded yet",
+        root="data", pattern="pending_shortcuts.json", arch_dir="data",
+        max_bytes=CAP_JSON_LARGE, scrub="json", priority=80, expect="optional",
+        writer="services/shortcut/pending.py",
+    ),
+    SourceSpec(
         key="shortcuts_vdf",
         what="Steam's non-Steam shortcut database (binary VDF)",
         root="paths", pattern="shortcuts_path", arch_dir="steam",

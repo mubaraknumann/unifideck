@@ -83,6 +83,25 @@ class CleanupRPCMixin(_CleanupFinalizeMixin):
         payload["launcher_path"] = launcher_path
         return payload
 
+    async def confirm_live_shortcuts(self, app_ids: list[int]) -> dict[str, Any]:
+        """Take Steam's own list of shortcuts, once per Steam UI start.
+
+        See :mod:`unifideck.services.shortcut.live_check`. The library is
+        left out while a sync runs, since it is being replaced.
+        """
+        from unifideck.services.shortcut.live_check import confirm_live
+
+        shortcut_svc = getattr(self.services, "shortcut", None)
+        if shortcut_svc is None:
+            raise RuntimeError("shortcut service unavailable")
+        sync = self.sync_service
+        games = None
+        if sync is not None and not sync.get_status()["syncing"]:
+            games = [g for rows in sync._all_games.values() for g in rows]
+        return await confirm_live(
+            shortcut_svc, games, [i for i in app_ids if isinstance(i, int)],
+        )
+
     @staticmethod
     def _nonunifideck_unsigned_appids(shortcut_svc: Any) -> set[int]:
         """Unsigned appids of currently-present *non-Unifideck* shortcuts.

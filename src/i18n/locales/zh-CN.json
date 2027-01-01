@@ -1231,7 +1231,8 @@
     "body": "请重启 Steam 以应用您的新游戏和封面",
     "confirm": "立即重启",
     "later": "稍后",
-    "migrateTitle": "数据已迁移"
+    "migrateTitle": "数据已迁移",
+    "restoreTitle": "已恢复缺失的游戏"
   },
   "updater": {
     "checkButton": "检查更新",

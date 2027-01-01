@@ -1231,7 +1231,8 @@
     "body": "Yeni oyunlarınızı ve kapak görsellerinizi uygulamak için lütfen Steam'i yeniden başlatın",
     "confirm": "Şimdi Yeniden Başlat",
     "later": "Daha Sonra",
-    "migrateTitle": "Veriler taşındı"
+    "migrateTitle": "Veriler taşındı",
+    "restoreTitle": "Eksik oyunlar geri yüklendi"
   },
   "updater": {
     "checkButton": "Güncellemeleri Denetle",

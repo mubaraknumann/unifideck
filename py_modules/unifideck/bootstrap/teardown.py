@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 #: Each one polls on its own timer and holds a bus subscription, so every
 #: one of them outlived a reload before they were stopped here:
 #:
+#: * ``_shortcut_guard`` — watches shortcuts.vdf.
 #: * ``_updater_service`` — release polling; lightweight, so it goes first.
 #: * ``_update_sweep_service`` — can have a store scan in flight.
 #: * ``_post_sync_reconcile_service`` — sleeps out a boot delay and may then
@@ -46,6 +47,7 @@ logger = logging.getLogger(__name__)
 #: in these three strings, and the repetition is what pushed
 #: ``unload_plugin`` over the cognitive-complexity gate.
 _PLUGIN_BACKGROUND_LOOPS: tuple[tuple[str, str, str], ...] = (
+    ("_shortcut_guard", "stop", "shortcut guard"),
     ("_updater_service", "stop_polling", "updater"),
     ("_update_sweep_service", "stop", "update sweep"),
     ("_xbox_partial_sweep_service", "stop", "Xbox partial sweep"),

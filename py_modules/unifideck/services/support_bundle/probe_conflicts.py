@@ -23,6 +23,7 @@ files are stat-ed, never removed.
 """
 from __future__ import annotations
 
+import json
 import logging
 import time
 from pathlib import Path
@@ -331,4 +332,37 @@ def shortcuts_census_block(
         "backup_count": len(backups),
         "backup_newest": backups[0].get("modified") if backups else None,
         "backups": backups,
+        **(_library_gap(data_dir, shortcuts_path) if data_dir else {}),
     }
+
+
+def _library_gap(data_dir: str, shortcuts_path: str) -> dict[str, Any]:
+    """Library games that have no row in the file, and what waits on Steam."""
+    from unifideck.services.shortcut.launch_options import get_full_id
+    from unifideck.services.shortcut.pending import load_record
+    from unifideck.services.shortcut.vdf_read import entries_of, read_vdf_sync
+
+    pending = load_record(data_dir).for_path(shortcuts_path)
+    gap: dict[str, Any] = {
+        "pending_added": len(pending.added),
+        "pending_removed": len(pending.removed),
+        "missed_starts": pending.missed_starts,
+    }
+    try:
+        raw = (Path(data_dir) / "library_cache.json").read_text(encoding="utf-8")
+        libraries = json.loads(raw)["libraries"]
+        rows = entries_of(read_vdf_sync(shortcuts_path).data).values()
+        present = {
+            get_full_id(row.get("LaunchOptions")) for row in rows
+            if isinstance(row, dict)
+        }
+        gap["missing_by_store"] = {
+            store: count for store, games in libraries.items()
+            if (count := sum(
+                f"{store}:{game['store_game_id']}" not in present
+                for game in games
+            ))
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        gap["missing_error"] = str(err)
+    return gap

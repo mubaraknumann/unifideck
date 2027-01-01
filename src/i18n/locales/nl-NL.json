@@ -1231,7 +1231,8 @@
     "body": "Start Steam opnieuw op om je nieuwe games en artwork toe te passen",
     "confirm": "Nu herstarten",
     "later": "Later",
-    "migrateTitle": "Gegevens overgezet"
+    "migrateTitle": "Gegevens overgezet",
+    "restoreTitle": "Ontbrekende games hersteld"
   },
   "updater": {
     "checkButton": "Controleren op updates",

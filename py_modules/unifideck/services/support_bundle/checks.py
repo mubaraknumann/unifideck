@@ -32,7 +32,11 @@ from .check_kit import warn as _warn
 from .checks_edge_session import check_edge_session
 from .checks_proton import check_managed_ge
 from .checks_protontricks import check_protontricks
-from .checks_shortcuts import check_shortcut_backups, check_shortcut_ownership_census
+from .checks_shortcuts import (
+    check_library_shortcuts,
+    check_shortcut_backups,
+    check_shortcut_ownership_census,
+)
 from .probe_storage import RISKY_FSTYPES, is_user_storage
 from .spec import BundleContext, CheckResult, PathRecord
 
@@ -312,7 +316,11 @@ def _check_shortcuts_race(view: _View) -> CheckResult:
             "shortcuts.vdf was written after Steam started - Steam only "
             "reads it at startup, so missing shortcuts need a restart",
         )
-    return _ok(name, f"Steam started {race.get('steam_started')} after the last write")
+    return _ok(
+        name,
+        f"Steam started {race.get('steam_started')} after the last write. Steam "
+        "may have made that write: see library_games_have_shortcuts",
+    )
 
 
 def _check_third_party_writers(view: _View) -> CheckResult:
@@ -463,6 +471,7 @@ _CHECKS: tuple[Callable[[_View], CheckResult], ...] = (
     _check_shortcuts_race,
     check_shortcut_ownership_census,
     check_shortcut_backups,
+    check_library_shortcuts,
     _check_third_party_writers,
     _check_steam_root,
     _check_launcher_binary,

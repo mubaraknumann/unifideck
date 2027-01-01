@@ -1231,7 +1231,8 @@
     "body": "新しいゲームとアートワークを反映するには、Steam を再起動してください",
     "confirm": "今すぐ再起動",
     "later": "後で",
-    "migrateTitle": "データを移行しました"
+    "migrateTitle": "データを移行しました",
+    "restoreTitle": "不足していたゲームを復元しました"
   },
   "updater": {
     "checkButton": "アップデートを確認",

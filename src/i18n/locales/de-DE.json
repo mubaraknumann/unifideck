@@ -1231,7 +1231,8 @@
     "body": "Bitte starte Steam neu, um deine neuen Spiele und Grafiken anzuwenden",
     "confirm": "Jetzt neu starten",
     "later": "Später",
-    "migrateTitle": "Daten übernommen"
+    "migrateTitle": "Daten übernommen",
+    "restoreTitle": "Fehlende Spiele wiederhergestellt"
   },
   "updater": {
     "checkButton": "Nach Updates suchen",
