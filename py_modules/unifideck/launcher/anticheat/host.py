@@ -7,11 +7,10 @@ only on a host it can attest:
 * kernel lockdown on (``integrity`` or ``confidentiality``);
 * TPM 2.0;
 * IOMMU on (Intel VT-d or AMD-Vi);
-* both ``intel_iommu=on`` and ``amd_iommu=on`` on the kernel command line.
-  Epic's check asks for both on every machine, even though each one only
-  acts on its own vendor's CPU: a Bazzite tester on AMD with IOMMU working
-  through ``amd_iommu=on`` alone was refused until ``intel_iommu=on`` was
-  added too, and the reverse (2026-12-07);
+* ``intel_iommu=on`` on the kernel command line, on every CPU;
+* ``amd_iommu=on`` as well on an AMD CPU: a Bazzite tester on AMD was refused
+  with either one alone (2026-12-07). CachyOS's own EAC boot entry sets only
+  ``intel_iommu=on``, so an AMD PC there can get a warning it does not need;
 * not SteamOS. Epic excludes Steam Deck, SteamOS and Steam Machine for now.
 
 Every check reads one file or folder under ``/sys``, ``/proc`` or ``/etc``. A file that
@@ -48,7 +47,11 @@ CHECK_PATHS: dict[str, str] = {
 }
 
 #: Kernel arguments Epic's check requires, in the order the notice lists them.
-REQUIRED_KARGS = ("intel_iommu=on", "amd_iommu=on")
+REQUIRED_KARGS = ("intel_iommu=on",)
+#: The same for an AMD CPU.
+REQUIRED_KARGS_AMD = ("intel_iommu=on", "amd_iommu=on")
+
+_CPUINFO = "proc/cpuinfo"
 
 _LOCKDOWN_ON = ("[integrity]", "[confidentiality]")
 
@@ -63,7 +66,7 @@ class AntiCheatHostStatus:
 
     failed: tuple[str, ...]
     unknown: tuple[str, ...]
-    #: Which of :data:`REQUIRED_KARGS` the kernel command line lacks.
+    #: Which of :func:`required_kargs` the kernel command line lacks.
     missing_kargs: tuple[str, ...] = ()
 
     @property
@@ -157,8 +160,14 @@ def _iommu(root: Path) -> bool | None:
         return None
 
 
+def required_kargs(root: Path) -> tuple[str, ...]:
+    """The kernel arguments this CPU needs; an unreadable CPU counts as not AMD."""
+    is_amd = "AuthenticAMD" in (_read_text(root / _CPUINFO) or "")
+    return REQUIRED_KARGS_AMD if is_amd else REQUIRED_KARGS
+
+
 def missing_kargs(root: Path) -> tuple[str, ...] | None:
-    """The :data:`REQUIRED_KARGS` absent from the kernel command line, or None if unreadable."""
+    """The :func:`required_kargs` absent from the kernel command line, or None if unreadable."""
     text = _read_text(root / CHECK_PATHS[IOMMU_KARGS])
     if text is None:
         return None
@@ -170,7 +179,7 @@ def missing_kargs(root: Path) -> tuple[str, ...] | None:
         if sep:
             values[name] = value
     return tuple(
-        arg for arg in REQUIRED_KARGS
+        arg for arg in required_kargs(root)
         if values.get(arg.split("=")[0], "").split(",")[0] != "on"
     )
 

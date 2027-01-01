@@ -99,19 +99,24 @@ def test_unreadable_files_are_unknown_not_failed(tmp_path: Path) -> None:
     assert set(status.unknown) == {host.STEAMOS, host.SECURE_BOOT, host.LOCKDOWN, host.IOMMU_KARGS}
 
 
-@pytest.mark.parametrize(("cmdline", "missing"), [
-    # An AMD machine with IOMMU working through amd_iommu=on alone: Epic still
-    # refuses it until intel_iommu=on is added too, and the reverse.
-    ("rw amd_iommu=on quiet", ("intel_iommu=on",)),
-    ("rw intel_iommu=on quiet", ("amd_iommu=on",)),
-    ("rw quiet", ("intel_iommu=on", "amd_iommu=on")),
-    ("rw intel_iommu=on,sm_on amd_iommu=off", ("amd_iommu=on",)),
-    ("rw amd_iommu=on intel_iommu=on amd_iommu=off", ("amd_iommu=on",)),
+_INTEL, _AMD = "GenuineIntel", "AuthenticAMD"
+
+
+@pytest.mark.parametrize(("cpu", "cmdline", "missing"), [
+    (_INTEL, "rw amd_iommu=on quiet", ("intel_iommu=on",)),
+    (_INTEL, "rw quiet", ("intel_iommu=on",)),
+    (_INTEL, "rw intel_iommu=on intel_iommu=off", ("intel_iommu=on",)),
+    (_AMD, "rw amd_iommu=on quiet", ("intel_iommu=on",)),
+    (_AMD, "rw intel_iommu=on quiet", ("amd_iommu=on",)),
+    (_AMD, "rw quiet", ("intel_iommu=on", "amd_iommu=on")),
+    (_AMD, "rw intel_iommu=on,sm_on amd_iommu=off", ("amd_iommu=on",)),
+    (_AMD, "rw amd_iommu=on intel_iommu=on amd_iommu=off", ("amd_iommu=on",)),
 ])
-def test_both_iommu_kernel_arguments_are_required(
-    tmp_path: Path, cmdline: str, missing: tuple[str, ...],
+def test_missing_iommu_kernel_arguments_depend_on_the_cpu(
+    tmp_path: Path, cpu: str, cmdline: str, missing: tuple[str, ...],
 ) -> None:
     root = _eligible_desktop(tmp_path)
+    _write(root, "proc/cpuinfo", f"vendor_id\t: {cpu}\n")
     _write(root, host.CHECK_PATHS[host.IOMMU_KARGS], cmdline + "\n")
     status = host.probe_host(root)
     assert status.failed == (host.IOMMU_KARGS,)
@@ -156,3 +161,17 @@ def test_a_user_set_runtime_wins() -> None:
     assert apply_eac_runtime(env, Path("/steam/eac")) and env[EAC_ENV] == "/steam/eac"
     env = {}
     assert not apply_eac_runtime(env, None) and EAC_ENV not in env
+
+
+@pytest.mark.parametrize(("cpu", "eligible"), [(_INTEL, True), (_AMD, False)])
+def test_cachyos_eac_boot_entry(tmp_path: Path, cpu: str, eligible: bool) -> None:
+    """CachyOS's ``eac-setup`` arguments, which never include ``amd_iommu``."""
+    _eligible_desktop(tmp_path)
+    _write(tmp_path, "proc/cpuinfo", f"vendor_id\t: {cpu}\n")
+    _write(
+        tmp_path, host.CHECK_PATHS[host.IOMMU_KARGS],
+        "rw quiet lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf "
+        "iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 "
+        "sysctl.kernel.kexec_load_disabled=1\n",
+    )
+    assert host.probe_host(tmp_path).eligible is eligible

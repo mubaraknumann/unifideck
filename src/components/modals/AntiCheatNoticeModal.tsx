@@ -21,7 +21,7 @@ export interface AntiCheatHostStatus {
    *  `iommu_kargs`. */
   failed: string[];
   /** Kernel arguments Epic needs that the boot lacks (`intel_iommu=on`,
-   *  `amd_iommu=on`: both, on every CPU). */
+   *  plus `amd_iommu=on` on an AMD CPU). */
   missing_kargs: string[];
   guide_url: string;
 }
