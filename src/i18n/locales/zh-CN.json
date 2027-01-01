@@ -1446,14 +1446,14 @@
     "addonsOnly": "DLC {{addons}}（游戏大小未知）"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
-    "active": "独立版 Unifideck 正在运行。",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "Unifideck 应用正在运行。",
     "switchBack": "切换回插件",
-    "deleteTitle": "删除 Decky 插件？",
-    "deleteBody": "独立版已就绪。游戏、存档和登录都会保留。",
+    "deleteTitle": "删除 Unifideck Decky 插件？",
+    "deleteBody": "Unifideck 应用已就绪。游戏、存档和登录都会保留。",
     "deletePlugin": "删除插件",
     "keepPlugin": "保留插件",
-    "pluginSection": "Decky 插件",
+    "pluginSection": "Unifideck Decky 插件",
     "deleteFailed": "插件未被删除。"
   }
 }

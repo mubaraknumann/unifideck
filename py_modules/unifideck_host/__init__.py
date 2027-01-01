@@ -1,1 +1,1 @@
-"""The standalone host: runs Unifideck without Decky Loader."""
+"""The Unifideck app's host: runs Unifideck without Decky Loader."""

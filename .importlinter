@@ -53,7 +53,7 @@ forbidden_modules =
     unifideck.rpc
 
 ; ── Invariant 3 — the backend does not know its host. The
-; standalone host loads the backend, never the other way round.
+; Unifideck app's host loads the backend, never the other way round.
 [importlinter:contract:host-is-outside]
 name = unifideck must not import unifideck_host
 type = forbidden

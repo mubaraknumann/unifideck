@@ -1446,14 +1446,14 @@
     "addonsOnly": "DLC {{addons}} (tamaño del juego desconocido)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
-    "active": "El Unifideck independiente está activo.",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "La app Unifideck está activa.",
     "switchBack": "Volver al plugin",
-    "deleteTitle": "¿Eliminar el plugin de Decky?",
-    "deleteBody": "La versión independiente está lista. Tus juegos, partidas y sesiones se conservan.",
+    "deleteTitle": "¿Eliminar el plugin de Decky de Unifideck?",
+    "deleteBody": "La app Unifideck está lista. Tus juegos, partidas y sesiones se conservan.",
     "deletePlugin": "Eliminar plugin",
     "keepPlugin": "Conservar plugin",
-    "pluginSection": "Plugin de Decky",
+    "pluginSection": "Plugin de Decky de Unifideck",
     "deleteFailed": "El plugin no se eliminó."
   }
 }

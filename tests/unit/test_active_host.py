@@ -1,4 +1,4 @@
-"""Plugin and standalone never run at the same time (``core/active_host``)."""
+"""Plugin and Unifideck app never run at the same time (``core/active_host``)."""
 from __future__ import annotations
 
 import subprocess
@@ -124,7 +124,7 @@ def test_a_plugin_that_steps_aside_starts_nothing(monkeypatch):
     from unifideck.bootstrap import boot, teardown
 
     async def must_not_run(*_args, **_kwargs):
-        raise AssertionError("the plugin started while the standalone is active")
+        raise AssertionError("the plugin started while the Unifideck app is active")
     monkeypatch.setattr(boot, "boot_plugin", must_not_run)
     monkeypatch.setattr(teardown, "unload_plugin", must_not_run)
     _install_standalone()

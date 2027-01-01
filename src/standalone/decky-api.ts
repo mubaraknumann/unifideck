@@ -1,5 +1,5 @@
 /**
- * The standalone's `@decky/api`: the five things Unifideck uses from it.
+ * The Unifideck app's `@decky/api`: the five things Unifideck uses from it.
  * `rollup.standalone.config.mjs` points the import here.
  */
 import { post } from "./host";
@@ -26,6 +26,6 @@ export enum FileSelectionType {
   FOLDER,
 }
 
-/** Never reached: what needs it is hidden in the standalone. */
+/** Never reached: what needs it is hidden in the Unifideck app. */
 export const openFilePicker = (): Promise<never> =>
-  Promise.reject(new Error("the standalone has no file picker"));
+  Promise.reject(new Error("the Unifideck app has no file picker"));

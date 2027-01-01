@@ -122,7 +122,7 @@ class UIRPCMixin:
         BCP-47 tag. Defaults to ``"auto"`` so a fresh install
         auto-detects rather than forcing English.
         """
-        # No config yet in a plugin that stepped aside for the standalone.
+        # No config yet in a plugin that stepped aside for the Unifideck app.
         config = getattr(self, "config", None)
         locale = config.get("ui.locale", "auto") if config else "auto"
         return {"success": True, "locale": locale}

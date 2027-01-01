@@ -1,6 +1,6 @@
 /**
- * Decky plugin entry. Decides whether the plugin does the work, or steps
- * aside because the standalone Unifideck is active on this device. Everything
+ * Unifideck Decky plugin entry. Decides whether the plugin does the work, or steps
+ * aside because the Unifideck app is active on this device. Everything
  * else is in `app/start-unifideck.tsx`, which both builds share.
  */
 import { definePlugin } from "@decky/api";

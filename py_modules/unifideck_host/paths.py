@@ -1,4 +1,4 @@
-"""Where the standalone keeps its things. All of it belongs to the user."""
+"""Where the Unifideck app keeps its things. All of it belongs to the user."""
 from __future__ import annotations
 
 import os
@@ -27,7 +27,7 @@ def plugin_installed() -> bool:
 
 
 def plugin_can_step_aside() -> bool:
-    """False for a plugin from before the standalone: it would run as well."""
+    """False for a plugin from before the Unifideck app: it would run as well."""
     return (PLUGIN / "py_modules/unifideck/core/active_host.py").is_file()
 
 

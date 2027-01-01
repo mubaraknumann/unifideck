@@ -94,7 +94,7 @@ class Server:
         return web.json_response({"ok": True, "result": found})
 
     async def _host(self, request: web.Request) -> web.StreamResponse:
-        """What only the standalone has: its own host, not the backend."""
+        """What only the Unifideck app has: its own host, not the backend."""
         action = self._host_calls.get(str((await request.json()).get("method")))
         if action is None:
             return web.json_response({"ok": False, "error": "unknown method"})

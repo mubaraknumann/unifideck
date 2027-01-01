@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Command line of the standalone Unifideck (``py_modules/unifideck_host``)."""
+"""Command line of the Unifideck app (``py_modules/unifideck_host``)."""
 import sys
 from pathlib import Path
 

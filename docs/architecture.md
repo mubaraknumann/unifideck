@@ -17,7 +17,7 @@ The 0.7 restructure replaced the legacy monolithic layout with a strict **layere
 ```
 unifideck-decky/
 ├── main.py                  # Decky entry point — Plugin class + RPC composition
-├── plugin.json              # Decky plugin manifest (name, version, api_version)
+├── plugin.json              # Unifideck Decky plugin manifest (name, version, api_version)
 ├── package.json             # JS manifest + remote_binary bundling spec
 ├── requirements.txt         # Vendored Python deps (pip install --target py_modules/)
 ├── defaults/
@@ -114,7 +114,7 @@ an RPC mixin calls into:
 | Module                   | Purpose                                        |
 | ------------------------ | ---------------------------------------------- |
 | `sync_service.py`        | Cross-store library sync orchestration         |
-| `active_host.py`         | Plugin or standalone: the user's choice, the lock that keeps one backend running, when the plugin steps aside |
+| `active_host.py`         | Plugin or Unifideck app: the user's choice, the lock that keeps one backend running, when the plugin steps aside |
 | `sync_queue.py`          | The per-store plan each run executes; merges requests store by store |
 | `sync_worker_mixin.py`   | The request queue, its one background worker, and cancel |
 | `sync_run_tracker.py`    | When a run has really finished, post-sync chain included |
@@ -463,7 +463,7 @@ All remote binaries are declared in `package.json` under `"remote_binary"`. The 
 
 The same backend (`main.Plugin`) and the same UI (`src/app/start-unifideck.tsx`) run in two hosts:
 
-| | Decky plugin | Standalone |
+| | Unifideck Decky plugin | Unifideck app |
 |---|---|---|
 | Starts the backend | Decky Loader | `py_modules/unifideck_host/` as the user service `unifideck.service` |
 | Puts the UI in Steam | Decky, from `dist/` | `injector.py` over Steam's DevTools port, from `dist-standalone/` |
@@ -472,8 +472,8 @@ The same backend (`main.Plugin`) and the same UI (`src/app/start-unifideck.tsx`)
 | Code lives in | `~/homebrew/plugins/Unifideck` | `~/.local/lib/unifideck/app` |
 | Log | `~/homebrew/logs/Unifideck/` | `~/.local/state/unifideck/logs/unifideck.log` |
 
-Library, queue, settings, prefixes and shortcuts are shared, so **only one backend may run**. `core/active_host.py` decides. The plugin runs unless the user chose the standalone; then it starts, does nothing, and shows a way back (`src/platform/stepped-aside.tsx`). Shortcuts keep the plugin's launcher (`UNIFIDECK_LAUNCHER`) until `unifideck_host/handover.py` has moved them.
+Library, queue, settings, prefixes and shortcuts are shared, so **only one backend may run**. `core/active_host.py` decides. The plugin runs unless the user chose the Unifideck app; then it starts, does nothing, and shows a way back (`src/platform/stepped-aside.tsx`). Shortcuts keep the plugin's launcher (`UNIFIDECK_LAUNCHER`) until `unifideck_host/handover.py` has moved them.
 
-**Leaving the plugin behind.** `handover.py` points every shortcut at the standalone's launcher with `SetShortcutExe`, which keeps the ID, then reads Steam's file back. Only when all of them moved does the user get asked whether to delete the plugin; Decky deletes it, and only its code. A failed move goes back. A move that lost a shortcut blocks for good and keeps the plugin. Removing the standalone moves the shortcuts to the plugin first, and refuses when there is no plugin to go back to.
+**Leaving the plugin behind.** `handover.py` points every shortcut at the Unifideck app's launcher with `SetShortcutExe`, which keeps the ID, then reads Steam's file back. Only when all of them moved does the user get asked whether to delete the plugin; Decky deletes it, and only its code. A failed move goes back. A move that lost a shortcut blocks for good and keeps the plugin. Removing the Unifideck app moves the shortcuts to the plugin first, and refuses when there is no plugin to go back to.
 
 Rules: code outside `src/standalone/` and `src/platform/` must not know which host it runs in, except through `STANDALONE` in `src/platform/build.ts`. `unifideck` never imports `unifideck_host`.

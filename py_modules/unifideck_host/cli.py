@@ -1,4 +1,4 @@
-"""``unifideck-host``: start, stop, look at and remove the standalone."""
+"""``unifideck-host``: start, stop, look at and remove the Unifideck app."""
 from __future__ import annotations
 
 import argparse
@@ -45,7 +45,7 @@ def install() -> int:
         print(f"Run this from {paths.INSTALLED_APP}, not from {paths.APP}.")
         return 2
     if paths.plugin_installed() and not paths.plugin_can_step_aside():
-        print("Update the Decky plugin first: this version can't step aside.")
+        print("Update the Unifideck Decky plugin first: this version can't step aside.")
         return service.EXIT_OLD_PLUGIN
     paths.UNIT.parent.mkdir(parents=True, exist_ok=True)
     paths.UNIT.write_text(_UNIT.format(
@@ -76,9 +76,9 @@ def start() -> int:
 
 
 def switch_to_plugin() -> int:
-    """Stop the standalone and hand back to the Decky plugin."""
+    """Stop the Unifideck app and hand back to the Unifideck Decky plugin."""
     if not paths.plugin_installed():
-        print("The Decky plugin is not installed. Install it first.")
+        print("The Unifideck Decky plugin is not installed. Install it first.")
         return 5
     return _stop_standalone()
 
@@ -87,13 +87,13 @@ def _stop_standalone() -> int:
     active_host.choose_host(active_host.PLUGIN)
     _systemctl("disable", "--now", paths.UNIT_NAME)
     reloaded = asyncio.run(decky.reload_plugin(step_aside=False))
-    print("The Decky plugin is active again." if reloaded
-          else "The standalone is off. The plugin starts when Decky does.")
+    print("The Unifideck Decky plugin is active again." if reloaded
+          else "The Unifideck app is off. The plugin starts when Decky does.")
     return 0
 
 
 def uninstall() -> int:
-    """Remove the standalone's code. Games, saves and settings stay."""
+    """Remove the Unifideck app's code. Games, saves and settings stay."""
     _systemctl("stop", paths.UNIT_NAME)
     if not _free_shortcuts():
         _systemctl("start", paths.UNIT_NAME)
@@ -104,7 +104,7 @@ def uninstall() -> int:
     shutil.rmtree(paths.RUNTIME, ignore_errors=True)
     if paths.APP == paths.INSTALLED_APP:
         shutil.rmtree(paths.INSTALLED_APP)
-    print("The standalone is removed. Your library, saves and settings are untouched.")
+    print("The Unifideck app is removed. Your library, saves and settings are untouched.")
     return 0
 
 
@@ -114,14 +114,14 @@ def _free_shortcuts() -> bool:
         if not handover.uses_folder(paths.INSTALLED_APP):
             return True
         if not paths.plugin_installed():
-            print("Your games launch through the standalone. Install the Decky "
-                  "plugin first, or none of them will start.")
+            print("Your games launch through the Unifideck app. Install the "
+                  "Unifideck Decky plugin first, or none of them will start.")
             return False
         count = asyncio.run(_move_back())
-        print(f"{count} shortcuts launch through the Decky plugin again.")
+        print(f"{count} shortcuts launch through the Unifideck Decky plugin again.")
         return not handover.uses_folder(paths.INSTALLED_APP)
     except (OSError, RuntimeError, TimeoutError) as e:
-        print(f"Your games still launch through the standalone, so it stays: {e}")
+        print(f"Your games still launch through the Unifideck app, so it stays: {e}")
         return False
 
 
@@ -138,7 +138,7 @@ def status() -> int:
     if (paths.APP / "dev_build.json").is_file():
         build = json.loads((paths.APP / "dev_build.json").read_text())
     package = json.loads((paths.APP / "package.json").read_text())
-    print(f"standalone   {'running' if running else 'not running'}")
+    print(f"app          {'running' if running else 'not running'}")
     print(f"version      {build.get('build_id') or package['version']}")
     print(f"chosen       {active_host.chosen_host()}")
     print(f"active       {active_host.HostLock().holder() or 'none'}")

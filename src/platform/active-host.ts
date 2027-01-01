@@ -1,8 +1,8 @@
 /**
- * The plugin's side of sharing a device with the standalone Unifideck.
+ * The plugin's side of sharing a device with the Unifideck app.
  *
  * Only one of them may work on Steam's UI. The plugin has to know before its
- * first patch, without waiting for the backend, so the standalone leaves a
+ * first patch, without waiting for the backend, so the Unifideck app leaves a
  * mark in Steam's local storage (`unifideck_host/decky.py` writes the same
  * key). The backend has the final say: when it disagrees with the mark, the
  * mark is corrected and the plugin reloads.
@@ -39,7 +39,7 @@ function closeOpenPanel(): void {
 }
 
 /**
- * Take the standalone's UI out of Steam, if it is still there. The standalone
+ * Take the Unifideck app's UI out of Steam, if it is still there. The Unifideck app
  * does this when it stops; this covers one that was killed.
  */
 export function removeStandaloneUi(): void {
@@ -69,7 +69,7 @@ export async function checkSteppedAside(): Promise<void> {
   }
 }
 
-/** Stop the standalone and let the plugin work again. */
+/** Stop the Unifideck app and let the plugin work again. */
 export async function switchToPlugin(): Promise<void> {
   const route = rpcRoutes.switchToPlugin;
   unwrapRpcEnvelope(await call<[], unknown>(route), { route });

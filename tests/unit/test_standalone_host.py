@@ -1,4 +1,4 @@
-"""The standalone host: server rules, scopes, reset guard, taking over."""
+"""The Unifideck app's host: server rules, scopes, reset guard, taking over."""
 from __future__ import annotations
 
 import asyncio

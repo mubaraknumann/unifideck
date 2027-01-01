@@ -323,7 +323,7 @@ _PLUGIN_META: tuple[SourceSpec, ...] = (
         scrub="none", priority=70, expect="always",
     ),
     SourceSpec(
-        key="plugin_json", what="Decky plugin manifest (name, flags)",
+        key="plugin_json", what="Unifideck Decky plugin manifest (name, flags)",
         root="plugin", pattern="plugin.json", arch_dir="plugin",
         scrub="none", priority=70, expect="always",
     ),

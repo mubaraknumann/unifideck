@@ -49,7 +49,7 @@ def _ssl_free_session() -> Any:
 
     The Steam Deck's system CA store is frequently stale, so HTTPS to
     ``www.steamgriddb.com`` can fail certificate verification inside the
-    Decky plugin process. Every other HTTP path in the artwork pipeline
+    Unifideck Decky plugin process. Every other HTTP path in the artwork pipeline
     — store metadata and the image download in
     ``services/artwork`` — already opts out via
     ``TCPConnector(ssl=False)``; the SGDB *API* session was the lone

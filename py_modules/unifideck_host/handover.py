@@ -1,7 +1,7 @@
-"""Makes the Decky plugin's folder unnecessary, so it can be deleted.
+"""Makes the Unifideck Decky plugin's folder unnecessary, so it can be deleted.
 
 Every Unifideck shortcut runs the launcher in the plugin's folder. This moves
-them to the standalone's own launcher, through Steam, which keeps a shortcut's
+them to the Unifideck app's own launcher, through Steam, which keeps a shortcut's
 ID and with it the playtime, artwork, collections and Proton choice. Then it
 reads Steam's file back. Only when every shortcut is right does the user get
 asked about the plugin; otherwise all of them are moved back.
@@ -213,7 +213,7 @@ class Handover:
             except (HandoverError, CdpError, ConnectionError, TimeoutError, OSError) as e:
                 tries += 1
                 logger.warning(
-                    "the shortcuts stay with the Decky plugin for now, so it "
+                    "the shortcuts stay with the Unifideck Decky plugin for now, so it "
                     "must stay installed: %s", e,
                 )
             await asyncio.sleep(RETRY_SECONDS)
@@ -231,7 +231,7 @@ class Handover:
                 with contextlib.suppress(HandoverError):
                     await move_shortcuts(session, target, source)
                 raise
-            logger.info("%d shortcuts now run the standalone's launcher", count)
+            logger.info("%d shortcuts now run the Unifideck app's launcher", count)
         if not read_state().get("launcher_moved"):
             # New shortcuts must use it as well: that is set at start.
             save_state(launcher_moved=True)
@@ -284,10 +284,10 @@ async def delete_plugin(session: Session) -> bool:
         await asyncio.sleep(0.5)
     gone = not paths.PLUGIN.exists()
     if gone:
-        logger.info("the Decky plugin is deleted")
+        logger.info("the Unifideck Decky plugin is deleted")
     else:
         logger.error(
-            "the Decky plugin is still in %s: %s", paths.PLUGIN,
+            "the Unifideck Decky plugin is still in %s: %s", paths.PLUGIN,
             "Decky did not remove it" if asked else "Decky is not running",
         )
     return gone

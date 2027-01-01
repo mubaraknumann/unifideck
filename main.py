@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from unifideck.event_bus.bus_pipeline import BusPipeline
 
-# ``UNIFIDECK_*`` come from the standalone host and win over Decky's.
+# ``UNIFIDECK_*`` come from the Unifideck app's host and win over Decky's.
 DECKY_PLUGIN_DIR = os.environ.get("UNIFIDECK_PLUGIN_DIR") or os.environ.get(
     "DECKY_PLUGIN_DIR", str(Path(__file__).parent),
 )
@@ -166,7 +166,7 @@ class Plugin(
         ):
             self._stepped_aside = True
             logger.warning(
-                "[Unifideck] the standalone Unifideck is active on this "
+                "[Unifideck] the Unifideck app is active on this "
                 "device: the plugin does nothing until you switch back",
             )
             return

@@ -1446,14 +1446,14 @@
     "addonsOnly": "Add-ons {{addons}} (Spielgröße unbekannt)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Decky plugin's panel while the standalone is active (src/platform/stepped-aside.tsx). The rest: the standalone's question whether to delete the plugin, and its settings section (src/standalone/).",
-    "active": "Das eigenständige Unifideck ist aktiv.",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "active": "Die Unifideck-App ist aktiv.",
     "switchBack": "Zurück zum Plugin",
-    "deleteTitle": "Decky-Plugin löschen?",
-    "deleteBody": "Die eigenständige Version ist bereit. Spiele, Spielstände und Anmeldungen bleiben.",
+    "deleteTitle": "Unifideck-Decky-Plugin löschen?",
+    "deleteBody": "Die Unifideck-App ist bereit. Spiele, Spielstände und Anmeldungen bleiben.",
     "deletePlugin": "Plugin löschen",
     "keepPlugin": "Plugin behalten",
-    "pluginSection": "Decky-Plugin",
+    "pluginSection": "Unifideck-Decky-Plugin",
     "deleteFailed": "Das Plugin wurde nicht gelöscht."
   }
 }

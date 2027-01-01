@@ -1,5 +1,5 @@
 /**
- * What the Decky plugin shows while the standalone Unifideck does the work:
+ * What the Unifideck Decky plugin shows while the Unifideck app does the work:
  * one line, and the way back. It touches nothing else in Steam.
  */
 import { FC, useState } from "react";

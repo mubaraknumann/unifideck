@@ -24,7 +24,7 @@ This layer does NOT protect against:
 - Memory dumps while tokens are in use (plaintext in memory)
 - Compromise of the OAuth token at the network level
 
-These are out of scope for a Decky plugin. A real defence-in-
+These are out of scope for a Unifideck Decky plugin. A real defence-in-
 depth solution would require a TPM-backed key, kernel-enforced
 process isolation, or a hardware security module — none of which
 are accessible from a userspace Python plugin on SteamOS.

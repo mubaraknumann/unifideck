@@ -74,7 +74,7 @@ async def take_over(lock: active_host.HostLock) -> bool:
     """Become the only running backend. Asks the plugin to step aside once."""
     if lock.acquire():
         return True
-    logger.info("the Decky plugin is active, asking it to step aside")
+    logger.info("the Unifideck Decky plugin is active, asking it to step aside")
     await decky.reload_plugin(step_aside=True)
     for _ in range(LOCK_WAIT_SECONDS * 2):
         if lock.acquire():
@@ -93,16 +93,16 @@ def load_plugin() -> Any:
 async def run() -> int:
     if paths.plugin_installed() and not paths.plugin_can_step_aside():
         logger.error(
-            "the installed Decky plugin is too old to step aside. Update it "
+            "the installed Unifideck Decky plugin is too old to step aside. Update it "
             "first: two backends would damage the shared library",
         )
         return EXIT_OLD_PLUGIN
     if active_host.chosen_host() != active_host.STANDALONE:
-        logger.error("the Decky plugin is the chosen one, not starting")
+        logger.error("the Unifideck Decky plugin is the chosen one, not starting")
         return EXIT_NOT_CHOSEN
     lock = active_host.HostLock()
     if not await take_over(lock):
-        logger.error("the Decky plugin did not step aside, trying again later")
+        logger.error("the Unifideck Decky plugin did not step aside, trying again later")
         return 1
     try:
         return await _serve()

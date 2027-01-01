@@ -190,7 +190,7 @@ async def _get_sdl_json(
     url = _SDL_API.format(app_name=key)
     try:
         # ssl=False — SteamOS's bundled cert store is outdated and
-        # default verification fails inside the Decky plugin process
+        # default verification fails inside the Unifideck Decky plugin process
         # for several third-party hosts (see library.search_store).
         connector = aiohttp.TCPConnector(ssl=False)
         async with (

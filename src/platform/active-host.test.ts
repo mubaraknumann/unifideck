@@ -26,7 +26,7 @@ describe("active host", () => {
     reload.mockReset();
   });
 
-  it("the plugin works when nobody installed the standalone", async () => {
+  it("the plugin works when nobody installed the Unifideck app", async () => {
     backendActive(true);
     expect(standaloneIsActive()).toBe(false);
     await checkSteppedAside();
@@ -43,7 +43,7 @@ describe("active host", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("comes back when the standalone was removed by hand", async () => {
+  it("comes back when the Unifideck app was removed by hand", async () => {
     localStorage.setItem(STANDALONE_ACTIVE_KEY, "1");
     backendActive(true);
     await checkSteppedAside();
@@ -77,7 +77,7 @@ describe("active host", () => {
     vi.unstubAllGlobals();
   });
 
-  it("removes what a killed standalone left in Steam", () => {
+  it("removes what a killed Unifideck app left in Steam", () => {
     removeStandaloneUi();
     const dismount = vi.fn();
     vi.stubGlobal("__unifideckStandalone", { dismount });

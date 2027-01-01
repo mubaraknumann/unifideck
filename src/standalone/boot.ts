@@ -1,5 +1,5 @@
 /**
- * First script of the standalone, run by the host inside Steam's UI.
+ * First script of the Unifideck app, run by the host inside Steam's UI.
  *
  * Must not import React or the UI library's index: both read the `SP_*`
  * globals while loading, and Steam itself does not set those. So this finds
@@ -62,7 +62,7 @@ async function pluginAside(): Promise<void> {
   while (pluginUiState() !== "aside") {
     if (performance.now() > deadline) {
       console.warn(
-        "[Unifideck] the Decky plugin did not say it stepped aside: starting anyway",
+        "[Unifideck] the Unifideck Decky plugin did not say it stepped aside: starting anyway",
       );
       return;
     }
@@ -133,7 +133,7 @@ export async function start(config: HostConfig): Promise<unknown> {
   if (config.decky && config.plugin) await pluginAside();
   if (steam.webpackChunksteamui) {
     throw new Error(
-      "this Steam version is not supported by the standalone yet: it needs " +
+      "this Steam version is not supported by the Unifideck app yet: it needs " +
         "the Steam beta with the new UI build",
     );
   }

@@ -12,7 +12,7 @@ identifiers through :func:`validate_game_id` (and the matching
 
 Threat model
 ------------
-The Decky plugin runs as the user; the frontend (a TS/React layer
+The Unifideck Decky plugin runs as the user; the frontend (a TS/React layer
 inside Steam's overlay) is trusted. So there's no "remote attacker"
 in the classic sense. The audit value of this module is
 defence-in-depth against:

@@ -355,7 +355,7 @@ async def _fetch_bucket_uncached(
         # ssl=False — see library.search_store's comment. The UnifiDB
         # CDN is on jsdelivr which most clients verify fine, but
         # SteamOS's outdated cert store breaks even those handshakes
-        # from inside the Decky plugin process; matching the
+        # from inside the Unifideck Decky plugin process; matching the
         # workaround the other metadata modules use.
         connector = aiohttp.TCPConnector(ssl=False)
         async with (

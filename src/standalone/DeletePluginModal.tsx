@@ -1,6 +1,6 @@
 /**
- * Asks once whether to delete the Decky plugin, after every shortcut runs
- * the standalone's launcher (`unifideck_host/handover.py`).
+ * Asks once whether to delete the Unifideck Decky plugin, after every shortcut runs
+ * the Unifideck app's launcher (`unifideck_host/handover.py`).
  *
  * Keeping it is the first button and what Back means. Only the plugin's code
  * is ever deleted.

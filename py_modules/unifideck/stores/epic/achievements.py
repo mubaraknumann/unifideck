@@ -192,7 +192,7 @@ class EpicAchievements(LegendaryLauncherAuth):
         """POST a GraphQL op; return ``data`` (or raise a typed error).
 
         Epic's storefront GraphQL is behind Cloudflare bot protection that 403s
-        the TLS fingerprint of the Decky plugin runtime — its in-process Python
+        the TLS fingerprint of the Unifideck Decky plugin runtime — its in-process Python
         loads the Steam Runtime's old libssl (via ``LD_LIBRARY_PATH``). A
         ``curl`` subprocess with that env scrubbed uses the system TLS stack and
         IS accepted, so we shell out for this call; plain ``urllib`` is a

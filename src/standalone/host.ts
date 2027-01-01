@@ -1,5 +1,5 @@
 /**
- * The connection to the standalone host (`py_modules/unifideck_host`).
+ * The connection to the Unifideck app's host (`py_modules/unifideck_host`).
  *
  * The host hands over its port and token when it starts this UI, and again
  * when it restarts, so nothing here keeps a copy of them.

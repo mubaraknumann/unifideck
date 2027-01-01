@@ -31,7 +31,7 @@ Per-mixin scope:
 * ``SyncRPCMixin``            — library sync + game info;
 * ``UIRPCMixin``              — Steam-UI manipulation + locale;
 * ``UpdaterRPCMixin``         — self-update + release notes;
-* ``HostRPCMixin``: plugin or standalone, and switching back.
+* ``HostRPCMixin``: plugin or Unifideck app, and switching back.
 * ``XboxPcRPCMixin``: Xbox PC toggle, components and Xodus sign-in.
 """
 

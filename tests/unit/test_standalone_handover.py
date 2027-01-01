@@ -1,4 +1,4 @@
-"""Moving the shortcuts to the standalone and deleting the plugin."""
+"""Moving the shortcuts to the Unifideck app and deleting the plugin."""
 from __future__ import annotations
 
 import asyncio
@@ -219,5 +219,5 @@ def test_the_standalone_stays_when_it_is_all_the_games_have(device, capsys):
     _run(device)
     asyncio.run(handover.delete_plugin(device))
     assert cli._free_shortcuts() is False
-    assert "Install the Decky plugin first" in capsys.readouterr().out
+    assert "Install the Unifideck Decky plugin first" in capsys.readouterr().out
     assert cli.switch_to_plugin() == 5

@@ -1,14 +1,14 @@
-"""Which Unifideck runs on this device: the Decky plugin or the standalone.
+"""Which Unifideck runs on this device: the Unifideck Decky plugin or the Unifideck app.
 
 Both use the same library, queue and shortcuts, so only one backend may run.
 Two things settle it:
 
 * ``active_host``: the user's choice, one word. No file means the plugin, so
-  nothing changes for anyone who never installed the standalone.
+  nothing changes for anyone who never installed the Unifideck app.
 * ``.active_host.lock``: held by the running backend for as long as it lives.
   The kernel drops it when the process ends, however it ends.
 
-The plugin steps aside when the standalone is chosen and installed, or holds
+The plugin steps aside when the Unifideck app is chosen and installed, or holds
 the lock. It never steps aside for an older copy of itself: Decky starts the
 new one before the old one has finished, and it has always been that way.
 """
@@ -32,7 +32,7 @@ def data_dir() -> Path:
 
 
 def standalone_dir() -> Path:
-    """Where the standalone keeps its code. Never user data."""
+    """Where the Unifideck app keeps its code. Never user data."""
     return Path.home() / ".local" / "lib" / "unifideck" / "app"
 
 
@@ -42,7 +42,7 @@ def this_host() -> str:
 
 
 def chosen_host() -> str:
-    """The user's choice. A standalone that is gone cannot be the choice."""
+    """The user's choice. A Unifideck app that is gone cannot be the choice."""
     try:
         chosen = (data_dir() / "active_host").read_text(encoding="utf-8").strip()
     except OSError:

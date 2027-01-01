@@ -158,7 +158,7 @@ export const rpcRoutes = {
   // Account switch + migration (AccountRPCMixin)
   checkAccountSwitch: "check_account_switch",
   migrateAccountData: "migrate_account_data",
-  // Plugin or standalone (HostRPCMixin)
+  // Plugin or Unifideck app (HostRPCMixin)
   getHostState: "get_host_state",
   switchToPlugin: "switch_to_plugin",
   // Plugin self-update (UpdaterRPCMixin)

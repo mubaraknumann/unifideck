@@ -193,7 +193,7 @@ async def _fetch_composer(slug: str, url_template: str, timeout: int) -> dict[st
     try:
         # ssl=False — see library.search_store's comment. SteamOS's
         # bundled cert store is outdated and default SSL verification
-        # fails inside the Decky plugin process for several
+        # fails inside the Unifideck Decky plugin process for several
         # third-party hosts including backend.metacritic.com.
         connector = aiohttp.TCPConnector(ssl=False)
         async with (

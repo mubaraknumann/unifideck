@@ -33,7 +33,7 @@ STORE_TO_UMU = {
 def sanitize_frozen_loader_env(env: dict[str, str]) -> None:
     """Undo a PyInstaller-frozen parent's dynamic-loader pollution, in place.
 
-    When the launch plan is built inside the Decky plugin process — whose
+    When the launch plan is built inside the Unifideck Decky plugin process — whose
     ``PluginLoader`` is a PyInstaller-frozen binary — ``os.environ`` carries
     ``LD_LIBRARY_PATH=/tmp/_MEIxxxx`` pointing at the loader's *bundled* libs
     (an old ``libcrypto`` lacking ``OPENSSL_3.3.0``). umu-run runs under the

@@ -52,7 +52,7 @@ def comet_config_file() -> Path:
 def launcher_exe(plugin_dir: str | Path) -> str:
     """The launcher that shortcuts run: the one path written to ``Exe``.
 
-    The standalone sets ``UNIFIDECK_LAUNCHER`` while the plugin is still
+    The Unifideck app sets ``UNIFIDECK_LAUNCHER`` while the plugin is still
     installed, so shortcuts keep working whichever of the two runs.
     """
     return os.environ.get("UNIFIDECK_LAUNCHER") or str(

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Standalone artwork pipeline tester.
 
-Runs outside the Decky plugin runtime — bypasses the EventBus,
+Runs outside the Unifideck Decky plugin runtime — bypasses the EventBus,
 SyncService, ShortcutService and every other Layer-5 service.
 Just reads ``shortcuts.vdf`` directly, identifies Unifideck-managed
 entries by ``LaunchOptions`` pattern, and exercises the artwork

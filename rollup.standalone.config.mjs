@@ -1,4 +1,4 @@
-// The standalone's bundle (`dist-standalone/`): the same `src/`, without
+// The Unifideck app's bundle (`dist-standalone/`): the same `src/`, without
 // Decky. `@decky/api` is replaced by `src/standalone/decky-api.ts`, and the
 // UI library is bundled instead of read from the running Decky.
 import { fileURLToPath } from "node:url";

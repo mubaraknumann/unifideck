@@ -435,7 +435,7 @@ class CompatLibrary:
 
         ``ssl=False`` on the one-shot connector — SteamOS's outdated
         cert store breaks SSL verification for several third-party
-        hosts inside the Decky plugin process. See
+        hosts inside the Unifideck Decky plugin process. See
         ``library.search_store`` for the same workaround.
         """
         from unifideck.steam.http_retry import get_json_with_backoff

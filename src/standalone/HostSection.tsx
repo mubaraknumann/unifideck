@@ -1,4 +1,4 @@
-/** Settings of the standalone: delete the Decky plugin, while it is there. */
+/** Settings of the Unifideck app: delete the Unifideck Decky plugin, while it is there. */
 import { FC, useEffect, useState } from "react";
 import { ButtonItem } from "@decky/ui";
 import { useTranslation } from "react-i18next";

@@ -1,6 +1,6 @@
 /**
- * Starts Unifideck inside Steam: the same for the Decky plugin
- * (`src/index.tsx`) and the standalone (`src/standalone/app.tsx`).
+ * Starts Unifideck inside Steam: the same for the Unifideck Decky plugin
+ * (`src/index.tsx`) and the Unifideck app (`src/standalone/app.tsx`).
  *
  * Mounts the Quick Access panel content, the Steam UI patches and the
  * boot-time stores, and returns what the host needs to show and to undo.

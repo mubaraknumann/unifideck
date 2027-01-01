@@ -37,7 +37,7 @@ interface DeckyResolverInternals {
   scopedObjects: Map<number, unknown>;
 }
 
-/** What the standalone publishes in place of Decky's `DFLModules`. */
+/** What the Unifideck app publishes in place of Decky's `DFLModules`. */
 interface StandaloneModules extends DflModules {
   resolveScope: (fn: unknown) => Promise<{ object?: unknown } | undefined>;
 }

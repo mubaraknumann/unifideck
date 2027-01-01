@@ -1,6 +1,6 @@
 """HostRPCMixin: is this backend the active one, and how to change that.
 
-Works when the plugin has stepped aside for the standalone, so it uses no
+Works when the plugin has stepped aside for the Unifideck app, so it uses no
 service: none of them exist then.
 """
 from __future__ import annotations
@@ -18,9 +18,9 @@ _SERVICE = "unifideck.service"
 
 
 class HostRPCMixin:
-    """Plugin or standalone."""
+    """Plugin or Unifideck app."""
 
-    #: Set by ``Plugin._main`` when the standalone runs instead.
+    #: Set by ``Plugin._main`` when the Unifideck app runs instead.
     _stepped_aside: bool = False
 
     async def get_host_state(self) -> Any:
@@ -28,7 +28,7 @@ class HostRPCMixin:
         return {"active": not self._stepped_aside, "host": active_host.this_host()}
 
     async def switch_to_plugin(self) -> Any:
-        """Make the plugin the active one and stop the standalone.
+        """Make the plugin the active one and stop the Unifideck app.
 
         The caller then reloads the plugin through Decky, which starts it
         normally.

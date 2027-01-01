@@ -1,2 +1,2 @@
-/** The standalone's answer to `src/platform/build.ts`. */
+/** The Unifideck app's answer to `src/platform/build.ts`. */
 export const STANDALONE: boolean = true;
