@@ -33,7 +33,6 @@ from unifideck.stores.shared.cli_install_helpers import (
     parse_transfer_progress,
     terminate_process_tree,
 )
-from unifideck.stores.shared.dlc import gogdl_dlc_flags
 
 from .primitives import GOGFolderOps
 
@@ -90,7 +89,7 @@ class _GogdlRepairMixin:
                 repair_path,
                 "--lang",
                 preferred_lang,
-                *gogdl_dlc_flags(game_id),
+                "--with-dlcs",
             ]
             try:
                 proc = await asyncio.create_subprocess_exec(

@@ -17,6 +17,7 @@ import { COMPAT_TAB_TITLE_KEYS, awaitDeviceType } from "../device-type";
 import { loadFacets } from "../library-facets";
 import { loadCompatCacheFromBackend } from "../protondb-cache";
 import {
+  getHiddenAppIds,
   runFilters,
   UNIFIDECK_CACHE_UPDATED_EVENT,
   whenUnifideckCacheLoaded,
@@ -321,8 +322,9 @@ async function syncTab(
 ): Promise<boolean> {
   const cs = getCollectionStore();
   if (!cs) return false;
+  const hidden = getHiddenAppIds(); // once, not once per game
   const matches = allApps.filter(
-    (a) => a.appid > 0 && runFilters(tab.filters, a),
+    (a) => a.appid > 0 && runFilters(tab.filters, a, hidden),
   );
   if (matches.length === 0) {
     // Nothing to show. Never create an empty `[Unifideck]` shell, but never

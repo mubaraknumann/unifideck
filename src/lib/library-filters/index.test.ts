@@ -44,6 +44,8 @@ import { call } from "@decky/api";
 import { meetsGreatOnCurrentDevice } from "../protondb-cache";
 import {
   runFilter,
+  runFilters,
+  getHiddenAppIds,
   unifideckGameCache,
   validThirdPartyCache,
   loadUnifideckCache,
@@ -1042,5 +1044,37 @@ describe("rank decides among same-store group members", () => {
     ]);
     expect(isHiddenDuplicate(2)).toBe(false);
     expect(isHiddenDuplicate(1)).toBe(true);
+  });
+});
+
+describe("runFilters hidden games", () => {
+  const app = (appid: number) =>
+    ({ appid, app_type: 1, display_name: "x" } as unknown as SteamAppOverview);
+  const allTab = [{ type: "all" as const, params: {} }];
+
+  afterEach(() => {
+    delete (window as unknown as { collectionStore?: unknown }).collectionStore;
+  });
+
+  it("drops hidden games using the set it was given", () => {
+    expect(runFilters(allTab, app(10), new Set([10]))).toBe(false);
+    expect(runFilters(allTab, app(11), new Set([10]))).toBe(true);
+  });
+
+  it("doesn't ask Steam for the hidden list when a set is passed", () => {
+    // This lookup ran once per game per tab and froze tab switches.
+    const GetCollection = vi.fn(() => ({ allApps: [{ appid: 10 }] }));
+    (window as unknown as { collectionStore: unknown }).collectionStore = { GetCollection };
+    const hidden = getHiddenAppIds();
+    expect(GetCollection).toHaveBeenCalledTimes(1);
+    for (let id = 0; id < 50; id++) runFilters(allTab, app(id), hidden);
+    expect(GetCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it("still checks Steam's hidden list when no set is passed", () => {
+    const GetCollection = vi.fn(() => ({ allApps: [{ appid: 10 }] }));
+    (window as unknown as { collectionStore: unknown }).collectionStore = { GetCollection };
+    expect(runFilters(allTab, app(10))).toBe(false);
+    expect(GetCollection).toHaveBeenCalledTimes(1);
   });
 });

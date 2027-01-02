@@ -53,7 +53,6 @@ from unifideck.stores.shared.cli_install_helpers import (
 )
 
 from . import sdl, uninstall
-from .dlc_select import install_with_chosen_dlc
 from .exe_resolver import EpicExeResolver
 from .install_info import LegendaryInstallInfo
 from .legendary import write_app_language
@@ -147,7 +146,6 @@ class EpicInstaller:
         base_path: str | None = None,
         progress_cb: ProgressCallback | None = None,
         language: str | None = None,
-        install_tags: list[str] | None = None,
     ) -> InstallResult:
         """Install game.
 
@@ -156,10 +154,6 @@ class EpicInstaller:
         offered, or a bare locale tag when nothing was picked). It only
         affects which optional language pack is downloaded — see
         :mod:`unifideck.stores.epic.sdl`.
-
-        ``install_tags`` overrides the resolution with an exact tag list:
-        an update passes the tags legendary recorded for the install, so
-        it keeps the packs the user chose.
         """
         logger.info("[EpicInstall] install_game game_id=%s base_path=%s cli_path=%s",
                      game_id, base_path, self._cli_path)
@@ -181,7 +175,7 @@ class EpicInstaller:
                 game_id=game_id,
             )
         outcome = await self._run_install_with_dlc_fallback(
-            base, game_id, progress_cb, language, install_tags,
+            base, game_id, progress_cb, language,
         )
         logger.info("[EpicInstall] legendary exit_code=%d", outcome.rc)
         if outcome.rc != 0:
@@ -260,7 +254,6 @@ class EpicInstaller:
     async def _run_install_with_dlc_fallback(
         self, base: str, game_id: str, progress_cb: ProgressCallback | None,
         language: str | None = None,
-        install_tags: list[str] | None = None,
     ) -> _RunOutcome:
         """Install with DLC, then retry the base game alone on failure.
 
@@ -274,15 +267,12 @@ class EpicInstaller:
         not look like a failure to the user: the first attempt reports
         nothing, and only the ``InstallResult`` ``install_game`` finally
         returns decides whether ``DownloadWorker`` emits
-        ``DOWNLOAD_FAILED``. Tags are resolved once for both attempts. DLC
-        the user picked install one by one instead (``dlc_select``).
+        ``DOWNLOAD_FAILED``.
+
+        Install tags are resolved once and reused across both attempts —
+        the retry differs only in its DLC flag.
         """
-        tags = (
-            install_tags if install_tags is not None
-            else await sdl.resolve_install_tags(game_id, language)
-        )
-        if (chosen := dlc.read_dlc_choice("epic", game_id)) is not None:
-            return await install_with_chosen_dlc(self, base, game_id, progress_cb, tags, chosen)
+        tags = await sdl.resolve_install_tags(game_id, language)
         with_dlc = dlc.store_supports_dlc("epic")
         outcome = await self._run_install(base, game_id, with_dlc, progress_cb, tags)
         if outcome.rc == 0 or not with_dlc:

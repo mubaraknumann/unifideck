@@ -43,7 +43,6 @@ from unifideck.services.shortcut import ShortcutService
 from unifideck.stores.shared.browser_auth_rebuild import (
     BrowserAuthRebuildMixin,
 )
-from unifideck.stores.shared.dlc import save_dlc_choice
 from unifideck.stores.shared.install_status import merge_install_status
 from unifideck.stores.shared.installed_path import install_path_from_record
 from unifideck.stores.shared.store_base import StoreBase
@@ -408,25 +407,20 @@ class GOGStore(BrowserAuthRebuildMixin, StoreBase):
         """GOG's authoritative total time played for ``game_id``, in seconds."""
         return await self._sessions.get_total_secs(game_id)
 
-    # ── DLC ────────────────────────────────────────────────────────────
+    # ── DLC: implemented end to end, reachable from nowhere ──────────────
     #
-    # The install modal's DLC picker lists :meth:`get_install_dlc_options`
-    # and saves the pick (:meth:`set_install_dlc`); every gogdl install,
-    # repair and update then passes it (``shared/dlc.gogdl_dlc_flags``).
-    # Still unwired: :meth:`install_dlc` and :meth:`get_game_store_url`
-    # (adding one DLC to an installed game).
+    # unwired: :meth:`get_game_dlcs`, :meth:`install_dlc` and
+    # :meth:`get_game_store_url` have no callers — no RPC route, no frontend.
+    # **No store has a DLC surface**, so this is not a GOG gap: audit §3.5
+    # bullet 4 records it as "amazon lacks DLC", which reads per-store and is
+    # really a feature nobody has. Kept rather than deleted (working logic
+    # against a live API); decide as one unit — build the surface, or delete
+    # this, the manager and ``shared/dlc.py`` together. NOT
+    # ``get_available_languages``: that is live, feeding the language picker.
 
     async def get_game_dlcs(self, game_id: str) -> list[dict[str, Any]]:
-        """Every DLC of the product, owned or not."""
+        """Get game dlcs. (unwired — see the note above.)"""
         return await self._dlc.get_game_dlcs(game_id)
-
-    async def get_install_dlc_options(self, game_id: str) -> list[dict[str, Any]]:
-        """``[{id, title, size_bytes}]`` owned DLC for the install picker."""
-        return await self._dlc.get_owned_dlcs(game_id)
-
-    def set_install_dlc(self, game_id: str, dlc_ids: list[str]) -> None:
-        """Save the DLC every later install, repair and update of ``game_id`` takes."""
-        save_dlc_choice("gog", game_id, dlc_ids)
 
     async def get_available_languages(self, game_id: str) -> list[str]:
         """Get available languages."""

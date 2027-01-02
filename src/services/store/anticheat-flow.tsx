@@ -1,9 +1,8 @@
 /**
  * Warn before installing a game that needs an Easy Anti-Cheat Linux v2 host.
  *
- * A game in the backend's EAC v2 list runs under Proton only on a machine
- * Epic's anti-cheat can attest (Secure Boot, kernel lockdown, TPM 2.0,
- * IOMMU, not SteamOS). Which games
+ * Fortnite runs under Proton only on a machine Epic's anti-cheat can attest
+ * (Secure Boot, kernel lockdown, TPM 2.0, IOMMU, not SteamOS). Which games
  * need it, and what this machine has, are the backend's answer
  * (`get_anticheat_status`, `launcher/anticheat/`), never a list here.
  *
@@ -14,15 +13,14 @@
 import { call } from "@decky/api";
 import { showModal } from "@decky/ui";
 import { rpcRoutes } from "../../api/rpc-routes";
-import { unwrapRpcEnvelope } from "../../api/useRPC";
 import {
   AntiCheatNoticeModal,
   type AntiCheatHostStatus,
 } from "../../components/modals/AntiCheatNoticeModal";
 import type { Game, StoreId } from "../../types/api";
 
-/** The `data` of `get_anticheat_status` (the RPC envelope is unwrapped). */
 interface AntiCheatStatusResponse extends Partial<AntiCheatHostStatus> {
+  success: boolean;
   applies?: boolean;
 }
 
@@ -30,18 +28,12 @@ interface AntiCheatStatusResponse extends Partial<AntiCheatHostStatus> {
 export async function antiCheatStatusFor(
   game: Pick<Game, "store" | "store_game_id">,
 ): Promise<AntiCheatHostStatus | null> {
-  const res = await call<[StoreId, string], unknown>(
+  const res = await call<[StoreId, string], AntiCheatStatusResponse>(
     rpcRoutes.getAnticheatStatus,
     game.store,
     game.store_game_id,
-  )
-    .then((raw) =>
-      unwrapRpcEnvelope<AntiCheatStatusResponse | null>(raw, {
-        route: rpcRoutes.getAnticheatStatus,
-      }),
-    )
-    .catch(() => null);
-  if (!res?.applies) return null;
+  ).catch(() => null);
+  if (!res?.success || !res.applies) return null;
   return {
     eligible: res.eligible ?? false,
     steamos: res.steamos ?? false,

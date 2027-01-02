@@ -4,7 +4,6 @@
  * unreadable (the launch checks again).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { envelope } from "../../test-support/rpc-envelope";
 
 const call = vi.fn();
 const showModal = vi.fn();
@@ -30,7 +29,7 @@ beforeEach(() => {
 
 describe("antiCheatStatusFor", () => {
   it("is null for a game the checks do not apply to", async () => {
-    call.mockResolvedValue(envelope({ applies: false }));
+    call.mockResolvedValue({ success: true, applies: false });
     expect(await antiCheatStatusFor(fortnite)).toBeNull();
   });
 
@@ -40,16 +39,15 @@ describe("antiCheatStatusFor", () => {
   });
 
   it("carries the host status when it applies", async () => {
-    call.mockResolvedValue(
-      envelope({
-        applies: true,
-        eligible: false,
-        steamos: true,
-        failed: ["steamos", "iommu"],
-        missing_kargs: ["intel_iommu=on"],
-        guide_url: "https://www.easy.ac/support/articles#linux-setup",
-      }),
-    );
+    call.mockResolvedValue({
+      success: true,
+      applies: true,
+      eligible: false,
+      steamos: true,
+      failed: ["steamos", "iommu"],
+      missing_kargs: ["intel_iommu=on"],
+      guide_url: "https://www.easy.ac/support/articles#linux-setup",
+    });
     expect(await antiCheatStatusFor(fortnite)).toEqual({
       eligible: false,
       steamos: true,
@@ -63,15 +61,20 @@ describe("antiCheatStatusFor", () => {
 
 describe("confirmAntiCheatHost", () => {
   it("goes ahead without a modal when the checks do not apply", async () => {
-    call.mockResolvedValue(envelope({ applies: false }));
+    call.mockResolvedValue({ success: true, applies: false });
     expect(await confirmAntiCheatHost(fortnite)).toBe(true);
     expect(showModal).not.toHaveBeenCalled();
   });
 
   it("resolves with the user's choice when the notice shows", async () => {
-    call.mockResolvedValue(
-      envelope({ applies: true, eligible: true, steamos: false, failed: [], guide_url: "" }),
-    );
+    call.mockResolvedValue({
+      success: true,
+      applies: true,
+      eligible: true,
+      steamos: false,
+      failed: [],
+      guide_url: "",
+    });
     // The user acts after the modal is on screen, never inside showModal.
     showModal.mockImplementation(
       (el: { props: { onConfirm: () => void; closeModal: () => void } }) => {
@@ -89,47 +92,5 @@ describe("confirmAntiCheatHost", () => {
       return { Close: vi.fn() };
     });
     expect(await confirmAntiCheatHost(fortnite)).toBe(false);
-  });
-});
-
-describe("antiCheatStatusFor with the real RPC envelope", () => {
-  it("reads the status from the envelope's data", async () => {
-    call.mockResolvedValue({
-      success: true,
-      error: null,
-      data: { applies: true, eligible: false, steamos: true, failed: ["steamos"], guide_url: "u" },
-    });
-    expect(await antiCheatStatusFor(fortnite)).toMatchObject({
-      steamos: true,
-      failed: ["steamos"],
-    });
-  });
-});
-
-describe("the setup guide button", () => {
-  it("opens the guide, closes the notice and stops the install", async () => {
-    call.mockResolvedValue(
-      envelope({
-        applies: true,
-        eligible: false,
-        steamos: false,
-        failed: ["iommu"],
-        guide_url: "https://g",
-      }),
-    );
-    const open = vi.fn();
-    vi.stubGlobal("window", { open });
-    showModal.mockImplementation(
-      (el: { props: { onOpenGuide: () => void; closeModal: () => void } }) => {
-        queueMicrotask(() => {
-          el.props.onOpenGuide();
-          el.props.closeModal();
-        });
-        return { Close: vi.fn() };
-      },
-    );
-    expect(await confirmAntiCheatHost(fortnite)).toBe(false);
-    expect(open).toHaveBeenCalledWith("steam://openurl/https://g", "_blank");
-    vi.unstubAllGlobals();
   });
 });
