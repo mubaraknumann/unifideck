@@ -97,6 +97,8 @@ class _QueueControlMixin:
     def _state_file(self) -> str:
         return str(Path(self._queue_file).parent / "download_state.json")
 
+    _held: bool = False
+
     async def _load_control_state(self) -> None:
         """Restore pause-all from disk. A bad file means "not paused"."""
         import json
@@ -126,7 +128,7 @@ class _QueueControlMixin:
         candidate (head-of-line, as before): if it may not start yet, nothing
         starts.
         """
-        if self.suspended:
+        if self.suspended or self._held:
             return None
         for idx, item in enumerate(self._queue):
             if item.status == STATUS_PAUSED:
@@ -240,6 +242,11 @@ class _QueueControlMixin:
                 await self._pause_running(key, STATUS_QUEUED)
         await self._emit_any_change()
         return Result(success=True)
+
+    def hold(self, held: bool) -> None:
+        """Start nothing new while Unifideck is being replaced. Not saved: what
+        was queued meanwhile starts with the next Unifideck."""
+        self._held = held
 
     async def resume_all(self) -> Result:
         """Lift pause-all. Individually paused items stay paused."""

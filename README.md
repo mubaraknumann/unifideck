@@ -50,8 +50,8 @@ Unifideck brings your games from other stores into Steam, so they show up in you
 ## Prerequisites
 
 - **Decky Loader** must be installed on your Steam Deck.
-- **Microsoft Edge** is required for store sign-in and Xbox Cloud Gaming. If it is missing, Unifideck will prompt you to install it.
-- All other store CLIs and helper tooling are bundled with the plugin.
+- No other browser is needed. Unifideck downloads its own for store sign-ins and Xbox Cloud Gaming.
+- All store CLIs and helper tooling are bundled with the plugin.
 
 [Decky Loader Installation Guide](https://github.com/SteamDeckHomebrew/decky-loader)
 
@@ -102,7 +102,7 @@ Installed games are playable immediately after install. The Steam restart is sti
 - Unifideck replaces Steam's default **All Games**, **Installed**, and **Great on Deck** tabs, so some sort and filter behavior is not preserved.
 - With **[TabMaster](https://github.com/Tormak9970/TabMaster)** installed, Unifideck skips custom tab injection and relies on `[Unifideck]` collections instead.
 - Steam still needs a restart after sync or cleanup so new shortcuts and artwork fully apply.
-- Xbox Cloud Gaming support is **streaming-only** and depends on **Microsoft Edge**.
+- Xbox Cloud Gaming support is **streaming-only**. It plays in the browser Unifideck downloads.
 - Cloud saves currently cover **Epic** and **GOG** only, and game-level support varies.
 - Some titles still need manual Proton experimentation or store-specific workarounds.
 - **Proton version and launch options are configured through Steam's native shortcut Properties** (Compatibility tab / Launch Options field) — there is no in-plugin picker. Wrapper-style launch options and LSFG are **not yet wired up**; see the [Launch Options guide](docs/launch-options.md).
@@ -131,7 +131,7 @@ Check available storage, make sure the store account is still connected, and ins
 
 ### Microsoft / xCloud Will Not Open
 
-Install Microsoft Edge when prompted. After the first successful Microsoft sign-in, you may still need to click **Play via Cloud** once inside the xCloud home screen to finish OAuth.
+Unifideck uses its own browser and downloads it on first use, so check your connection and try again. After the first successful Microsoft sign-in, you may still need to click **Play via Cloud** once inside the xCloud home screen to finish OAuth.
 
 ### Ubisoft Titles from Epic Hang on Login or Ask for a Key
 
@@ -146,7 +146,7 @@ Individual locations, if you need them directly:
 - **Decky/backend log** - `~/homebrew/logs/Unifideck/` (one file per plugin session)
 - **Per-launch logs** - `~/.local/share/unifideck/launches/<id>.log` (plugin side) and `<id>.game.log` (Proton/game output)
 - **Library sync activity** - `~/.local/share/unifideck/sync_activity.log`
-- **Edge/browser sign-in log** - `~/.local/share/unifideck/edge-auth.log`
+- **Browser sign-in log** - `~/.local/share/unifideck/edge-auth.log`
 
 ## Languages
 
@@ -175,7 +175,7 @@ Common flows (`build-plugin.sh`):
 - **Frontend** - React, TypeScript, Rollup, `@decky/api`, `@decky/ui`, `i18next`
 - **Backend** - Python, Decky Loader RPC, a layered architecture with an EventBus and dependency-injection core, CDP-based auth and browser helpers
 - **Store tooling** - legendary, gogdl, nile, comet, butler, winetricks, umu-launcher
-- **Services and data** - SteamGridDB, Epic/GOG/Amazon/Microsoft/itch.io APIs, self-hosted GameVault servers, Microsoft Edge, Metacritic, compatibility metadata
+- **Services and data** - SteamGridDB, Epic/GOG/Amazon/Microsoft/itch.io APIs, self-hosted GameVault servers, ungoogled-chromium, Metacritic, compatibility metadata
 
 ## Credits
 

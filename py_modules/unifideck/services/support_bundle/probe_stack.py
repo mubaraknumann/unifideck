@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from unifideck.core import active_host
+
 from . import procscan
 
 logger = logging.getLogger(__name__)
@@ -143,6 +145,8 @@ def plugin_block(plugin_dir: str | None) -> dict[str, Any]:
         "resolved": True,
         "path": plugin_dir,
         "version": str(package.get("version", "unknown")),
+        "product": active_host.product_name(),
+        "build_id": (_read_json(base / "dev_build.json") or {}).get("build_id"),
         "dev_build": (base / "dev_build.json").is_file(),
         "defaults_config": (base / "defaults" / "config.json").is_file(),
         "flattened_config": (base / "config.json").is_file(),

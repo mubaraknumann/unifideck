@@ -9,13 +9,17 @@ import logging.handlers
 import os
 import shutil
 import signal
+import ssl
 import subprocess
 import sys
+import time
 from typing import Any
 
-from unifideck.core import active_host
+import certifi
 
-from . import decky, handover, paths
+from unifideck.core import active_host, app_installer
+
+from . import decky, handover, network, paths
 from .injector import Injector
 from .server import HostCall, Server
 
@@ -24,6 +28,8 @@ logger = logging.getLogger(__name__)
 #: How long the plugin gets to unload after it was asked to step aside.
 LOCK_WAIT_SECONDS = 45
 UNLOAD_SECONDS = 20
+#: Taking over from the plugin, the network after a boot, then the backend.
+READY_SECONDS = 90
 #: Exit codes systemd must not retry: nothing changes by itself.
 EXIT_NOT_CHOSEN = 3
 EXIT_OLD_PLUGIN = 4
@@ -38,6 +44,9 @@ def prepare_environment() -> None:
         "UNIFIDECK_LOG_DIR": str(paths.LOGS),
         "UNIFIDECK_LAUNCHER": str(paths.shortcut_launcher()),
     })
+    if not ssl.create_default_context().get_ca_certs():
+        # The app's own Python does not know where this system keeps them.
+        os.environ["SSL_CERT_FILE"] = certifi.where()
     # A user service can hold the display of an earlier desktop session.
     for name in ("DISPLAY", "WAYLAND_DISPLAY"):
         os.environ.pop(name, None)
@@ -105,56 +114,75 @@ async def run() -> int:
         logger.error("the Unifideck Decky plugin did not step aside, trying again later")
         return 1
     try:
-        return await _serve()
+        seed_cache()
+        return await _Host().serve()
     finally:
         lock.release()
 
 
-async def _serve() -> int:
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for number in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(number, stop.set)
+class _Host:
+    """The backend, its local server and its UI, from start to stop."""
 
-    seed_cache()
-    plugin = load_plugin()
-    started = asyncio.Event()
-    dist = paths.APP / "dist-standalone"
-    injector = Injector(dist)
-    server = Server(
-        plugin, started.wait, injector.share_scope, dist, _host_calls(injector),
-    )
-    await server.start()
-    injector.address = (server.port, server.token)
-    _write_state(server.port)
+    def __init__(self) -> None:
+        self._stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for number in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(number, self._stop.set)
+        self._started = asyncio.Event()
+        self._plugin = load_plugin()
+        dist = paths.APP / "dist-standalone"
+        self._injector = Injector(dist)
+        self._server = Server(
+            self._plugin, self._started.wait, self._injector.share_scope, dist,
+            _host_calls(self._plugin, self._injector),
+        )
+        self._tasks: list[asyncio.Task[Any]] = []
 
-    backend = asyncio.create_task(plugin._main())
-    ui = asyncio.create_task(injector.run())
-    moving = asyncio.create_task(_hand_over(plugin, started, injector))
-    stopping = asyncio.create_task(stop.wait())
-    code = 0
-    try:
+    async def serve(self) -> int:
+        await self._server.start()
+        self._injector.address = (self._server.port, self._server.token)
+        _write_state(self._server.port)
+        try:
+            await self._run()
+        except Exception:
+            logger.exception("the backend did not start")
+            return 1
+        finally:
+            await self._shut_down()
+        return 0
+
+    async def _run(self) -> None:
+        """Until told to stop. Raises what the backend raised while starting."""
+        backend, _ui, _moving, stopping = self._tasks = [
+            asyncio.create_task(work) for work in (
+                self._start_backend(), self._injector.run(),
+                _hand_over(self._plugin, self._started, self._injector),
+                self._stop.wait(),
+            )
+        ]
         await asyncio.wait({backend, stopping}, return_when=asyncio.FIRST_COMPLETED)
         if backend.done():
             backend.result()
-            started.set()
+            self._started.set()
+            _write_state(self._server.port, ready=True)
             logger.info("backend ready, Python %s", sys.version.split()[0])
             await stopping
-    except Exception:
-        logger.exception("the backend did not start")
-        code = 1
-    finally:
-        await injector.remove_ui()
-        tasks = (ui, moving, stopping, backend)
-        for task in tasks:
+
+    async def _start_backend(self) -> None:
+        # The UI is on its way meanwhile, and waits for ``_started``.
+        await network.wait_after_boot()
+        await self._plugin._main()
+
+    async def _shut_down(self) -> None:
+        await self._injector.remove_ui()
+        for task in self._tasks:
             task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.gather(*self._tasks, return_exceptions=True)
         with contextlib.suppress(Exception):
-            await asyncio.wait_for(plugin._unload(), UNLOAD_SECONDS)
-        await server.stop()
+            await asyncio.wait_for(self._plugin._unload(), UNLOAD_SECONDS)
+        await self._server.stop()
         paths.STATE.unlink(missing_ok=True)
         logger.info("stopped")
-    return code
 
 
 def systemctl(*args: str) -> int:
@@ -163,11 +191,47 @@ def systemctl(*args: str) -> int:
     ).returncode
 
 
+def show(*properties: str) -> dict[str, str]:
+    """What systemd knows about the service."""
+    names = [f"--property={name}" for name in properties]
+    answer = subprocess.run(
+        ["systemctl", "--user", "show", *names, paths.UNIT_NAME],
+        check=False, capture_output=True, text=True,
+    ).stdout
+    return dict(line.split("=", 1) for line in answer.splitlines() if "=" in line)
+
+
+def wait_until_ready() -> bool:
+    """After a start: whether the backend really came up.
+
+    A crash counts at once. While the plugin still holds the lock the app
+    keeps trying, and that is no failure.
+    """
+    deadline = time.monotonic() + READY_SECONDS
+    while time.monotonic() < deadline:
+        now = show("MainPID", "NRestarts", "ActiveState")
+        state = _read_state()
+        if state.get("ready") and str(state.get("pid")) == now.get("MainPID"):
+            return True
+        if now.get("ActiveState") == "failed" or now.get("NRestarts", "0") != "0":
+            break
+        time.sleep(0.5)
+    return active_host.HostLock().holder() == active_host.PLUGIN
+
+
+def _read_state() -> dict[str, Any]:
+    try:
+        state = json.loads(paths.STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
 def stop_service(*, disable: bool = False) -> None:
     systemctl(*(("disable", "--now") if disable else ("stop",)), paths.UNIT_NAME)
 
 
-def _host_calls(injector: Injector) -> dict[str, HostCall]:
+def _host_calls(plugin: Any, injector: Injector) -> dict[str, HostCall]:
     async def delete_plugin(_args: dict[str, Any]) -> bool:
         if injector.session is None:
             return False
@@ -176,37 +240,78 @@ def _host_calls(injector: Injector) -> dict[str, HostCall]:
     async def can_delete_plugin(_args: dict[str, Any]) -> bool:
         return await asyncio.to_thread(handover.can_delete_plugin)
 
-    async def uninstall(args: dict[str, Any]) -> bool:
-        """The UI has cleaned up already if the user wanted that."""
-        from unifideck.core.cleanup_scope import CleanupScope
+    keep: set[asyncio.Task[None]] = set()
 
-        from .removal import start_from_service
+    async def update(args: dict[str, Any]) -> str:
+        """Install the version the user picked, over this one.
 
-        scope = None
-        if args.get("deleteData"):
-            scope = CleanupScope(
-                bool(args.get("deleteGames")), bool(args.get("deleteSaves")),
-            )
-        proc = await asyncio.create_subprocess_exec(*start_from_service(scope))
-        return await proc.wait() == 0
+        Returns what is in the way, or nothing when it started.
+        """
+        if _downloading(plugin):
+            return "downloading"
+        started = await app_installer.start(app_installer.install_command(
+            paths.APP / "install.sh", str(args.get("version")),
+        ))
+        if not started:
+            return "unavailable"
+        keep.add(asyncio.create_task(_hold_downloads(plugin)))
+        return ""
+
+    async def update_status(args: dict[str, Any]) -> dict[str, Any]:
+        return await app_installer.status(int(args.get("size") or 0))
+
+    async def update_seen(_args: dict[str, Any]) -> None:
+        await app_installer.forget()
 
     return {
         "delete_plugin": delete_plugin,
         "can_delete_plugin": can_delete_plugin,
-        "uninstall": uninstall,
+        "uninstall": _uninstall,
+        "update": update,
+        "update_status": update_status,
+        "update_seen": update_seen,
     }
+
+
+async def _uninstall(args: dict[str, Any]) -> bool:
+    """The UI has cleaned up already if the user wanted that."""
+    from unifideck.core.cleanup_scope import CleanupScope
+
+    from .removal import start_from_service
+
+    scope = None
+    if args.get("deleteData"):
+        scope = CleanupScope(
+            bool(args.get("deleteGames")), bool(args.get("deleteSaves")),
+        )
+    proc = await asyncio.create_subprocess_exec(*start_from_service(scope))
+    return await proc.wait() == 0
+
+
+async def _hold_downloads(plugin: Any) -> None:
+    """Start no download that the restart would cut off."""
+    downloads = getattr(plugin.services, "download", None)
+    if downloads is None:
+        return
+    downloads.hold(True)
+    try:
+        while await app_installer.is_running():  # noqa: ASYNC110 - another process ends it
+            await asyncio.sleep(2)
+    finally:
+        downloads.hold(False)
+
+
+def _downloading(plugin: Any) -> bool:
+    downloads = getattr(plugin.services, "download", None)
+    return bool(downloads and downloads.get_queue().get("current"))
 
 
 async def _hand_over(plugin: Any, started: asyncio.Event, injector: Injector) -> None:
     await started.wait()
 
-    def downloading() -> bool:
-        downloads = getattr(plugin.services, "download", None)
-        return bool(downloads and downloads.get_queue().get("current"))
-
     try:
         await handover.Handover(
-            lambda: injector.session, downloading, _restart_service,
+            lambda: injector.session, lambda: _downloading(plugin), _restart_service,
         ).run()
     except Exception:
         logger.exception("moving the shortcuts failed: keep the plugin installed")
@@ -220,9 +325,9 @@ async def _restart_service() -> None:
     await proc.wait()
 
 
-def _write_state(port: int) -> None:
+def _write_state(port: int, *, ready: bool = False) -> None:
     with contextlib.suppress(OSError):
-        paths.STATE.write_text(json.dumps({"pid": os.getpid(), "port": port}))
+        paths.STATE.write_text(json.dumps({"pid": os.getpid(), "port": port, "ready": ready}))
 
 
 def main() -> int:

@@ -2,8 +2,10 @@
 
 Fetches release metadata from the GitHub API for
 ``mubaraknumann/unifideck``, parses each release into a typed
-dataclass, filters to only installable ``.zip`` assets, and
-provides version-comparison helpers for the update UI.
+dataclass, keeps only those the running product can install (``.zip``
+for the Unifideck Decky plugin, ``unifideck.app.v*.tar.xz`` for the
+Unifideck app), and provides version-comparison helpers for the
+update UI.
 
 Caches release data for 1 hour to avoid hammering the API.
 A background polling task re-checks every 6 hours to keep that
@@ -13,10 +15,10 @@ dot on the plugin's QAM icon) is raised frontend-side by
 ``src/services/pluginUpdateNotice.tsx``, which polls
 ``check_plugin_update`` off this same cache.
 
-This service does NOT perform the actual installation — that's
-handled by the frontend calling Decky Loader's built-in
-``utilities/install_plugin`` route with the asset URL returned
-by this service.
+This service does NOT perform the actual installation. The plugin's
+frontend hands the asset URL to Decky Loader's built-in
+``utilities/install_plugin`` route; the app runs its own ``install.sh``
+(``core/app_installer.py``).
 """
 from __future__ import annotations
 
@@ -26,12 +28,15 @@ import logging
 import re
 import ssl
 import time
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import aiohttp
 import certifi
+
+from unifideck.core import active_host
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +68,10 @@ _TAG_VERSION_RE = re.compile(
     r"(?:Release[-_]?)?"    # optional "Release-" or "Release_" prefix
     r"(\d+\.\d+(?:\.\d+)?)"  # capture X.Y or X.Y.Z
 )
+
+
+#: The Unifideck app's package. ``install.sh`` looks for the same name.
+_APP_ASSET_RE = re.compile(r"unifideck\.app\.v([\w.]+)\.tar\.xz")
 
 
 def _parse_version_from_tag(tag: str) -> str:
@@ -102,6 +111,12 @@ def _version_tuple(version: str) -> tuple[int, ...]:
         return (0,)
 
 
+def _newest_first(releases: Iterable[ReleaseInfo | None]) -> list[ReleaseInfo]:
+    found = [r for r in releases if r is not None]
+    found.sort(key=lambda r: _version_tuple(r.version), reverse=True)
+    return found
+
+
 class UpdaterService:
     """GitHub Releases version checker and update metadata provider.
 
@@ -131,6 +146,8 @@ class UpdaterService:
         self._cached_releases: list[ReleaseInfo] = []
         self._cache_timestamp: float = 0.0
         self._poll_task: asyncio.Task[None] | None = None
+        self._for_app = active_host.this_host() == active_host.STANDALONE
+        self._app_release: ReleaseInfo | None = None
         self._ssl_ctx = ssl.create_default_context(cafile=certifi.where())
 
     # ── Public API ──────────────────────────────────────────────
@@ -240,6 +257,11 @@ class UpdaterService:
             "latest": latest.to_dict(),
         }
 
+    async def latest_app_release(self) -> ReleaseInfo | None:
+        """The newest full release that has the Unifideck app, if any."""
+        await self.fetch_releases()
+        return self._app_release
+
     def get_release_for_version(self, version: str) -> ReleaseInfo | None:
         """Look up a cached release by version string."""
         for r in self._cached_releases:
@@ -308,15 +330,23 @@ class UpdaterService:
                     return self._cached_releases
                 data = await resp.json()
 
-        releases: list[ReleaseInfo] = []
-        for entry in data:
-            release = self._parse_release(entry)
-            if release is not None:
-                releases.append(release)
+        app = _newest_first(map(self._parse_app_release, data))
+        self._app_release = next((r for r in app if not r.prerelease), None)
+        return app if self._for_app else _newest_first(map(self._parse_release, data))
 
-        # Sort by version descending (newest first)
-        releases.sort(key=lambda r: _version_tuple(r.version), reverse=True)
-        return releases
+    @classmethod
+    def _parse_app_release(cls, entry: dict[str, Any]) -> ReleaseInfo | None:
+        """Like ``_parse_release``, for the Unifideck app's package.
+
+        The version is the one in the package's name: it is what
+        ``install.sh --version`` takes. That refuses a package without a
+        checksum, so such a release is not offered.
+        """
+        for asset in entry.get("assets", []):
+            found = _APP_ASSET_RE.fullmatch(asset.get("name", ""))
+            if found and (asset.get("digest") or "").startswith("sha256:"):
+                return cls._release_info(entry, asset, found[1])
+        return None
 
     @staticmethod
     def _parse_release(entry: dict[str, Any]) -> ReleaseInfo | None:
@@ -337,25 +367,30 @@ class UpdaterService:
         if zip_asset is None:
             return None
 
-        tag = entry.get("tag_name", "")
-        version = _parse_version_from_tag(tag)
+        return UpdaterService._release_info(
+            entry, zip_asset, _parse_version_from_tag(entry.get("tag_name", "")),
+        )
 
+    @staticmethod
+    def _release_info(
+        entry: dict[str, Any], asset: dict[str, Any], version: str,
+    ) -> ReleaseInfo:
         # Extract SHA-256 from the digest field (format: "sha256:<hex>")
-        digest = zip_asset.get("digest", "")
+        digest = asset.get("digest") or ""
         sha256 = ""
         if digest.startswith("sha256:"):
             sha256 = digest[7:]
 
         return ReleaseInfo(
-            tag=tag,
+            tag=entry.get("tag_name", ""),
             version=version,
             name=entry.get("name", ""),
-            asset_url=zip_asset.get("browser_download_url", ""),
-            asset_name=zip_asset.get("name", ""),
+            asset_url=asset.get("browser_download_url", ""),
+            asset_name=asset.get("name", ""),
             sha256=sha256,
-            size_bytes=zip_asset.get("size", 0),
+            size_bytes=asset.get("size", 0),
             prerelease=entry.get("prerelease", False),
             published_at=entry.get("published_at", ""),
             body=entry.get("body", ""),
-            download_count=zip_asset.get("download_count", 0),
+            download_count=asset.get("download_count", 0),
         )

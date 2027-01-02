@@ -3,6 +3,7 @@ import { startUnifideck } from "../app/start-unifideck";
 import { runFullCleanup } from "../services/full-cleanup";
 import { STANDALONE_ACTIVE_KEY } from "../platform/active-host";
 import { askAboutPlugin } from "./DeletePluginModal";
+import { reportLastInstall } from "./installer";
 import { mountQuickAccessTab } from "./quick-access";
 import { disposeRouter, routerKind } from "./router";
 import { mountToasts } from "./toasts";
@@ -41,6 +42,7 @@ export function mount(build: string): Record<string, string> {
       }),
     undo,
   );
+  undo.push(reportLastInstall());
   (window as unknown as Record<string, unknown>).__unifideckStandalone = {
     build,
     // For `unifideck-host uninstall`, which has no UI of its own.

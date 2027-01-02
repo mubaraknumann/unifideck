@@ -1,0 +1,53 @@
+{
+  "last_sync_time": 1790000000.5,
+  "libraries": {
+    "epic": [
+      {
+        "app_id": -5,
+        "dedupe_group_id": null,
+        "edition_label": null,
+        "exe_path": null,
+        "hero_url": null,
+        "icon_url": null,
+        "install_path": null,
+        "installed": false,
+        "logo_url": null,
+        "metadata": {},
+        "size_bytes": 0,
+        "steam_owned_app_id": null,
+        "steam_owned_edition_label": null,
+        "steam_versions": [],
+        "store": "epic",
+        "store_game_id": "Calico",
+        "tags": [],
+        "title": "Calico \u2013 \u00dcnicode"
+      }
+    ],
+    "gog": [
+      {
+        "app_id": -1294967296,
+        "dedupe_group_id": null,
+        "edition_label": null,
+        "exe_path": "/games/Bastion/start.sh",
+        "hero_url": null,
+        "icon_url": null,
+        "install_path": "/games/Bastion",
+        "installed": true,
+        "logo_url": null,
+        "metadata": {
+          "slug": "bastion"
+        },
+        "size_bytes": 1234,
+        "steam_owned_app_id": null,
+        "steam_owned_edition_label": null,
+        "steam_versions": [],
+        "store": "gog",
+        "store_game_id": "1423058311",
+        "tags": [
+          "rpg"
+        ],
+        "title": "Bastion"
+      }
+    ]
+  }
+}

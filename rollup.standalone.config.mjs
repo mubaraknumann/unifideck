@@ -24,6 +24,9 @@ const hostParts = {
     if (/\/platform\/HostSection$/.test(id)) {
       return here("./src/standalone/HostSection.tsx");
     }
+    if (/\/platform\/installer$/.test(id)) {
+      return here("./src/standalone/installer.ts");
+    }
     return null;
   },
 };

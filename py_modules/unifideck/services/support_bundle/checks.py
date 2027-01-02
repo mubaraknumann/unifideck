@@ -23,6 +23,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from unifideck.core import active_host
+
 from . import counts as counts_mod
 from .check_kit import View as _View
 from .check_kit import fail as _fail
@@ -448,6 +450,8 @@ def _check_vulkan_32bit(view: _View) -> CheckResult:
 def _check_decky_log_dir(view: _View) -> CheckResult:
     name = "decky_log_dir_found"
     source = view.ctx.root_sources.get("decky_logs", "unknown")
+    if active_host.this_host() == active_host.STANDALONE:
+        return _na(name, "made by the Unifideck app, which logs to app-logs/")
     if view.ctx.root("decky_logs") is None:
         return _fail(name, "no Decky log directory found - backend logs are absent")
     return _ok(name, f"resolved via {source}")

@@ -29,6 +29,7 @@ const release = (over: Partial<ReleaseInfo> = {}): ReleaseInfo => ({
   tag: "Release-0.7.4",
   version: "0.7.4",
   prerelease: false,
+  size_bytes: 1,
   asset_url: "https://example.invalid/unifideck.prod.v0.7.4.zip",
   asset_name: "unifideck.prod.v0.7.4.zip",
   sha256: "",

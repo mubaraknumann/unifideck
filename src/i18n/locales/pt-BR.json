@@ -553,7 +553,9 @@
       "refreshFailed": "GitHub offline",
       "reinstalling": "Reinstalando…",
       "releaseGone": "Versão removida",
-      "updating": "Atualizando…"
+      "updating": "Atualizando…",
+      "installed": "Já atualizado",
+      "downloadRunning": "Download em curso"
     },
     "xboxPcApprove": "Aprove no app",
     "xboxPcConfirmingDeviceBody": "Checando sistema",
@@ -1017,7 +1019,8 @@
       "resetButton": "Redefinir para o padrão",
       "subtitle": "Escolha qual arquivo este jogo inicia (por exemplo, pular um inicializador e executar o jogo diretamente). O diretório de trabalho e os salvamentos na nuvem não serão afetados.",
       "title": "Alterar executável: {{game}}",
-      "unavailable": "Não foi possível ler a pasta deste jogo."
+      "unavailable": "Não foi possível ler a pasta deste jogo.",
+      "allFiles": "Mostrar todos os arquivos"
     },
     "playFrom": "Jogar de",
     "thisDevice": "Este dispositivo"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLCs {{addons}} (tamanho do jogo desconhecido)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "O app Unifideck está ativo.",
     "switchBack": "Voltar ao plugin",
     "deleteTitle": "Excluir o plugin do Decky do Unifideck?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Tudo volta a funcionar ao reinstalar.",
     "keepDataOff": "Exclui atalhos, imagens, logins e cache.",
     "uninstallFailed": "O app Unifideck não foi desinstalado.",
-    "deletePluginLong": "Excluir plugin do Decky do Unifideck"
+    "deletePluginLong": "Excluir plugin do Decky do Unifideck",
+    "switchToApp": "Mudar para o app Unifideck",
+    "switchTitle": "Mudar para o app Unifideck?",
+    "switchBody": "O Unifideck terá a própria aba e não precisará mais do Decky. Seus jogos, saves e logins continuam.",
+    "switch": "Mudar",
+    "switchFailed": "O app Unifideck não foi instalado."
   }
 }

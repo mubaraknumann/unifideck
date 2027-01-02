@@ -14,6 +14,7 @@ be re-testing the transport instead of the pipeline.
 from __future__ import annotations
 
 import asyncio
+import os
 import zipfile
 from pathlib import Path
 
@@ -416,6 +417,29 @@ async def test_install_passes_the_native_hint_to_the_exe_finder(
     result = await installer.install_game("g1")
 
     assert result.metadata["exe_path"].endswith("start.sh")
+
+
+@pytest.mark.parametrize("made_on", ["linux", "windows"])
+async def test_a_mono_linux_build_keeps_its_start_script(tmp_path, markers_in, made_on):
+    """The start script has no extension, so only its permissions name it."""
+    archive = tmp_path / "Bastion.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        for name, data, mode in (
+            ("game/Bastion", b"#!/bin/bash\n", 0o100755),
+            ("game/Bastion.exe", b"MZ" * 2000, 0o100644),
+            ("game/monoconfig", b"<configuration/>", 0o100644),
+        ):
+            info = zipfile.ZipInfo(name)
+            info.external_attr = (mode << 16) if made_on == "linux" else 0
+            zf.writestr(info, data)
+    source = _FakeSource(archive, title="Bastion", dir_name="Bastion")
+    result = await GameVaultInstaller(
+        source=source, default_install_root=str(tmp_path / "games"),
+    ).install_game("lv_1")
+    script = tmp_path / "games/Bastion/game/Bastion"
+    assert result.metadata["exe_path"] == str(script)
+    assert os.access(script, os.X_OK)
+    assert not os.access(script.with_name("monoconfig"), os.X_OK)
 
 
 async def test_install_surfaces_the_installer_flag(tmp_path, markers_in):

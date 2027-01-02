@@ -26,6 +26,17 @@ export enum FileSelectionType {
   FOLDER,
 }
 
-/** Never reached: what needs it is hidden in the Unifideck app. */
-export const openFilePicker = (): Promise<never> =>
-  Promise.reject(new Error("the Unifideck app has no file picker"));
+/** Files only, and only below `startPath`: nothing here needs more. */
+export const openFilePicker = async (
+  _select: FileSelectionType,
+  startPath: string,
+  _includeFiles?: boolean,
+  _includeFolders?: boolean,
+  _filter?: unknown,
+  extensions?: string[],
+): Promise<{ path: string; realpath: string }> => {
+  // On demand: the UI library may not be loaded before Steam's React is.
+  const { pickFile } = await import("./file-picker");
+  const path = await pickFile(startPath, extensions ?? []);
+  return { path, realpath: path };
+};

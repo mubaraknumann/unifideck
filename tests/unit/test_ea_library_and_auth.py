@@ -1,13 +1,14 @@
 """Tests for ``stores.ea.library`` and ``stores.ea.auth``."""
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 from unifideck.core.types import AuthResult, Events
 from unifideck.stores.ea.auth import EA_REDIRECT, EAAuthFlow
 from unifideck.stores.ea.cli import MaximaCliError
-from unifideck.stores.ea.library import EALibraryReader
+from unifideck.stores.ea.library import RETRY_SECONDS, EALibraryReader
 
 # The shape `maxima-cli list-games --json` printed on 2026-11-15.
 _ENTRY: dict[str, Any] = {
@@ -57,6 +58,32 @@ async def test_unreadable_library_is_none_never_empty() -> None:
     cli = MagicMock()
     cli.list_games = AsyncMock(side_effect=MaximaCliError("not_signed_in"))
     assert await EALibraryReader(cli).get_library() is None
+
+
+async def test_a_failed_read_is_not_repeated_for_every_game(tmp_path: Any, monkeypatch: Any) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    now = [1000.0]
+    monkeypatch.setattr("unifideck.stores.ea.library.time.monotonic", lambda: now[0])
+    cli = MagicMock()
+    cli.list_games = AsyncMock(side_effect=MaximaCliError("not_signed_in"))
+    reader = EALibraryReader(cli)
+    found = await asyncio.gather(*(reader.entry(f"game{i}") for i in range(20)))
+    assert found == [None] * 20
+    assert cli.list_games.await_count == 1
+
+    # A sync always asks, and its answer serves the single lookups at once.
+    cli.list_games = AsyncMock(return_value=[_ENTRY])
+    assert await reader.get_library()
+    assert await reader.entry("OFB-EAST__59474") == _ENTRY
+    assert cli.list_games.await_count == 1
+
+    cli.list_games = AsyncMock(side_effect=MaximaCliError("not_signed_in"))
+    await reader.entry("other")
+    await reader.entry("other", fresh=True)  # the user pressed Install
+    assert cli.list_games.await_count == 2
+    now[0] += RETRY_SECONDS
+    await reader.entry("other")
+    assert cli.list_games.await_count == 3
 
 
 def _flow(*, signed_in: bool) -> tuple[EAAuthFlow, MagicMock, MagicMock, MagicMock]:

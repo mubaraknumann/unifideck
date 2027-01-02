@@ -553,7 +553,9 @@
       "refreshFailed": "No GitHub access",
       "reinstalling": "Reinstalling…",
       "releaseGone": "Release removed",
-      "updating": "Updating…"
+      "updating": "Updating…",
+      "installed": "Update installed",
+      "downloadRunning": "Download running"
     },
     "xboxPcApprove": "Approve on phone",
     "xboxPcConfirmingDeviceBody": "Checking device",
@@ -1056,7 +1058,8 @@
       "resetButton": "Reset to default",
       "unavailable": "Couldn't read this game's folder.",
       "changed": "Executable changed",
-      "reset": "Reset to default executable"
+      "reset": "Reset to default executable",
+      "allFiles": "Show all files"
     },
     "playFrom": "Play from",
     "thisDevice": "This device"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "Add-ons {{addons}} (game size unknown)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "The Unifideck app is active.",
     "switchBack": "Switch back to plugin",
     "deleteTitle": "Delete the Unifideck Decky plugin?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Everything works again after a reinstall.",
     "keepDataOff": "Deletes shortcuts, artwork, sign-ins and cached data.",
     "uninstallFailed": "The Unifideck app was not uninstalled.",
-    "deletePluginLong": "Delete Unifideck Decky plugin"
+    "deletePluginLong": "Delete Unifideck Decky plugin",
+    "switchToApp": "Switch to Unifideck app",
+    "switchTitle": "Switch to the Unifideck app?",
+    "switchBody": "Unifideck gets its own tab and no longer needs Decky. Your games, saves and sign-ins stay.",
+    "switch": "Switch",
+    "switchFailed": "The Unifideck app was not installed."
   }
 }

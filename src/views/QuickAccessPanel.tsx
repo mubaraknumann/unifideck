@@ -64,7 +64,6 @@ import {
   PluginUpdater,
 } from "../components/settings";
 import { DownloadsTab } from "../components/downloads";
-import { STANDALONE } from "../platform/build";
 import { HostSection } from "../platform/HostSection";
 import { QamTabLabel } from "./QamTabLabel";
 
@@ -106,15 +105,18 @@ function tabsCss(): string {
   if (!c) return "";
   const s = `.${ROOT_CLASS}`;
   tabsCssCache = `
-    ${s} .${c.TabHeaderRowWrapper} { padding: 4px 8px 0 !important; }
+    ${s} .${c.TabHeaderRowWrapper} { padding: 4px 4px 0 !important; }
     ${s} .${c.TabRowSpacer} { display: none !important; }
     ${s} .${c.TabRow}, ${s} .${c.TabRowTabs}, ${s} .${c.TabsRowScroll} { width: 100%; }
+    /* Steam fades the ends of a row that scrolls. This one never does. */
+    ${s} .${c.TabRowTabs} > div { mask-image: none !important; }
     ${s} .${c.FixCenterAlignScroll} {
       display: flex; gap: 6px; width: 100%; padding: 0 !important;
     }
     ${s} .${c.Tab} {
-      flex: 1; min-width: 0; padding: 10px 6px !important;
+      flex: 1; min-width: 0; padding: 10px 4px !important;
       justify-content: center; font-size: 0.9em;
+      letter-spacing: 0; /* or "Downloads" is cut off beside L1 and R1 */
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     ${s} .${c.TabTitle} { flex: 1; min-width: 0; overflow: hidden; }
@@ -209,8 +211,7 @@ export const QuickAccessPanel: FC = () => {
                 <GameDetailsViewModeToggle />
                 <CollectionsToggle />
                 <StoreOwnershipToggle />
-                {/* The updater installs through Decky. */}
-                {!STANDALONE && <PluginUpdater />}
+                <PluginUpdater />
                 <CaptureLogsSection />
                 <CleanupSection />
                 <HostSection />

@@ -17,7 +17,6 @@
  */
 import { FC, useState } from "react";
 import { ConfirmModal, DialogButton, Focusable } from "@decky/ui";
-import { STANDALONE } from "../../platform/build";
 import { openFilePicker, FileSelectionType } from "@decky/api";
 import { useTranslation } from "react-i18next";
 import { FaCheck, FaFolderOpen, FaUndo } from "react-icons/fa";
@@ -212,16 +211,13 @@ export const ChangeExecutableModal: FC<Props> = ({
       </Focusable>
 
       <Focusable style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        {/* The file picker is Decky's; the list above works without it. */}
-        {!STANDALONE && (
-          <DialogButton
-            disabled={working || !installDir}
-            onClick={() => void browse()}
-          >
-            <FaFolderOpen style={{ marginInlineEnd: 8 }} />
-            {t("play.exe.browse")}
-          </DialogButton>
-        )}
+        <DialogButton
+          disabled={working || !installDir}
+          onClick={() => void browse()}
+        >
+          <FaFolderOpen style={{ marginInlineEnd: 8 }} />
+          {t("play.exe.browse")}
+        </DialogButton>
         {data?.override_active && (
           <DialogButton disabled={working} onClick={() => void applyReset()}>
             <FaUndo style={{ marginInlineEnd: 8 }} />

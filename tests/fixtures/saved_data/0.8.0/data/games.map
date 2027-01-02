@@ -1,0 +1,5 @@
+# Unifideck non-Steam shortcut manifest (games.map)
+# Format: store:game_id=exe_path\twork_dir\tapp_id
+# DO NOT EDIT manually. Managed by unifideck-decky.
+gog:1423058311=/games/Bastion/start.sh	/games/Bastion	-1294967296
+microsoft:9NBLGGH4R315=xcloud	https://www.xbox.com/play	-7

@@ -196,3 +196,60 @@ jobs:
           name: Unifideck
           path: out/Unifideck/
           if-no-files-found: error
+
+  # ── The Unifideck app ────────────────────────────────────
+  # The same sources without Decky, in a package of its own
+  # (scripts/build_standalone.sh). Fails when the app's UI no longer
+  # builds, a part is missing, or the packaged Python cannot load it.
+  #
+  # Not for release: maxima-cli comes from a private repository, so
+  # this package has no EA support.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python for the build scripts
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch the bundled binaries and Python packages
+        run: ./build-plugin.sh deps
+
+      - name: Build the package
+        env:
+          ALLOW_NO_EA: "1"
+        run: ./build-plugin.sh prod app package
+
+      - name: Start the packaged host
+        # Its own Python, its own packages, nothing from the runner.
+        run: |
+          mkdir try
+          tar -xJf out/unifideck.app.v*.tar.xz -C try
+          app="$PWD/try/unifideck-app/app"
+          cd /
+          env -i HOME="$HOME" "$app/python/bin/python3.14" -I "$app/bin/unifideck-host" --help
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unifideck-app
+          path: out/unifideck.app.v*.tar.xz*
+          if-no-files-found: error

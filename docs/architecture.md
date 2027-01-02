@@ -474,8 +474,14 @@ The same backend (`main.Plugin`) and the same UI (`src/app/start-unifideck.tsx`)
 
 Library, queue, settings, prefixes and shortcuts are shared, so **only one backend may run**. `core/active_host.py` decides. The plugin runs unless the user chose the Unifideck app; then it starts, does nothing, and shows a way back (`src/platform/stepped-aside.tsx`). Shortcuts keep the plugin's launcher (`UNIFIDECK_LAUNCHER`) until `unifideck_host/handover.py` has moved them.
 
+**Starting.** The app starts with the user's session, before the Wi-Fi is up. Within two minutes of a boot its backend waits for the network, at most 15 seconds (`unifideck_host/network.py`).
+
+**Python.** The app runs on a Python of its own (`app/python/`, pinned in `scripts/build_standalone.sh`), so a system update cannot take it away. Games do not: `bin/unifideck-launcher` runs on the system's Python, as in the plugin.
+
 **Leaving the plugin behind.** `handover.py` points every shortcut at the Unifideck app's launcher with `SetShortcutExe`, which keeps the ID, then reads Steam's file back. Only when all of them moved does the user get asked whether to delete the plugin; Decky deletes it, and only its code. A failed move goes back. A move that lost a shortcut blocks for good and keeps the plugin. Removing the Unifideck app moves the shortcuts to the plugin first, and refuses when there is no plugin to go back to.
 
 Rules: code outside `src/standalone/` and `src/platform/` must not know which host it runs in, except through `STANDALONE` in `src/platform/build.ts`. `unifideck` never imports `unifideck_host`.
 
-**Distribution of the app.** `install.sh` (repo root) is the one installer. It carries no version: it takes the newest release that has a `unifideck.app.v*.tar.xz`, checks GitHub's SHA-256, swaps the new folder in and puts the old one back if it does not start. The package holds `app/` and a copy of `install.sh`, so it can also be extracted and installed by hand. `./build-plugin.sh prod app package` makes it in `out/`; `app quick-install` goes through the same script.
+**Distribution of the app.** `install.sh` (repo root) is the one installer. It carries no version: it takes the newest release that has a `unifideck.app.v*.tar.xz`, checks GitHub's SHA-256, swaps the new folder in and puts the old one back if it does not start. The package holds `app/` and a copy of `install.sh`, so it can also be extracted and installed by hand. `./build-plugin.sh prod app package` makes it in `out/`; `app quick-install` goes through the same script. `--preview` also takes pre-releases, `--version X` takes one version.
+
+**Installing from inside Unifideck.** `core/app_installer.py` runs `install.sh` in a systemd unit of its own, because the script stops the service on the way. Progress and the result go into `~/.local/share/unifideck/standalone/install_status`, which the UI that comes back reads. The app's updater uses it (`src/standalone/installer.ts`), and so does the plugin's "Switch to Unifideck app" button (`src/platform/SwitchToApp.tsx`), which stays off until `OFFER_APP` in `src/platform/build.ts` is `true`.

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@decky/ui", () => ({ ErrorBoundary: () => null }));
 
-import { addTab, removeTab } from "./quick-access";
+import { addTab, removeTab, TabButton } from "./quick-access";
 import { patchRoute, routeLists } from "./router";
 import { findToastTables } from "./toasts";
 
@@ -142,5 +142,20 @@ describe("addTab", () => {
     removeTab(tabs);
     removeTab(tabs);
     expect(tabs.map((t) => t.key)).toEqual([7, 999]);
+  });
+});
+
+describe("a menu that stays open", () => {
+  it("hides the tab button, and shows it again when Unifideck returns", () => {
+    const element = { style: { display: "" } };
+    const icon = { closest: () => element } as unknown as HTMLElement;
+    const button = new TabButton();
+    button.hide();
+    button.found(icon);
+    button.found(null); // React clears the ref on every redraw
+    button.hide();
+    expect(element.style.display).toBe("none");
+    new TabButton().found(icon);
+    expect(element.style.display).toBe("");
   });
 });

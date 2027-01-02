@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please update to the latest version first, and check the [FAQ](https://github.com/mubaraknumann/unifideck/blob/main/docs/faq.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and store
+      description: If it is about one game.
+      placeholder: Bastion, GOG
+  - type: input
+    id: version
+    attributes:
+      label: Unifideck version
+      description: At the top of the update section in Unifideck's settings.
+      placeholder: 0.8.1
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system
+      description: The version is in Steam's settings, under System.
+      placeholder: Steam Deck OLED, SteamOS 3.9.10
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where does it happen?
+      options:
+        - Gaming Mode
+        - Desktop Mode
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        In Unifideck's settings, press **Capture Logs**. Drag the ZIP file it makes in your Downloads folder into this box.
+        It holds no passwords or sign-in tokens. It does hold your user name, device details and the names of your games.
+    validations:
+      required: true

@@ -41,6 +41,26 @@ export function removeTab(tabs: QuickAccessTab[]): void {
   if (at >= 0) tabs.splice(at, 1);
 }
 
+/**
+ * The tab's button, to hide it when Unifideck goes. Steam only draws its tab
+ * list again after the menu was closed, so in an open menu a removed tab would
+ * stay, with nothing behind it.
+ */
+export class TabButton {
+  private button: HTMLElement | null = null;
+
+  /** For the icon's `ref`: finds the button Steam drew around it. */
+  readonly found = (icon: HTMLElement | null): void => {
+    this.button = icon?.closest('[id^="quickaccess_tab_"]') ?? this.button;
+    // Steam may reuse the button an earlier copy of this UI has hidden.
+    if (icon && this.button) this.button.style.display = "";
+  };
+
+  hide(): void {
+    if (this.button) this.button.style.display = "none";
+  }
+}
+
 function findMenus(): Menu[] {
   const found = viteModules
     .candidates()
@@ -59,10 +79,15 @@ export function mountQuickAccessTab(content: TabContent): () => void {
   const menus = findMenus();
   if (!menus.length) throw new Error("Steam's Quick Access menu not found");
   const { Title } = findClassMap(["QuickAccessMenu", "TabGroupPanel", "Title"]);
+  const button = new TabButton();
   const tab: QuickAccessTab = {
     key: TAB_KEY,
     title: <div className={Title}>{content.title}</div>,
-    tab: content.icon,
+    tab: (
+      <span ref={button.found} style={{ display: "contents" }}>
+        {content.icon}
+      </span>
+    ),
     panel: (
       <ErrorBoundary>
         <div data-unifideck-qam>{content.content}</div>
@@ -103,6 +128,7 @@ export function mountQuickAccessTab(content: TabContent): () => void {
   }
   return () => {
     active = false;
+    button.hide();
     lists.forEach(removeTab);
     lists.clear();
     patches.forEach((p) => p.unpatch());

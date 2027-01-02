@@ -49,6 +49,7 @@ If you do name one, it must come first.
   push              dev only: publish the built zip to GitHub as a new
                     "Dev-*" prerelease and retire the previous one. WITHOUT
                     this argument nothing is ever uploaded to GitHub.
+  deps              only fetch the binaries and Python packages a build needs
   app quick-install
                     install the Unifideck app (no Decky, no root) to
                     ~/.local/lib/unifideck/app and start it
@@ -111,6 +112,9 @@ for arg in "$@"; do
                 exit 1
             fi
             INSTALL_AFTER="$arg"
+            ;;
+        deps)
+            INSTALL_AFTER="deps"
             ;;
         push)
             PUSH_DEV_RELEASE=1
@@ -909,6 +913,10 @@ _stage_plugin_files() {
     done
     # The Unifideck app's own host. The plugin never runs it.
     rm -rf "${dest:?}/py_modules/unifideck_host" "${dest:?}/bin/unifideck-host"
+    # What "Switch to Unifideck app" runs, in a plugin that offers it.
+    if grep -qs 'OFFER_APP: boolean = true' "$SCRIPT_DIR/src/platform/build.ts"; then
+        cp "$SCRIPT_DIR/install.sh" "$dest/"
+    fi
     cp -r "$SCRIPT_DIR/assets" "$dest/" 2>/dev/null || true
 
     # pnpm-workspace.yaml carries the builder's build-script approvals
@@ -1485,6 +1493,9 @@ quick_install() {
         fi
     done
     sudo cp -p "$SCRIPT_DIR"/assets/* "$install_dir/assets/" 2>/dev/null || true
+    if grep -qs 'OFFER_APP: boolean = true' "$SCRIPT_DIR/src/platform/build.ts"; then
+        sudo cp -p "$SCRIPT_DIR/install.sh" "$install_dir/"
+    fi
     for f in main.py plugin.json package.json pnpm-lock.yaml tsconfig.json \
               rollup.config.mjs requirements.txt LICENSE README.md; do
         if [ -f "$SCRIPT_DIR/$f" ]; then
@@ -1962,6 +1973,9 @@ main() {
     _phase "vendor python deps" vendor_deps
     _phase "vendor backend ABIs" vendor_backend_abis
     _phase "vendor launcher cffi" vendor_launcher_cffi
+    if [ "$INSTALL_AFTER" = "deps" ]; then
+        return 0
+    fi
     _phase "locales" gen_locales
     sync_version
 

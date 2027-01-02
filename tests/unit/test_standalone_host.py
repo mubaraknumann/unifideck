@@ -4,10 +4,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import signal
 
 import aiohttp
 import pytest
-from unifideck_host import decky, paths, service
+from unifideck_host import cli, decky, network, paths, service
 from unifideck_host.cdp import Session
 from unifideck_host.injector import MAX_RESETS, RESET_WINDOW_SECONDS, Injector, ResetGuard
 from unifideck_host.server import ORIGIN, Server
@@ -242,3 +243,157 @@ def test_host_calls_are_the_listed_ones(call):
     assert json.loads(call("POST", "/host", body={"method": "ask", "args": {"a": 1}})[1])["result"] == {"a": 1}
     assert json.loads(call("POST", "/host", body={"method": "other"})[1])["ok"] is False
     assert call("POST", "/host", token="x", body={"method": "ask"})[0] == 403
+
+
+@pytest.fixture
+def network_up_after(monkeypatch):
+    """Fake clocks: names resolve ``seconds`` after the start."""
+    def make(seconds: float, *, uptime: float = 20) -> list[float]:
+        slept: list[float] = []
+
+        async def resolves():
+            return sum(slept) >= seconds
+
+        async def sleep(delay):
+            slept.append(delay)
+
+        monkeypatch.setattr(network, "_uptime", lambda: uptime)
+        monkeypatch.setattr(network, "_resolves", resolves)
+        monkeypatch.setattr(network.time, "monotonic", lambda: sum(slept))
+        monkeypatch.setattr(network.asyncio, "sleep", sleep)
+        asyncio.run(network.wait_after_boot())
+        return slept
+    return make
+
+
+def test_waits_for_the_network_after_a_boot_only(network_up_after):
+    assert sum(network_up_after(6)) == 6
+    assert sum(network_up_after(float("inf"))) == network.WAIT_SECONDS
+    assert network_up_after(float("inf"), uptime=network.BOOT_SECONDS + 1) == []
+
+
+class _Parts:
+    """Stands in for the plugin, the server and the UI, and notes the order."""
+
+    def __init__(self, error: Exception | None = None):
+        self.calls: list[str] = []
+        self.error, self.services = error, None
+        self.port, self.token, self.address, self.session = 1, "t", None, None
+
+    async def _main(self):
+        self.calls.append("main")
+        if self.error:
+            raise self.error
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    async def _unload(self):
+        self.calls.append("unload")
+
+    async def start(self):
+        self.calls.append("server on")
+
+    async def stop(self):
+        self.calls.append("server off")
+
+    async def run(self):
+        await asyncio.Event().wait()
+
+    async def remove_ui(self):
+        self.calls.append("ui off")
+
+    async def share_scope(self, key):
+        return False
+
+
+@pytest.mark.parametrize(("error", "code"), [(None, 0), (RuntimeError("no"), 1)])
+def test_starts_and_stops_in_order(monkeypatch, tmp_path, error, code):
+    parts = _Parts(error)
+    monkeypatch.setattr(paths, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(service, "load_plugin", lambda: parts)
+    monkeypatch.setattr(service, "Injector", lambda _dist: parts)
+    monkeypatch.setattr(service, "Server", lambda *_args: parts)
+    monkeypatch.setattr(network, "_uptime", lambda: 9999)
+
+    async def serve():
+        return await service._Host().serve()
+
+    assert asyncio.run(asyncio.wait_for(serve(), 10)) == code
+    assert parts.calls == ["server on", "main", "ui off", "unload", "server off"]
+    assert not (tmp_path / "state.json").exists()
+
+
+@pytest.fixture
+def systemd(monkeypatch, tmp_path):
+    """Answers of ``systemctl show``, one per question; the last one stays."""
+    answers: list[dict[str, str]] = []
+    clock = [0.0]
+    monkeypatch.setattr(paths, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(service, "show", lambda *_: answers.pop(0) if len(answers) > 1 else answers[0])
+    monkeypatch.setattr(service.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(service.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    return answers
+
+
+def _unit(pid="7", restarts="0", active="active"):
+    return {"MainPID": pid, "NRestarts": restarts, "ActiveState": active}
+
+
+def test_a_start_counts_once_the_backend_is_up(systemd):
+    systemd.append(_unit())
+    for state, ready in (
+        ({"pid": 7, "ready": True}, True),
+        ({"pid": 6, "ready": True}, False),  # left by the process before
+        ({"pid": 7, "ready": False}, False),
+    ):
+        paths.STATE.write_text(json.dumps(state))
+        assert service.wait_until_ready() is ready
+
+
+def test_a_crash_right_after_the_start_is_a_failure(systemd):
+    systemd[:] = [_unit(), _unit("0", active="activating"), _unit("8", restarts="1")]
+    assert service.wait_until_ready() is False
+    assert service.time.monotonic() < 5
+
+
+def test_waiting_for_the_plugin_is_no_failure(systemd, monkeypatch):
+    systemd.append(_unit("0", restarts="1", active="activating"))
+    monkeypatch.setenv("UNIFIDECK_HOST", "")
+    lock = HostLock()
+    assert lock.acquire()
+    assert service.wait_until_ready() is True
+    lock.release()
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    (active_host.PLUGIN, active_host.PLUGIN), (active_host.STANDALONE, active_host.STANDALONE),
+])
+def test_an_app_that_does_not_start_leaves_the_plugin_working(monkeypatch, tmp_path, before, after):
+    (active_host.standalone_dir()).mkdir(parents=True)
+    (active_host.standalone_dir() / "main.py").write_text("")
+    active_host.choose_host(before)
+    monkeypatch.setattr(paths, "APP", paths.INSTALLED_APP)
+    monkeypatch.setattr(paths, "UNIT", tmp_path / "unit" / "unifideck.service")
+    calls = []
+    monkeypatch.setattr(service, "systemctl", lambda *a: calls.append(a) or 0)
+    monkeypatch.setattr(service, "wait_until_ready", lambda: False)
+    monkeypatch.setattr(paths, "plugin_installed", lambda: False)
+    assert cli.install() == 1
+    assert active_host.chosen_host() == after
+    assert (("disable", "--now", paths.UNIT_NAME) in calls) is (before == active_host.PLUGIN)
+
+
+async def test_no_download_starts_during_an_update(monkeypatch):
+    held, running = [], [True, True, False]
+
+    async def is_running():
+        return running.pop(0)
+
+    async def sleep(_seconds):
+        held.append("waits")
+
+    monkeypatch.setattr(service.app_installer, "is_running", is_running)
+    monkeypatch.setattr(service.asyncio, "sleep", sleep)
+    downloads = type("D", (), {"hold": lambda _self, on: held.append(on)})()
+    plugin = type("P", (), {"services": type("S", (), {"download": downloads})()})()
+    await service._hold_downloads(plugin)
+    assert held == [True, "waits", "waits", False]

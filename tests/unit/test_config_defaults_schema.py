@@ -7,9 +7,9 @@ the plugin fails validation at boot on EVERY install and drops into
 ``ui.locale`` to the ``"auto"`` sentinel, but the schema pattern
 ``^[a-z]{2}(-[A-Z]{2})?$`` rejected ``"auto"``.
 
-Kept jsonschema-free on purpose: it walks the schema's ``pattern``
-constraints and checks the shipped default values against them with
-``re`` directly, so it guards the regression in any environment
+Kept jsonschema-free on purpose: it walks the schema's ``pattern`` and
+``minLength`` constraints and checks the shipped default values against them
+directly, so it guards the regression in any environment
 (the vendored jsonschema is not importable under every local Python
 ABI). ``ui.locale == "auto"`` is asserted explicitly as the specific
 value that regressed.
@@ -44,66 +44,48 @@ def _load(relative: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def _iter_pattern_constraints(
-    schema_node: Any, data_node: Any, path: str,
-) -> list[tuple[str, str, str]]:
+def _string_leaves(
+    schema_node: Any, data_node: Any, path: str, defs: dict[str, Any],
+) -> list[tuple[str, str, dict[str, Any]]]:
     """Walk schema ``properties`` in lockstep with the data.
 
-    Yields ``(dotted_path, value, pattern)`` for every leaf where the
-    schema declares a string ``pattern`` and the data supplies a value.
-    Only descends into ``properties`` objects — enough to cover
-    ``ui.locale`` and the other flat pattern-constrained keys without
-    needing a full JSON Schema engine.
+    Yields ``(dotted_path, value, schema)`` for every string the data supplies
+    and the schema describes, following ``$ref`` into ``$defs``.
     """
-    found: list[tuple[str, str, str]] = []
     if not isinstance(schema_node, dict):
-        return found
-
-    pattern = schema_node.get("pattern")
-    if (
-        isinstance(pattern, str)
-        and isinstance(data_node, str)
-    ):
-        found.append((path, data_node, pattern))
-
+        return []
+    ref = schema_node.get("$ref")
+    if isinstance(ref, str):
+        schema_node = {**defs[ref.rsplit("/", 1)[-1]], **schema_node}
+    if isinstance(data_node, str):
+        return [(path, data_node, schema_node)]
+    found: list[tuple[str, str, dict[str, Any]]] = []
     props = schema_node.get("properties")
     if isinstance(props, dict) and isinstance(data_node, dict):
         for key, sub_schema in props.items():
             if key in data_node:
                 child = f"{path}.{key}" if path else key
-                found.extend(
-                    _iter_pattern_constraints(
-                        sub_schema, data_node[key], child,
-                    ),
-                )
+                found.extend(_string_leaves(sub_schema, data_node[key], child, defs))
     return found
 
 
-def test_shipped_defaults_satisfy_schema_patterns():
-    """Every pattern-constrained default value matches its pattern."""
+def test_shipped_defaults_satisfy_schema_strings():
+    """Every default string matches its ``pattern`` and ``minLength``."""
     schema = _load("py_modules/unifideck/config/schema.json")
     defaults = _load("defaults/config.json")
 
-    constraints = _iter_pattern_constraints(
-        schema, defaults, path="",
-    )
-    # Sanity: we actually exercised at least the ui.locale key.
-    assert any(p == "ui.locale" for p, _, _ in constraints), (
-        "ui.locale not covered — schema/defaults structure changed"
-    )
+    leaves = _string_leaves(schema, defaults, "", schema["$defs"])
+    # Sanity: both a direct pattern and a $ref were actually reached.
+    paths = {path for path, _, _ in leaves}
+    assert {"ui.locale", "stores.microsoft.xbox_pc.source"} <= paths
 
     violations = [
-        (p, value, pattern)
-        for p, value, pattern in constraints
-        if re.match(pattern, value) is None
+        f"{path}={value!r}"
+        for path, value, rules in leaves
+        if len(value) < rules.get("minLength", 0)
+        or ("pattern" in rules and re.search(rules["pattern"], value) is None)
     ]
-    assert not violations, (
-        "shipped defaults violate their own schema pattern(s): "
-        + "; ".join(
-            f"{p}={value!r} !~ {pattern!r}"
-            for p, value, pattern in violations
-        )
-    )
+    assert not violations, f"shipped defaults violate their own schema: {violations}"
 
 
 def test_ui_locale_default_is_auto_and_allowed():

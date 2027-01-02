@@ -553,7 +553,9 @@
       "refreshFailed": "GitHub yok",
       "reinstalling": "Yükleniyor…",
       "releaseGone": "Sürüm kaldırıldı",
-      "updating": "Güncelleniyor…"
+      "updating": "Güncelleniyor…",
+      "installed": "Güncellendi",
+      "downloadRunning": "İndirme sürüyor"
     },
     "xboxPcApprove": "Telefonda onayla",
     "xboxPcConfirmingDeviceBody": "Cihaz denetimi",
@@ -1017,7 +1019,8 @@
       "resetButton": "Varsayılana sıfırla",
       "subtitle": "Bu oyunun hangi dosyayı başlatacağını seçin (örn. bir başlatıcıyı atlayıp oyunu doğrudan çalıştırmak için). Çalışma dizini ve bulut kayıtları etkilenmez.",
       "title": "Çalıştırılabilir dosyayı değiştir: {{game}}",
-      "unavailable": "Bu oyunun klasörü okunamadı."
+      "unavailable": "Bu oyunun klasörü okunamadı.",
+      "allFiles": "Tüm dosyaları göster"
     },
     "playFrom": "Şuradan oyna",
     "thisDevice": "Bu cihaz"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC'ler {{addons}} (oyun boyutu bilinmiyor)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Unifideck uygulaması etkin.",
     "switchBack": "Eklentiye geri dön",
     "deleteTitle": "Unifideck Decky eklentisi silinsin mi?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Yeniden kurunca her şey tekrar çalışır.",
     "keepDataOff": "Kısayolları, görselleri, oturumları ve önbelleği siler.",
     "uninstallFailed": "Unifideck uygulaması kaldırılmadı.",
-    "deletePluginLong": "Unifideck Decky eklentisini sil"
+    "deletePluginLong": "Unifideck Decky eklentisini sil",
+    "switchToApp": "Unifideck uygulamasına geç",
+    "switchTitle": "Unifideck uygulamasına geçilsin mi?",
+    "switchBody": "Unifideck kendi sekmesine sahip olur ve artık Decky gerektirmez. Oyunların, kayıtların ve oturumların kalır.",
+    "switch": "Geç",
+    "switchFailed": "Unifideck uygulaması yüklenmedi."
   }
 }

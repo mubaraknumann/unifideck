@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import logging
 import urllib.parse
-from typing import Any
 
 from unifideck.auth.orchestrator import AuthOrchestrator
+from unifideck.auth.sign_in_cookies import clear_sign_in_cookies
 from unifideck.core.types import AuthResult, Events, Result
 from unifideck.event_bus.event_bus import EventBus
 from unifideck.security import audit_auth_flow
@@ -119,23 +119,11 @@ class GOGBrowserAuth:
             store="gog",
         )
 
-    async def logout(self, browser_monitor: Any | None = None) -> Result:
+    async def logout(self) -> Result:
         """Logout."""
         self._orch.cancel_background()
         await self._tokens.clear()
-        if browser_monitor is not None:
-            try:
-                await browser_monitor.clear_cookies_for_domain(
-                    _GOG_COOKIE_DOMAIN,
-                )
-                logger.info(
-                    "[GOGBrowserAuth] cleared cookies for %s",
-                    _GOG_COOKIE_DOMAIN,
-                )
-            except Exception as e:
-                logger.warning(
-                    "[GOGBrowserAuth] cookie clear failed: %s",
-                    e,
-                )
+        # Otherwise the sign-in browser stays signed in to this account.
+        await clear_sign_in_cookies([_GOG_COOKIE_DOMAIN])
         await self._bus.emit(Events.STORE_LOGOUT, store="gog")
         return Result(success=True)

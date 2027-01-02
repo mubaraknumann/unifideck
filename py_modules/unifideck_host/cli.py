@@ -48,7 +48,22 @@ def install() -> int:
         not_chosen=service.EXIT_NOT_CHOSEN, old_plugin=service.EXIT_OLD_PLUGIN,
     ), encoding="utf-8")
     _enable_steam_debugging()
-    return start()
+    before = active_host.chosen_host()
+    code = start()
+    if code == 0 and not service.wait_until_ready():
+        print(f"It stopped right after starting. The log is {paths.LOGS / 'unifideck.log'}")
+        code = 1
+    if code != 0 and before == active_host.PLUGIN:
+        _give_back()
+    return code
+
+
+def _give_back() -> None:
+    """Nothing may be left that makes the plugin step aside for no app."""
+    active_host.choose_host(active_host.PLUGIN)
+    service.stop_service(disable=True)
+    if paths.plugin_installed():
+        asyncio.run(decky.reload_plugin(step_aside=False))
 
 
 def _enable_steam_debugging() -> None:

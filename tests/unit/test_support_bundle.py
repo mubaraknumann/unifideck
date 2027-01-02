@@ -174,6 +174,41 @@ def test_missing_decky_log_dir_is_a_skip_not_a_failure(
     assert result["errors"] == []
 
 
+@pytest.mark.parametrize(
+    ("host", "product"),
+    [("standalone", "Unifideck app"), ("decky", "Unifideck Decky plugin")],
+)
+def test_the_bundle_names_its_product_and_has_both_logs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, host: str, product: str,
+) -> None:
+    home = _fake_home(monkeypatch, tmp_path)
+    monkeypatch.setenv("UNIFIDECK_HOST", host)
+    app_logs = home / ".local/state/unifideck/logs"
+    # The app sets this to its own folder. It must not replace the plugin's.
+    monkeypatch.setenv("UNIFIDECK_LOG_DIR", str(app_logs))
+    _write(app_logs / "unifideck.log", "now")
+    _write(app_logs / "unifideck.log.1", "before")
+    _write(home / "homebrew/logs/Unifideck/2027-01-01 10.00.00.log", "plugin")
+    result = _capture(home, tmp_path)
+    members = _members(result)
+    assert members["app-logs/unifideck.log"] == b"now"
+    assert members["app-logs/unifideck.log.1"] == b"before"
+    assert members["decky/2027-01-01_10.00.00.log"] == b"plugin"
+    readable = b"".join(members.values()).decode(errors="replace")
+    assert f"Made by   : {product} " in readable
+
+
+def test_a_device_without_the_app_has_no_word_of_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    home = _fake_home(monkeypatch, tmp_path)
+    monkeypatch.setenv("UNIFIDECK_HOST", "decky")
+    members = _members(_capture(home, tmp_path))
+    text = b"".join(members.values()).decode(errors="replace")
+    assert "app_logs" not in text
+    assert "Unifideck app" not in text
+
+
 # ── the security property ─────────────────────────────────────────
 @pytest.mark.parametrize(
     "relative",

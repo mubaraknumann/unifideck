@@ -553,7 +553,9 @@
       "refreshFailed": "無法連上 GitHub",
       "reinstalling": "重新安裝中…",
       "releaseGone": "版本已移除",
-      "updating": "更新中…"
+      "updating": "更新中…",
+      "installed": "更新已安裝",
+      "downloadRunning": "正在下載"
     },
     "xboxPcApprove": "請在手機上核准",
     "xboxPcConfirmingDeviceBody": "確認裝置中",
@@ -1056,7 +1058,8 @@
       "resetButton": "重設為預設",
       "unavailable": "無法讀取此遊戲的資料夾。",
       "changed": "可執行檔已變更",
-      "reset": "重設為預設可執行檔"
+      "reset": "重設為預設可執行檔",
+      "allFiles": "顯示所有檔案"
     },
     "playFrom": "遊玩來源",
     "thisDevice": "此裝置"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}}（遊戲大小未知）"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Unifideck 應用程式正在執行。",
     "switchBack": "切換回外掛程式",
     "deleteTitle": "刪除 Unifideck Decky 外掛程式？",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "重新安裝後一切恢復正常。",
     "keepDataOff": "刪除捷徑、圖片、登入和快取。",
     "uninstallFailed": "Unifideck 應用程式未被解除安裝。",
-    "deletePluginLong": "刪除 Unifideck Decky 外掛程式"
+    "deletePluginLong": "刪除 Unifideck Decky 外掛程式",
+    "switchToApp": "切換到 Unifideck 應用程式",
+    "switchTitle": "切換到 Unifideck 應用程式？",
+    "switchBody": "Unifideck 會有自己的分頁，不再需要 Decky。遊戲、存檔和登入都會保留。",
+    "switch": "切換",
+    "switchFailed": "未安裝 Unifideck 應用程式。"
   }
 }

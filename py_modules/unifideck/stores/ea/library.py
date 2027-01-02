@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import asdict
 from typing import Any
 
@@ -27,6 +28,11 @@ from .cli import MaximaCli, MaximaCliError
 from .ids import STORE, row_id
 
 logger = logging.getLogger(__name__)
+
+#: How long single-game lookups trust a failed read, so a list of games does
+#: not ask EA once per game while it cannot answer.
+RETRY_SECONDS = 60.0
+
 
 def game_from_entry(entry: dict[str, Any]) -> Game | None:
     """A library row for one ``list-games`` entry, or None when it is unusable."""
@@ -56,12 +62,22 @@ class EALibraryReader:
         self._cli = cli
         #: The last ``list-games`` entries, by row id (installs need the offer).
         self._entries: dict[str, dict[str, Any]] = {}
+        self._reading = asyncio.Lock()
+        self._failed_at: float | None = None
 
-    async def entry(self, game_id: str) -> dict[str, Any] | None:
-        """The ``list-games`` entry for ``game_id``, reading the library once if needed."""
+    async def entry(self, game_id: str, *, fresh: bool = False) -> dict[str, Any] | None:
+        """The ``list-games`` entry for ``game_id``, reading the library once if needed.
+
+        ``fresh``: the user asked for something, so a recent failure does not count.
+        """
         if game_id not in self._entries:
-            await self.get_library()
+            async with self._reading:
+                if game_id not in self._entries and (fresh or not self._failed_recently()):
+                    await self.get_library()
         return self._entries.get(game_id)
+
+    def _failed_recently(self) -> bool:
+        return self._failed_at is not None and time.monotonic() - self._failed_at < RETRY_SECONDS
 
     async def get_library(self) -> list[Game] | None:
         """Owned EA games, or None when the library could not be read.
@@ -72,7 +88,9 @@ class EALibraryReader:
             entries = await self._cli.list_games()
         except MaximaCliError as e:
             logger.warning("[EA] could not read the library: %s", e)
+            self._failed_at = time.monotonic()
             return None
+        self._failed_at = None
         pairs = [(game, entry) for entry in entries if (game := game_from_entry(entry)) is not None]
         self._entries = {game.store_game_id: entry for game, entry in pairs}
         games = [game for game, _ in pairs]

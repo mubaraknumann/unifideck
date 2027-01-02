@@ -136,6 +136,61 @@ def test_piped_from_the_web_gets_the_newest_release_with_the_app(home, package, 
     assert _nothing_left(home)
 
 
+def test_previews_and_chosen_versions(home, package, tmp_path):
+    packed = {v: _pack(package(v), f"unifideck.app.v{v}.tar.xz") for v in ("1.0", "2.0", "3.0rc1")}
+    url = _releases(
+        tmp_path,
+        {"prerelease": True, "assets": [_asset(packed["3.0rc1"])]},
+        {"assets": [_asset(packed["2.0"])]},
+        {"assets": [_asset(packed["1.0"])]},
+    )
+    for options, version, shown in (
+        ([], "2.0", "2.0..."), (["--preview"], "3.0rc1", "3.0rc1 (preview)..."),
+        (["--version", "1.0"], "1.0", "1.0..."), (["--version", "3.0rc1"], "3.0rc1", "(preview)"),
+    ):
+        result = _run(home, *options, stdin=SCRIPT.read_text(), UNIFIDECK_RELEASES_URL=url)
+        assert result.returncode == 0, result.stderr
+        assert shown in result.stdout
+        assert _installed(home) == version
+    result = _run(home, "--version", "9.9", stdin=SCRIPT.read_text(), UNIFIDECK_RELEASES_URL=url)
+    assert "there is no Unifideck app 9.9" in result.stderr
+    assert _installed(home) == "3.0rc1"
+
+
+def test_tells_unifideck_how_far_it_is(home, package, tmp_path):
+    status = tmp_path / "status"
+    good = _run(home, script=package("1.0") / "install.sh", UNIFIDECK_STATUS=status)
+    assert good.returncode == 0, good.stderr
+    assert status.read_text() == "done\n\n"
+    _run(home, script=package("2.0", broken=True) / "install.sh", UNIFIDECK_STATUS=status)
+    assert status.read_text() == "failed\nit did not start.\n"
+    url = _releases(tmp_path, {"assets": []})
+    _run(home, "--version", "3.0", stdin=SCRIPT.read_text(), UNIFIDECK_RELEASES_URL=url,
+         UNIFIDECK_STATUS=status)
+    assert status.read_text() == "failed\nthere is no Unifideck app 3.0.\n"
+
+
+def test_preview_takes_a_newer_full_release(home, package, tmp_path):
+    packed = {v: _pack(package(v), f"unifideck.app.v{v}.tar.xz") for v in ("2.0", "3.0")}
+    url = _releases(
+        tmp_path, {"assets": [_asset(packed["3.0"])]},
+        {"prerelease": True, "assets": [_asset(packed["2.0"])]},
+    )
+    result = _run(home, "--preview", stdin=SCRIPT.read_text(), UNIFIDECK_RELEASES_URL=url)
+    assert _installed(home) == "3.0", result.stderr
+
+
+def test_the_apps_own_python_comes_first(home, package):
+    top = package("1.0")
+    own = top / "app/python/bin/python3.14"
+    own.parent.mkdir(parents=True)
+    own.write_text(f'#!/bin/sh\necho own >> "$HOME/python"\nexec {sys.executable} "$@"\n')
+    own.chmod(0o755)
+    result = _run(home, script=top / "install.sh")
+    assert result.returncode == 0, result.stderr
+    assert (home / "python").read_text().split() == ["own"] * 3  # try it, try it in place, start
+
+
 def test_updating_replaces_the_app_and_nothing_else(home, package):
     _run(home, script=package("1.0") / "install.sh")
     stray = home / ".local/lib/unifideck/app/removed-in-2.0"
@@ -155,8 +210,14 @@ def test_a_version_that_does_not_start_gives_the_old_one_back(home, package):
     assert "The version you had is back." in result.stdout
     assert "it did not start" in result.stderr
     assert _installed(home) == "1.0"
-    assert (home / "calls").read_text().splitlines()[-1] == "systemctl --user start unifideck.service"
+    assert (home / "calls").read_text().splitlines()[-1] == "install 1.0", "registered again"
     assert _nothing_left(home)
+
+
+def test_a_first_install_that_does_not_start_leaves_nothing(home, package):
+    result = _run(home, script=package("1.0", broken=True) / "install.sh")
+    assert result.returncode == 1
+    assert list((home / ".local/lib/unifideck").iterdir()) == []
 
 
 def test_an_install_cut_short_keeps_the_old_version_usable(home, package):

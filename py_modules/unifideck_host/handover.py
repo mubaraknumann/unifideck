@@ -219,19 +219,7 @@ class Handover:
             await asyncio.sleep(RETRY_SECONDS)
 
     async def _step(self, session: Session) -> bool:
-        source, target = plugin_launcher(), own_launcher()
-        path = await active_file(session)
-        if plan_moves(await asyncio.to_thread(launcher_rows, path), source, target):
-            await asyncio.to_thread(
-                rotate_and_snapshot, str(path), str(active_host.data_dir()),
-            )
-            try:
-                count = await move_shortcuts(session, source, target)
-            except HandoverError:
-                with contextlib.suppress(HandoverError):
-                    await move_shortcuts(session, target, source)
-                raise
-            logger.info("%d shortcuts now run the Unifideck app's launcher", count)
+        await _take_shortcuts(session)
         if not read_state().get("launcher_moved"):
             # New shortcuts must use it as well: that is set at start.
             save_state(launcher_moved=True)
@@ -246,6 +234,22 @@ class Handover:
                 return False
             save_state(asked=True)
         return True
+
+
+async def _take_shortcuts(session: Session) -> None:
+    """Move what still runs the plugin's launcher, or leave all of it there."""
+    source, target = plugin_launcher(), own_launcher()
+    path = await active_file(session)
+    if not plan_moves(await asyncio.to_thread(launcher_rows, path), source, target):
+        return
+    await asyncio.to_thread(rotate_and_snapshot, str(path), str(active_host.data_dir()))
+    try:
+        count = await move_shortcuts(session, source, target)
+    except HandoverError:
+        with contextlib.suppress(HandoverError):
+            await move_shortcuts(session, target, source)
+        raise
+    logger.info("%d shortcuts now run the Unifideck app's launcher", count)
 
 
 async def _game_running(session: Session) -> bool:

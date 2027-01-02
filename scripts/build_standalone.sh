@@ -14,7 +14,30 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:-dev}"
 ACTION="${2:-}"
 
+# The app's own Python: a system update can take the system's away. Games do
+# not use it. To update: a 3.14 release, as the compiled packages are for 3.14.
+PYTHON_URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.14.11%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+PYTHON_SHA256="af8720bd1e0d71d84f3da6cbf0d8ac93fc1bc381e868f173c880a3f134bd0b19"
+
 die() { echo "[ERROR] $1" >&2; exit 1; }
+
+# Downloads it once into .cache, and puts what the app needs of it in "$1".
+add_python() {
+    local archive="$ROOT/.cache/app-python/$PYTHON_SHA256.tar.gz"
+    if [ ! -f "$archive" ]; then
+        echo "Downloading Python..."
+        mkdir -p "$(dirname "$archive")"
+        curl -fsSL --retry 3 -o "$archive.new" "$PYTHON_URL" || die "Python could not be downloaded."
+        mv "$archive.new" "$archive"
+    fi
+    echo "$PYTHON_SHA256  $archive" | sha256sum -c --quiet - || die "$archive is damaged. Delete it and try again."
+    mkdir -p "$1"
+    tar -xzf "$archive" -C "$1" --strip-components=1 --no-same-owner \
+        --exclude='*/site-packages/*' --exclude='*/ensurepip' --exclude='*/idlelib' \
+        --exclude='*/tkinter' --exclude='*/turtledemo' --exclude='*/pydoc_data' \
+        --exclude='*/config-3.14-*' --exclude='*/_tkinter*' \
+        python/bin/python3.14 python/lib/python3.14
+}
 
 case "$ACTION" in
     quick-install | package) [ $# -eq 2 ] || ACTION="" ;;
@@ -24,9 +47,15 @@ esac
 
 cd "$ROOT"
 for file in main.py defaults/config.json install.sh bin/unifideck-launcher \
-            bin/legendary bin/gogdl bin/nile bin/comet py_modules/aiohttp py_modules/rpds; do
-    [ -e "$file" ] || die "$file is missing. Run a plugin build once to fetch it."
+            bin/legendary bin/gogdl bin/nile bin/comet bin/butler/butler bin/winetricks \
+            bin/cabextract/cabextract py_modules/aiohttp py_modules/rpds; do
+    [ -e "$file" ] || die "$file is missing. Run './build-plugin.sh deps' to fetch it."
 done
+if [ ! -x bin/maxima-cli ]; then
+    [ "$MODE" = dev ] || [ "${ALLOW_NO_EA:-}" = 1 ] ||
+        die "bin/maxima-cli is missing, so EA games would not work. Build it, or set ALLOW_NO_EA=1."
+    echo "[WARN] bin/maxima-cli is missing: EA games will not work in this build."
+fi
 
 VERSION="$(python3 -I -c 'import json; print(json.load(open("package.json"))["version"])')"
 SHA="$(git rev-parse --short=8 HEAD)"
@@ -61,10 +90,13 @@ for dir in py_modules bin defaults dist-standalone; do
         "${BUILD_TOOLS[@]}" \
         "$dir" "$APP/"
 done
+add_python "$APP/python"
+# For updates from inside the app.
+cp -p install.sh "$APP/"
 cp -p main.py package.json plugin.json LICENSE "$APP/"
 if [ "$MODE" = dev ]; then
-    printf '{"build_id": "%s.app.g%s", "branch": "%s", "commit": "%s", "built_at": "%s"}\n' \
-        "$BRANCH" "$SHA" "$BRANCH" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$APP/dev_build.json"
+    printf '{"build_id": "%s", "branch": "%s", "commit": "%s", "built_at": "%s"}\n' \
+        "${LABEL#v}" "$BRANCH" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$APP/dev_build.json"
 fi
 # The checkout's own modes differ per machine.
 chmod -R u+rwX,go+rX,go-w "$APP"
@@ -85,6 +117,6 @@ chmod 755 "$STAGE/unifideck-app/install.sh"
 tar -C "$STAGE" --sort=name --owner=0 --group=0 --numeric-owner -cf - unifideck-app | xz -T0 -6 > "out/$PACKAGE"
 (cd out && sha256sum "$PACKAGE" > "$PACKAGE.sha256")
 cp install.sh "scripts/Install Unifideck.desktop" out/
-ls -lh "out/$PACKAGE" | awk '{print "Size:      " $5}'
+echo "Size:      $(du -h "out/$PACKAGE" | cut -f1)"
 echo "Try it:    sh out/install.sh --file out/$PACKAGE"
 echo "Release:   attach $PACKAGE. install.sh and the desktop file are optional extras."

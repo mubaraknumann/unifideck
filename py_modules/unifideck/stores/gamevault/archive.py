@@ -252,7 +252,24 @@ def _extract_zip(archive: Path, dest: Path, stop: threading.Event) -> None:
                     archive.name,
                 )
                 return
-            zf.extract(member, str(dest))
+            _restore_mode(member, Path(zf.extract(member, str(dest))))
+
+
+def _restore_mode(member: zipfile.ZipInfo, path: Path) -> None:
+    """Make programs executable again: ``zipfile`` drops the Unix permissions.
+
+    Without the bit a Linux build's start script is not seen as launchable, and
+    a Windows file beside it wins. Many zips never recorded the bit (those made
+    on Windows, for one), so a program is also recognised by how it starts.
+    """
+    if member.is_dir():
+        return
+    runnable = bool((member.external_attr >> 16) & 0o111)
+    if not runnable:
+        with path.open("rb") as fh:
+            runnable = fh.read(4).startswith((b"\x7fELF", b"#!"))
+    if runnable:
+        path.chmod(path.stat().st_mode | 0o755)
 
 
 def _command_for(tool: str, archive: Path, dest: Path) -> list[str]:

@@ -553,7 +553,9 @@
       "refreshFailed": "Geen GitHub",
       "reinstalling": "Herinstalleren…",
       "releaseGone": "Release is weg",
-      "updating": "Bijwerken…"
+      "updating": "Bijwerken…",
+      "installed": "Update geïnstalleerd",
+      "downloadRunning": "Download bezig"
     },
     "xboxPcApprove": "Keur goed in app",
     "xboxPcConfirmingDeviceBody": "Apparaat checken",
@@ -1017,7 +1019,8 @@
       "resetButton": "Herstellen naar standaard",
       "subtitle": "Kies welk bestand deze game start (bijv. sla een launcher over en start de game direct). De werkmap en cloudopslag worden niet beïnvloed.",
       "title": "Uitvoerbaar bestand wijzigen: {{game}}",
-      "unavailable": "Kon de map van deze game niet lezen."
+      "unavailable": "Kon de map van deze game niet lezen.",
+      "allFiles": "Alle bestanden tonen"
     },
     "playFrom": "Spelen vanaf",
     "thisDevice": "Dit apparaat"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}} (grootte van de game onbekend)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "De Unifideck-app is actief.",
     "switchBack": "Terug naar de plugin",
     "deleteTitle": "Unifideck Decky-plugin verwijderen?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Na opnieuw installeren werkt alles weer.",
     "keepDataOff": "Verwijdert snelkoppelingen, afbeeldingen, aanmeldingen en cache.",
     "uninstallFailed": "De Unifideck-app is niet verwijderd.",
-    "deletePluginLong": "Unifideck Decky-plugin verwijderen"
+    "deletePluginLong": "Unifideck Decky-plugin verwijderen",
+    "switchToApp": "Overstappen op Unifideck-app",
+    "switchTitle": "Overstappen op de Unifideck-app?",
+    "switchBody": "Unifideck krijgt een eigen tabblad en heeft Decky niet meer nodig. Je games, saves en aanmeldingen blijven.",
+    "switch": "Overstappen",
+    "switchFailed": "De Unifideck-app is niet geïnstalleerd."
   }
 }

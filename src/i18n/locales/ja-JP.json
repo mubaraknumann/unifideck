@@ -553,7 +553,9 @@
       "refreshFailed": "GitHubに接続不可",
       "reinstalling": "再インストール中…",
       "releaseGone": "リリースが削除されました",
-      "updating": "アップデート中…"
+      "updating": "アップデート中…",
+      "installed": "更新しました",
+      "downloadRunning": "ダウンロード中です"
     },
     "xboxPcApprove": "スマホで承認",
     "xboxPcConfirmingDeviceBody": "デバイスを確認中",
@@ -1017,7 +1019,8 @@
       "resetButton": "デフォルトに戻す",
       "subtitle": "このゲームが起動するファイルを選択します（ランチャーをスキップしてゲームを直接実行する場合など）。作業ディレクトリとクラウドセーブは影響を受けません。",
       "title": "実行ファイルの変更：{{game}}",
-      "unavailable": "このゲームのフォルダを読み取れませんでした。"
+      "unavailable": "このゲームのフォルダを読み取れませんでした。",
+      "allFiles": "すべてのファイルを表示"
     },
     "playFrom": "プレイ元",
     "thisDevice": "このデバイス"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}}（ゲームのサイズ不明）"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Unifideckアプリが動作中です。",
     "switchBack": "プラグインに戻す",
     "deleteTitle": "Unifideck Deckyプラグインを削除しますか？",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "再インストールすると元どおり使えます。",
     "keepDataOff": "ショートカット、画像、サインイン、キャッシュを削除します。",
     "uninstallFailed": "Unifideckアプリはアンインストールされませんでした。",
-    "deletePluginLong": "Unifideck Deckyプラグインを削除"
+    "deletePluginLong": "Unifideck Deckyプラグインを削除",
+    "switchToApp": "Unifideckアプリに切り替える",
+    "switchTitle": "Unifideckアプリに切り替えますか？",
+    "switchBody": "Unifideckに専用タブができ、Deckyは不要になります。ゲーム、セーブ、サインインは残ります。",
+    "switch": "切り替える",
+    "switchFailed": "Unifideckアプリはインストールされませんでした。"
   }
 }

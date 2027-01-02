@@ -7,7 +7,7 @@ This FAQ keeps to practical issues that have already shown up in release notes, 
 | Issue                                                                   | Resolution                                                                                                                                           |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The plugin install stalls around `installing plugin`.                   | Uninstall the current Unifideck plugin, then install the latest ZIP again. This was the recommended workaround during the 0.6.0 -> 0.6.1 transition. |
-| Unifideck says a browser is required before sign-in or xCloud can work. | Install Microsoft Edge when prompted. Edge is the supported browser for shortcut-based auth and xCloud.                                              |
+| Unifideck says a browser is required before sign-in or xCloud can work. | Update to 0.8.0 or newer. Unifideck then downloads its own browser, and Microsoft Edge is no longer needed.                                            |
 | I want installs somewhere other than internal storage.                  | Use **Storage Settings** to choose internal storage, SD card, or a validated custom path.                                                            |
 | My new games are synced but do not appear in Steam yet.                 | Restart Steam when Unifideck prompts you. Sync and cleanup still need a Steam restart to fully refresh shortcuts and artwork.                        |
 | I use multiple Steam accounts and old data is still hanging around.     | Use the account-switch prompt to migrate existing data or clear it cleanly instead of manually deleting shortcuts.                                   |
@@ -62,7 +62,7 @@ This FAQ keeps to practical issues that have already shown up in release notes, 
 | An itch.io bundle game is missing from my library. | Games from a bundle only appear once you claim them on itch.io (open the bundle page and press "Download" or "Claim" for the game). Unifideck lists what you own or have claimed, plus the free games in your collections. |
 | A paid game in my itch.io collection is not listed. | Collections are bookmarks, so a paid game appears only once you have bought it. Free collection games are listed and install like owned ones. |
 | itch.io asked for my password twice when connecting. | That is itch.io's own check before it shows your API keys. If no key is listed, press "Generate new API key" once; Unifideck reads the key from the page. |
-| An itch.io game says "Play in Browser" instead of Install. | The game only has a browser (HTML5) version. It opens in an Edge window, like Xbox Cloud Gaming, and needs a network connection. |
+| An itch.io game says "Play in Browser" instead of Install. | The game only has a browser (HTML5) version. It opens in a browser window, like Xbox Cloud Gaming, and needs a network connection. |
 | I disconnected itch.io but the API key is still on my account. | Disconnecting only removes the key from this device. Revoke it at itch.io → Settings → API keys if you no longer want it. |
 
 ## Logs and debugging

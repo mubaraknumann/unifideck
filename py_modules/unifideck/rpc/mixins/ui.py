@@ -23,10 +23,10 @@ def _resolve_user_path(path: str) -> str:
     """
     return str(Path(path or "/").expanduser().resolve())
 
-def _collect_subdirs(
+def _collect_entries(
     resolved: str, show_hidden: bool, sort_by: str,
-) -> list[str]:
-    """Return the immediate subdirectory names of ``resolved``.
+) -> tuple[list[str], list[str]]:
+    """Return the names of ``resolved``'s subdirectories, and of its files.
 
     Pure synchronous I/O helper extracted from
     ``list_directory`` to:
@@ -45,15 +45,16 @@ def _collect_subdirs(
     OSError / PermissionError.
     """
     entries: list[str] = []
+    files: list[str] = []
     with os.scandir(resolved) as it:
         for entry in it:
             if not show_hidden and entry.name.startswith("."):
                 continue
-            if _is_dir_safe(entry):
-                entries.append(entry.name)
+            (entries if _is_dir_safe(entry) else files).append(entry.name)
     if sort_by == "name":
         entries.sort(key=str.lower)
-    return entries
+        files.sort(key=str.lower)
+    return entries, files
 
 def _is_dir_safe(entry: os.DirEntry[str]) -> bool:
     """Return True iff ``entry`` is a directory; False on any OSError.
@@ -147,6 +148,7 @@ class UIRPCMixin:
         path: str,
         show_hidden: bool = False,
         sort_by: str = "name",
+        with_files: bool = False,
     ) -> Any:
         """Enumerate immediate subdirectories of ``path``.
 
@@ -157,7 +159,7 @@ class UIRPCMixin:
 
         Filesystem work (path resolution + scandir) is
         offloaded to ``asyncio.to_thread`` via two helpers
-        — ``_resolve_user_path`` and ``_collect_subdirs`` —
+        — ``_resolve_user_path`` and ``_collect_entries`` —
         so the event loop is never blocked on slow mounts
         (network shares, SD card, etc.).
 
@@ -166,9 +168,11 @@ class UIRPCMixin:
                 expanded.
             show_hidden: include dotfile entries.
             sort_by: ``"name"`` (only sort supported today).
+            with_files: also return the names of the files.
 
         Returns:
-            ``{path, directories: [str]}``.
+            ``{path, directories: [str]}``, and ``files: [str]``
+            when asked for.
 
         Raises:
             RpcError: on any OS-level or permission error.
@@ -178,10 +182,11 @@ class UIRPCMixin:
             is_dir = await asyncio.to_thread(Path(resolved).is_dir)
             if not is_dir:
                 raise RpcError("not_a_directory", path=resolved)
-            entries = await asyncio.to_thread(
-                _collect_subdirs, resolved, show_hidden, sort_by,
+            entries, files = await asyncio.to_thread(
+                _collect_entries, resolved, show_hidden, sort_by,
             )
-            return {"path": resolved, "directories": entries}
+            found = {"path": resolved, "directories": entries}
+            return {**found, "files": files} if with_files else found
         except PermissionError as e:
             raise RpcError("permission_denied", path=path, detail=str(e)) from e
         except OSError as e:

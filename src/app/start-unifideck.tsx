@@ -39,7 +39,6 @@ import { authStore } from "../stores/auth-store";
 import { storeInfoStore } from "../stores/store-info-store";
 import { xboxPcStore } from "../stores/xbox-pc-store";
 import { linkXboxPc, watchXboxPcReset } from "../services/store/xbox-pc-link";
-import { STANDALONE } from "../platform/build";
 import { runTeardown, type TeardownHandles } from "../teardown";
 // Eager translation load — Decky's UI mounts before any
 // async work resolves, so we kick this off at module import.
@@ -190,7 +189,7 @@ export function startUnifideck() {
   // wrote a log line, so before this the only way to notice an update was
   // to open the QAM and read the version header.
   try {
-    if (!STANDALONE) handles.pluginUpdateNotice = startPluginUpdateNotice();
+    handles.pluginUpdateNotice = startPluginUpdateNotice();
   } catch (e) {
     console.error("[Unifideck] plugin update notice start failed:", e);
   }

@@ -14,6 +14,9 @@
 # By hand: download the package from the release page, extract it and run the
 # install.sh inside. It installs the copy next to it, without the internet.
 #
+# To try a version before its release:  ... | sh -s -- --preview
+# For one version, newer or older:     ... | sh -s -- --version 0.8.3
+#
 # For a build from this repo:  --file PACKAGE.tar.xz  or  --from-dir FOLDER
 set -eu
 
@@ -27,11 +30,31 @@ SERVICE="unifideck.service"
 UNIT="$HOME/.config/systemd/user/$SERVICE"
 DATA=""
 WORK=""
+PREVIEW="no"
+VERSION=""
+
+# Set when Unifideck runs this: it reads there how far we are.
+STATUS="${UNIFIDECK_STATUS:-}"
+STATE=""
+
+report() {
+    STATE="$1"
+    [ -n "$STATUS" ] || return 0
+    printf '%s\n%s\n' "$1" "${2:-}" >"$STATUS.new" && mv "$STATUS.new" "$STATUS" || true
+}
 
 say() { printf '%s\n' "$1"; }
-die() { printf 'Unifideck was not installed: %s\n' "$1" >&2; exit 1; }
+die() {
+    report failed "$1"
+    printf 'Unifideck was not installed: %s\n' "$1" >&2
+    exit 1
+}
 
 cleanup() {
+    case "$STATE" in
+        done | failed) ;;
+        *) report failed "it was interrupted." ;;
+    esac
     # Only ever the folder mktemp made for this run.
     case "$WORK" in
         "$LIB"/.install.*) rm -rf -- "$WORK" ;;
@@ -71,31 +94,39 @@ check_device() {
 }
 
 # Prints "URL SHA256 VERSION" of the newest release that carries the app.
-newest_release() {
+# PREVIEW=yes takes previews as well. VERSION takes that one only.
+find_release() {
     python3 -I -c '
 import json, re, sys
+preview, wanted = sys.argv[2] == "yes", sys.argv[3]
 for release in json.load(open(sys.argv[1], encoding="utf-8")):
-    if release.get("draft") or release.get("prerelease"):
+    if release.get("draft") or (release.get("prerelease") and not preview and not wanted):
         continue
     for asset in release.get("assets", []):
         found = re.fullmatch(r"unifideck\.app\.v([\w.]+)\.tar\.xz", asset.get("name", ""))
         digest = re.fullmatch(r"sha256:([0-9a-f]{64})", asset.get("digest") or "")
-        if found and digest:
-            print(asset["browser_download_url"], digest[1], found[1])
+        if found and digest and wanted in ("", found[1]):
+            note = " (preview)" if release.get("prerelease") else ""
+            print(asset["browser_download_url"], digest[1], found[1] + note)
             sys.exit()
 sys.exit(1)
-' "$1"
+' "$1" "$PREVIEW" "$VERSION"
 }
 
 download() {
     command -v curl >/dev/null 2>&1 || die "curl is missing. Install it and try again."
-    curl -fsSL --retry 3 -o "$WORK/releases.json" "$RELEASES" ||
+    # Only over an encrypted connection. Tests use file:.
+    curl --proto '=https,file' -fsSL --retry 3 -o "$WORK/releases.json" "$RELEASES" ||
         die "GitHub could not be reached. Check your connection and try again."
-    found="$(newest_release "$WORK/releases.json")" || die "no release has the Unifideck app yet."
+    if ! found="$(find_release "$WORK/releases.json")"; then
+        [ -z "$VERSION" ] || die "there is no Unifideck app $VERSION."
+        die "no release has the Unifideck app yet."
+    fi
     url="${found%% *}"
     rest="${found#* }"
+    report downloading
     say "Downloading Unifideck ${rest#* }..."
-    curl -fL --retry 3 --progress-bar -o "$WORK/package.tar.xz" "$url" ||
+    curl --proto '=https,file' -fL --retry 3 --progress-bar -o "$WORK/package.tar.xz" "$url" ||
         die "the download failed. Try again."
     check_sum "$WORK/package.tar.xz" "${rest%% *}"
     unpack "$WORK/package.tar.xz"
@@ -130,9 +161,10 @@ check_no_game() {
     fi
 }
 
-# The compiled parts are made for these two versions of Python.
+# The app brings its own Python. The system's are for a device where that one
+# does not run; the compiled parts are made for these two versions.
 find_python() {
-    for candidate in /usr/bin/python3.14 /usr/bin/python3.11 /usr/bin/python3; do
+    for candidate in "$1/python/bin/python3.14" /usr/bin/python3.14 /usr/bin/python3.11 /usr/bin/python3; do
         [ -x "$candidate" ] || continue
         if (cd / && "$candidate" -I -B -c '
 import sys
@@ -147,10 +179,17 @@ import aiohttp, jsonschema, multidict._multidict, rpds
 }
 
 put_back() {
-    [ -d "$OLD" ] || return 0
     [ ! -e "$APP" ] || mv "$APP" "$WORK/failed"
+    if [ ! -d "$OLD" ]; then
+        systemctl --user disable "$SERVICE" >/dev/null 2>&1 || true
+        rm -f -- "$UNIT"
+        return 0
+    fi
     mv "$OLD" "$APP"
-    systemctl --user start "$SERVICE" >/dev/null 2>&1 || true
+    # The service still names the new version's Python: register it again.
+    if ! python="$(find_python "$APP")" || ! "$python" -I "$APP/bin/unifideck-host" install >/dev/null 2>&1; then
+        systemctl --user start "$SERVICE" >/dev/null 2>&1 || true
+    fi
     say "The version you had is back."
 }
 
@@ -160,7 +199,8 @@ activate() {
     for part in main.py bin/unifideck-host bin/unifideck-launcher dist-standalone/boot.js; do
         [ -f "$new/$part" ] || die "the package is incomplete ($part)."
     done
-    python="$(find_python "$new")" || die "it needs Python 3.14 or 3.11."
+    report installing
+    find_python "$new" >/dev/null || die "its Python does not run on this system."
 
     check_no_game
     systemctl --user stop "$SERVICE" >/dev/null 2>&1 || true
@@ -173,7 +213,7 @@ activate() {
         put_back
         die "the files could not be put in place."
     fi
-    if ! "$python" -I "$APP/bin/unifideck-host" install; then
+    if ! python="$(find_python "$APP")" || ! "$python" -I "$APP/bin/unifideck-host" install; then
         put_back
         die "it did not start."
     fi
@@ -276,12 +316,17 @@ main() {
             uninstall
             exit 0
             ;;
+        --preview) PREVIEW="yes" ;;
+        --version)
+            VERSION="${2:-}"
+            [ -n "$VERSION" ] || die "--version needs a version, for example 0.8.3."
+            ;;
         --file | --from-dir)
             source="$1"
             path="${2:-}"
             [ -e "$path" ] || die "$path was not found."
             ;;
-        *) die "unknown option $1. Use --uninstall, --file or --from-dir." ;;
+        *) die "unknown option $1. Use --preview, --version, --uninstall, --file or --from-dir." ;;
     esac
 
     check_device
@@ -305,6 +350,7 @@ main() {
             ;;
     esac
     activate
+    report "done"
     say ""
     say "Done. Unifideck has its own tab in Steam's Quick Access menu."
 }

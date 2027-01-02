@@ -13,7 +13,7 @@ from typing import Any
 import aiohttp
 
 from . import decky, paths
-from .cdp import CdpError, Session, describe_exception, find_target
+from .cdp import CdpError, Session, describe_exception, find_target, reading
 
 logger = logging.getLogger(__name__)
 page_log = logging.getLogger("steam.page")
@@ -47,27 +47,32 @@ class Injector:
         self._guard = ResetGuard()
         self._tasks: set[asyncio.Task[None]] = set()
         self.status = "waiting for Steam"
+        self._delay = 1.0
 
     async def share_scope(self, key: int) -> bool:
         return self.session is not None and await self.session.share_module_scope(key)
 
     async def run(self) -> None:
         """Stay attached to Steam for as long as the host runs."""
-        delay = 1.0
         async with aiohttp.ClientSession() as http:
             while True:
                 with contextlib.suppress(
                     aiohttp.ClientError, ConnectionError, TimeoutError, OSError, ValueError,
                 ):
-                    url = await find_target(http)
-                    if url:
-                        async with http.ws_connect(url, max_msg_size=0) as socket:
-                            delay = 1.0
-                            await self._attached(Session(socket))
-                        self.status = "waiting for Steam"
-                        logger.info("Steam's UI went away, waiting for it")
-                await asyncio.sleep(delay)
-                delay = min(delay * 1.5, 5.0)
+                    await self._attach_once(http)
+                await asyncio.sleep(self._delay)
+                self._delay = min(self._delay * 1.5, 5.0)
+
+    async def _attach_once(self, http: aiohttp.ClientSession) -> None:
+        """Stay with the Steam that runs now, if any, until it goes away."""
+        url = await find_target(http)
+        if not url:
+            return
+        async with http.ws_connect(url, max_msg_size=0) as socket:
+            self._delay = 1.0
+            await self._attached(Session(socket))
+        self.status = "waiting for Steam"
+        logger.info("Steam's UI went away, waiting for it")
 
     async def remove_ui(self) -> None:
         """Take Unifideck out of Steam: nothing would answer it any more."""
@@ -83,23 +88,17 @@ class Injector:
 
     async def _attached(self, session: Session) -> None:
         self.session = session
-        reader = asyncio.create_task(session.read())
-        try:
-            since = time.time() * 1000
-            await session.send("Page.enable")
-            await session.send("Runtime.enable")
-            await self._inject("attached")
-            while not reader.done():
-                try:
-                    event = await asyncio.wait_for(session.events.get(), 2)
-                except TimeoutError:
-                    continue
-                self._handle(event, since)
-        finally:
-            self.session = None
-            reader.cancel()
-            with contextlib.suppress(asyncio.CancelledError, ConnectionError):
-                await reader
+        async with reading(session) as reader:
+            try:
+                since = time.time() * 1000
+                await session.send("Page.enable")
+                await session.send("Runtime.enable")
+                await self._inject("attached")
+                while not reader.done():
+                    with contextlib.suppress(TimeoutError):
+                        self._handle(await asyncio.wait_for(session.events.get(), 2), since)
+            finally:
+                self.session = None
 
     def _handle(self, event: dict[str, Any], since: float) -> None:
         method, params = event["method"], event["params"]

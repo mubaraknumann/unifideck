@@ -16,6 +16,8 @@ the artifacts we least want to lose.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from .spec import (
     CAP_DECKY_SESSION,
     CAP_EDGE_LOG,
@@ -434,6 +436,24 @@ _HEAVY: tuple[SourceSpec, ...] = (
     ),
 )
 
+#: Only for a device that has, or had, the Unifideck app.
+_APP_LOGS: tuple[SourceSpec, ...] = (
+    SourceSpec(
+        key="app_logs",
+        what="The Unifideck app's own log, with its rotated older parts",
+        root="home", pattern=".local/state/unifideck/logs/unifideck.log*",
+        arch_dir="app-logs", policy="head_tail", max_bytes=CAP_DECKY_SESSION,
+        scrub="text", priority=10, expect="optional",
+        writer="unifideck_host/service.py::setup_logging",
+    ),
+)
+
 COLLECTED: tuple[SourceSpec, ...] = (
     *_LOGS, *_STATE_SMALL, *_STATE_MEDIUM, *_PLUGIN_META, *_HEAVY,
 )
+
+
+def collected() -> tuple[SourceSpec, ...]:
+    """The rows for this device."""
+    app_logs = Path.home() / ".local" / "state" / "unifideck" / "logs"
+    return (*(_APP_LOGS if app_logs.is_dir() else ()), *COLLECTED)

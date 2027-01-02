@@ -3,7 +3,7 @@
 Five subcommands drive the complexity.yml workflow:
 
     python3 tools/volumetry_check.py files
-        Scan every *.py under py_modules/unifideck/ plus main.py
+        Scan every *.py under SCOPE_ROOTS plus main.py
         at repo root. Fail if any file exceeds the cap (550 LOC,
         800 for main.py) UNLESS that file is listed in
         FILES_ALLOWLIST with a current-size baseline. If a
@@ -70,14 +70,14 @@ from typing import Dict, Tuple
 # Scope
 # ────────────────────────────────────────────────────────────
 
-# Repo-relative root containing every first-party Python file.
+# Repo-relative roots containing every first-party Python file.
 # Vendored libraries live elsewhere under ``py_modules/`` and are
 # explicitly out of scope of every gate below — see the module
 # docstring for the rationale.
-SCOPE_ROOT = "py_modules/unifideck"
+SCOPE_ROOTS = ("py_modules/unifideck", "py_modules/unifideck_host")
 
 # Defence in depth: directory names that must NEVER be scanned,
-# even if they somehow end up under SCOPE_ROOT (e.g. accidental
+# even if they somehow end up under SCOPE_ROOTS (e.g. accidental
 # ``cp -r`` during package surgery). Mirrors ``.flake8``'s
 # ``extend-exclude`` list — keep both in sync if you add new
 # vendors.
@@ -208,8 +208,7 @@ FANOUT_ALLOWLIST: Dict[str, int] = {
 def _iter_py_files() -> list[str]:
     """Enumerate the Python files under scope.
 
-    Scope is :py:data:`SCOPE_ROOT` (the first-party ``unifideck``
-    package) plus ``main.py`` at repo root. Vendored libraries
+    Scope is :py:data:`SCOPE_ROOTS` (the first-party packages) plus ``main.py`` at repo root. Vendored libraries
     elsewhere under ``py_modules/`` are intentionally excluded —
     we don't own them, their size and complexity are not our
     problem.
@@ -224,21 +223,13 @@ def _iter_py_files() -> list[str]:
     unchanged.
     """
     files: list[str] = ["main.py"] if Path("main.py").exists() else []
-    root = Path(SCOPE_ROOT)
-    if not root.is_dir():
-        # Defensive fallback: caller invoked from the wrong cwd
-        # or the scope root doesn't exist yet. Don't crash — the
-        # downstream check will report no violations.
-        return files
-    for path in root.rglob("*.py"):
-        # ``rglob`` materialises descendants without exposing
-        # an in-place pruning hook, so we filter on the path
-        # parts after the fact. For unifideck/ (a few hundred
-        # files) this is essentially free, and if a vendor ever
-        # lands here it's filtered cleanly.
-        if any(part in _VENDOR_DIRS for part in path.parts):
-            continue
-        files.append(str(path))
+    for root in map(Path, SCOPE_ROOTS):
+        # A missing root (wrong cwd) yields nothing: no crash, no violations.
+        files.extend(
+            str(path) for path in root.rglob("*.py")
+            # ``rglob`` has no way to prune, so vendors are filtered afterwards.
+            if not any(part in _VENDOR_DIRS for part in path.parts)
+        )
     return files
 
 

@@ -129,3 +129,15 @@ jobs:
       # is gated too.
       - name: Validate toast string length
         run: python3 scripts/check_toast_length.py
+
+  # ── ShellCheck ─────────────────────────────────────────────
+  # install.sh runs on users' devices, straight from the web. The
+  # runner image ships shellcheck.
+  shell:
+    name: shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: shellcheck install.sh scripts/build_standalone.sh

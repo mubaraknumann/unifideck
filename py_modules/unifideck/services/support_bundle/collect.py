@@ -27,17 +27,20 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from unifideck.core import active_host
+
 from . import (
     checks,
     env_report,
     inventory,
     path_audit,
     probe_plugin_logs,
+    probe_stack,
     resolve,
     scrub,
 )
 from .deny import deny_patterns, is_denied
-from .sources import COLLECTED
+from .sources import collected
 from .spec import (
     CAP_TOTAL_UNCOMPRESSED,
     BundleContext,
@@ -213,7 +216,7 @@ def _collect_files(run: _Run) -> None:
     and (b) anything the cap excludes is written into the manifest
     instead of vanishing.
     """
-    for spec in sorted(COLLECTED, key=lambda item: item.priority):
+    for spec in sorted(collected(), key=lambda item: item.priority):
         matches = resolve.expand(spec, run.ctx)
         if not matches:
             run.skip(spec.key, "missing")
@@ -323,6 +326,7 @@ def _banner(ctx: BundleContext) -> str:
     return (
         "UNIFIDECK DIAGNOSTIC BUNDLE\n"
         "===========================\n"
+        f"Made by   : {active_host.product_name()} {_version(ctx)}\n"
         f"Generated : {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"Written to: {ctx.dest_dir} [{ctx.dest_source}]\n"
         "\n"
@@ -331,6 +335,12 @@ def _banner(ctx: BundleContext) -> str:
         "read or included. See manifest.json for the machine-readable\n"
         "version of everything below.\n"
     )
+
+
+def _version(ctx: BundleContext) -> str:
+    """Our version, and the exact build for a development one."""
+    block = probe_stack.plugin_block(ctx.root("plugin"))
+    return " ".join(str(block[key]) for key in ("version", "build_id") if block.get(key))
 
 
 def _dump(payload: Any) -> bytes:

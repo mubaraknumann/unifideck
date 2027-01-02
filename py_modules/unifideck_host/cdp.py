@@ -126,6 +126,18 @@ class Session:
 
 
 @contextlib.asynccontextmanager
+async def reading(session: Session) -> AsyncIterator[asyncio.Task[None]]:
+    """Take in Steam's answers and events for as long as the block runs."""
+    reader = asyncio.create_task(session.read())
+    try:
+        yield reader
+    finally:
+        reader.cancel()
+        with contextlib.suppress(asyncio.CancelledError, ConnectionError):
+            await reader
+
+
+@contextlib.asynccontextmanager
 async def connect() -> AsyncIterator[Session]:
     """A session for one errand. Raises ``ConnectionError`` without Steam."""
     try:
@@ -135,13 +147,8 @@ async def connect() -> AsyncIterator[Session]:
                 raise ConnectionError("Steam's UI is not ready")
             async with http.ws_connect(url, max_msg_size=0) as socket:
                 session = Session(socket)
-                reader = asyncio.create_task(session.read())
-                try:
+                async with reading(session):
                     yield session
-                finally:
-                    reader.cancel()
-                    with contextlib.suppress(asyncio.CancelledError, ConnectionError):
-                        await reader
     except aiohttp.ClientError as e:
         raise ConnectionError("Steam is not running") from e
 

@@ -161,6 +161,9 @@ export const rpcRoutes = {
   // Plugin or Unifideck app (HostRPCMixin)
   getHostState: "get_host_state",
   switchToPlugin: "switch_to_plugin",
+  getAppOffer: "get_app_offer",
+  switchToApp: "switch_to_app",
+  getAppInstallStatus: "get_app_install_status",
   // Plugin self-update (UpdaterRPCMixin)
   checkPluginUpdate: "check_plugin_update",
   getAvailableVersions: "get_available_versions",

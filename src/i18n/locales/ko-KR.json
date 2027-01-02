@@ -553,7 +553,9 @@
       "refreshFailed": "GitHub 연결 불가",
       "reinstalling": "재설치 중…",
       "releaseGone": "릴리스 삭제됨",
-      "updating": "업데이트 중…"
+      "updating": "업데이트 중…",
+      "installed": "업데이트 설치됨",
+      "downloadRunning": "다운로드 중"
     },
     "xboxPcApprove": "휴대폰에서 승인하세요",
     "xboxPcConfirmingDeviceBody": "기기 확인 중",
@@ -1017,7 +1019,8 @@
       "resetButton": "기본값으로 재설정",
       "subtitle": "이 게임이 실행할 파일을 선택하십시오 (예: 런처를 건너뛰고 게임을 직접 실행). 작업 디렉토리와 클라우드 저장 데이터는 영향을 받지 않습니다.",
       "title": "실행 파일 변경: {{game}}",
-      "unavailable": "이 게임의 폴더를 읽을 수 없습니다."
+      "unavailable": "이 게임의 폴더를 읽을 수 없습니다.",
+      "allFiles": "모든 파일 표시"
     },
     "playFrom": "플레이 위치",
     "thisDevice": "이 기기"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}} (게임 크기 알 수 없음)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Unifideck 앱이 활성화되어 있습니다.",
     "switchBack": "플러그인으로 돌아가기",
     "deleteTitle": "Unifideck Decky 플러그인을 삭제할까요?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "다시 설치하면 모두 그대로 작동합니다.",
     "keepDataOff": "바로가기, 이미지, 로그인, 캐시를 삭제합니다.",
     "uninstallFailed": "Unifideck 앱이 제거되지 않았습니다.",
-    "deletePluginLong": "Unifideck Decky 플러그인 삭제"
+    "deletePluginLong": "Unifideck Decky 플러그인 삭제",
+    "switchToApp": "Unifideck 앱으로 전환",
+    "switchTitle": "Unifideck 앱으로 전환할까요?",
+    "switchBody": "Unifideck에 전용 탭이 생기고 Decky가 더 이상 필요하지 않습니다. 게임, 저장 데이터, 로그인은 유지됩니다.",
+    "switch": "전환",
+    "switchFailed": "Unifideck 앱이 설치되지 않았습니다."
   }
 }

@@ -99,7 +99,8 @@ def _stack_blocks(ctx: BundleContext) -> dict[str, Callable[[], Any]]:
         # different location from the install dir the plugin is served
         # from — passing the latter found nothing.
         "caches": lambda: probe_stack.caches_block(
-            data, os.environ.get("DECKY_PLUGIN_RUNTIME_DIR"),
+            data, os.environ.get("UNIFIDECK_RUNTIME_DIR")
+            or os.environ.get("DECKY_PLUGIN_RUNTIME_DIR"),
         ),
         "artwork": lambda: probe_stack.artwork_block(
             _paths_attr(ctx, "grid_dir"),

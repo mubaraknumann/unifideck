@@ -232,9 +232,7 @@ class GOGStore(BrowserAuthRebuildMixin, StoreBase):
     async def logout(self) -> Result:
         """Logout."""
         if self._auth is not None:
-            result = await self._auth.logout(
-                browser_monitor=self._browser_monitor_from_auth(),
-            )
+            result = await self._auth.logout()
         else:
             await self._tokens.clear()
             await self._bus.emit(
@@ -516,11 +514,3 @@ class GOGStore(BrowserAuthRebuildMixin, StoreBase):
         logger.info("[GOGStore] using gogdl at %s", path)
         return path
 
-    def _browser_monitor_from_auth(self) -> OAuthBrowserMonitor | None:
-        """Browser monitor from auth."""
-        if self._auth is None:
-            return None
-        try:
-            return self._auth._orch._monitor
-        except AttributeError:
-            return None

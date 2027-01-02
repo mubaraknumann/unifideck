@@ -553,7 +553,9 @@
       "refreshFailed": "Збій GitHub",
       "reinstalling": "Встановлення…",
       "releaseGone": "Випуск видалено",
-      "updating": "Оновлення…"
+      "updating": "Оновлення…",
+      "installed": "Оновлено",
+      "downloadRunning": "Триває завантаження"
     },
     "xboxPcApprove": "Дивіться телефон",
     "xboxPcConfirmingDeviceBody": "Звірка пристрою",
@@ -1017,7 +1019,8 @@
       "resetButton": "Скинути до стандартного",
       "subtitle": "Виберіть, який файл запускає цю гру (наприклад, щоб обійти лаунчер і запустити гру напряму). Робоча папка та хмарні збереження не зміняться.",
       "title": "Змінити виконуваний файл: {{game}}",
-      "unavailable": "Не вдалося прочитати папку цієї гри."
+      "unavailable": "Не вдалося прочитати папку цієї гри.",
+      "allFiles": "Показати всі файли"
     },
     "playFrom": "Грати з",
     "thisDevice": "Цей пристрій"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}} (розмір гри невідомий)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Застосунок Unifideck активний.",
     "switchBack": "Повернутися до плагіна",
     "deleteTitle": "Видалити плагін Unifideck для Decky?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Після перевстановлення все знову працюватиме.",
     "keepDataOff": "Видаляє ярлики, обкладинки, входи та кеш.",
     "uninstallFailed": "Застосунок Unifideck не видалено.",
-    "deletePluginLong": "Видалити плагін Unifideck для Decky"
+    "deletePluginLong": "Видалити плагін Unifideck для Decky",
+    "switchToApp": "Перейти на застосунок Unifideck",
+    "switchTitle": "Перейти на застосунок Unifideck?",
+    "switchBody": "Unifideck матиме власну вкладку й більше не потребуватиме Decky. Ігри, збереження та входи залишаться.",
+    "switch": "Перейти",
+    "switchFailed": "Застосунок Unifideck не встановлено."
   }
 }

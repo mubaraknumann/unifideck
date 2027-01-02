@@ -56,3 +56,6 @@ py_modules/unifideck/launcher/xcloud_player/web/
 src/lib/steam-bridge/steam-modules/class-tables/*.json
 scripts/steam_classes/tables/
 scripts/steam_classes/decky_classdata.json
+
+# Written by released versions: kept byte for byte.
+tests/fixtures/saved_data

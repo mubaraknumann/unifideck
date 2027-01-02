@@ -946,7 +946,8 @@
               "type": "boolean"
             },
             "source": {
-              "$ref": "#/$defs/nonEmptyString"
+              "description": "Empty: the GitHub release. A folder path: a local build of the components.",
+              "type": "string"
             },
             "notice_ack_version": {
               "type": "integer",

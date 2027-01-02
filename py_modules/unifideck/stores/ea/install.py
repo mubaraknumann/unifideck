@@ -17,7 +17,7 @@ import os
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from unifideck.core.manifest import write_manifest
 from unifideck.core.safe_delete import safe_rmtree
@@ -38,7 +38,15 @@ logger = logging.getLogger(__name__)
 _LOG = "[EA/install]"
 
 ProgressCallback = Callable[[dict[str, Any]], Awaitable[None]] | None
-EntryLookup = Callable[[str], Awaitable[dict[str, Any] | None]]
+
+
+class EntryLookup(Protocol):
+    """``EALibraryReader.entry``."""
+
+    def __call__(self, game_id: str, *, fresh: bool = False) -> Awaitable[dict[str, Any] | None]:
+        """The library's entry for a game. ``fresh``: ask again after a failure."""
+        ...
+
 
 EXIT_WAIT_S = 60
 #: The CLI prints progress every second, also while it checks existing files.
@@ -142,7 +150,7 @@ class EAInstaller:
         ``language`` is the picked install language (``de-DE``); the CLI maps
         it to the build's locale. None: the build's default.
         """
-        entry = await self._entry(game_id)
+        entry = await self._entry(game_id, fresh=True)
         if entry is None:
             return _failed(game_id, "ea_game_not_in_library")
         if entry.get("claimable"):
@@ -194,7 +202,7 @@ class EAInstaller:
     async def update(self, game_id: str, progress_cb: ProgressCallback) -> InstallResult:
         """Download the live build over the installed one."""
         record = await asyncio.to_thread(read_record, game_id)
-        entry = await self._entry(game_id)
+        entry = await self._entry(game_id, fresh=True)
         if record is None or entry is None:
             return _failed(game_id, "ea_not_installed")
         return await self._download(

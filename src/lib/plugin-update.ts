@@ -28,6 +28,7 @@ export interface ReleaseInfo {
   asset_url: string;
   asset_name: string;
   sha256: string;
+  size_bytes: number;
   body: string;
 }
 
@@ -79,7 +80,9 @@ export const INSTALL_WATCHDOG_TIMEOUT_MS = 45_000;
 // null when asset_name is absent or doesn't match — callers fall back
 // to the generic "vDev" label in that case (e.g. a release built
 // before this feature shipped, or a malformed manual upload).
-const DEV_ASSET_NAME_RE = /^unifideck\.dev\.(.+)\.zip$/i;
+// The Unifideck app's preview builds are "unifideck.app.v0.8.3.dev.g3f9a1c2.tar.xz".
+const DEV_ASSET_NAME_RE =
+  /^unifideck\.(?:dev\.(.+)\.zip|app\.v(.+\.dev\..+)\.tar\.xz)$/i;
 
 /** Extract the build id baked into a dev release's asset filename. */
 export const extractDevBuildId = (
@@ -87,7 +90,7 @@ export const extractDevBuildId = (
 ): string | null => {
   if (!assetName) return null;
   const m = assetName.match(DEV_ASSET_NAME_RE);
-  return m ? m[1] : null;
+  return m ? m[1] ?? m[2] : null;
 };
 
 /** Numeric semver comparison. Returns 1 / 0 / -1. */

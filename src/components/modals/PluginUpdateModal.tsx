@@ -40,13 +40,14 @@ import {
   headerText,
   type ToastKey,
 } from "../../services/toast-text";
+import { STANDALONE } from "../../platform/build";
+import { installRelease, watchInstall } from "../../platform/installer";
+import type { InstallRefusal } from "../../platform/installer-types";
 import { ReleaseNotesModal } from "./ReleaseNotesModal";
 import {
   INSTALL_TYPE_DOWNGRADE,
   INSTALL_TYPE_REINSTALL,
-  INSTALL_WATCHDOG_TIMEOUT_MS,
   extractDevBuildId,
-  getDeckyBackend,
   getPersistedSelectedTag,
   logEvent,
   resolveInstallAction,
@@ -61,6 +62,12 @@ interface Props {
   closeModal?: () => void;
 }
 
+const REFUSALS: Record<Exclude<InstallRefusal, "">, ToastKey> = {
+  unavailable: "toasts.updater.noBackend",
+  gameRunning: "toasts.auth.closeGameFirst",
+  downloading: "toasts.updater.downloadRunning",
+};
+
 export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
   const { t } = useTranslation();
   const toast = useToast();
@@ -71,12 +78,12 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
   const [installing, setInstalling] = useState(false);
   const [checking, setChecking] = useState(false);
 
-  // Live install progress mirrored from Decky's loader events.
+  // Live install progress.
   const [downloadActive, setDownloadActive] = useState(false);
   const [downloadPercent, setDownloadPercent] = useState(0);
   const [downloadStatus, setDownloadStatus] = useState("");
-  const downloadActiveRef = useRef(false);
-  const watchdogTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Why the last install failed, when the installer said. */
+  const [reason, setReason] = useState("");
 
   // Fetch updates status
   const {
@@ -146,77 +153,49 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
     }
   }, [updateData, versionsData, currentVersion, currentBuildId]);
 
-  // Subscribe to Decky's loader install events to mirror progress in-modal.
-  useEffect(() => {
-    const backend = getDeckyBackend();
-    if (!backend) return;
-
-    const clearWatchdog = () => {
-      if (watchdogTimerRef.current !== null) {
-        clearTimeout(watchdogTimerRef.current);
-        watchdogTimerRef.current = null;
-      }
-    };
-    // Decky's own install code can die silently (confirmed: a 404 on a
-    // rotated dev-build asset logs one CRITICAL line in journalctl and then
-    // never fires plugin_download_info/finish again) — without this, the
-    // modal freezes forever with downloadActive stuck true.
-    const armWatchdog = () => {
-      clearWatchdog();
-      watchdogTimerRef.current = setTimeout(() => {
-        if (!downloadActiveRef.current) return;
-        downloadActiveRef.current = false;
-        setDownloadActive(false);
-        logEvent("error", "watchdog_timeout after 45s of inactivity");
-        toast.error(
-          headerText("toasts.header.unifideckUpdate"),
-          toastText("toasts.updater.installTimeout"),
-        );
-      }, INSTALL_WATCHDOG_TIMEOUT_MS);
-    };
-
-    const onStart = (name: string) => {
-      if (name !== "Unifideck") return;
-      downloadActiveRef.current = true;
-      setDownloadActive(true);
-      setDownloadPercent(0);
-      setDownloadStatus(stageLabel("start", t));
-      logEvent("download_start", name);
-      armWatchdog();
-    };
-    const onInfo = (percent: number, key?: string) => {
-      if (!downloadActiveRef.current) return;
-      setDownloadPercent(percent);
-      setDownloadStatus(stageLabel(key, t));
-      logEvent("progress", `${percent}% ${key ?? ""}`.trim());
-      armWatchdog();
-    };
-    const onFinish = (name: string) => {
-      if (name !== "Unifideck") return;
-      downloadActiveRef.current = false;
-      setDownloadPercent(100);
-      setDownloadActive(false);
-      logEvent("download_finish", name);
-      clearWatchdog();
-    };
-
-    backend.addEventListener("loader/plugin_download_start", onStart);
-    backend.addEventListener("loader/plugin_download_info", onInfo);
-    backend.addEventListener("loader/plugin_download_finish", onFinish);
-    return () => {
-      backend.removeEventListener("loader/plugin_download_start", onStart);
-      backend.removeEventListener("loader/plugin_download_info", onInfo);
-      backend.removeEventListener("loader/plugin_download_finish", onFinish);
-      // Avoid a false-positive error toast firing after the modal closes
-      // while a download legitimately continues server-side.
-      clearWatchdog();
-    };
+  // Mirror the install's progress in-modal.
+  useEffect(
+    () =>
+      watchInstall({
+        onStart: () => {
+          setReason("");
+          setDownloadActive(true);
+          setDownloadPercent(0);
+          setDownloadStatus(stageLabel("start", t));
+          logEvent("download_start", "Unifideck");
+        },
+        onProgress: (percent, stage) => {
+          setDownloadPercent(percent);
+          setDownloadStatus(stageLabel(stage, t));
+          logEvent("progress", `${percent}% ${stage}`.trim());
+        },
+        onFinish: () => {
+          setDownloadPercent(100);
+          setDownloadActive(false);
+          logEvent("download_finish", "Unifideck");
+        },
+        onGone: () => closeModal?.(),
+        onFail: (why, detail) => {
+          setDownloadActive(false);
+          setReason(detail);
+          logEvent("error", `${why} ${detail}`.trim());
+          const message: ToastKey =
+            why === "timeout"
+              ? "toasts.updater.installTimeout"
+              : "toasts.updater.installFailed";
+          toast.error(
+            headerText("toasts.header.unifideckUpdate"),
+            toastText(message),
+          );
+        },
+      }),
     // toast.error is useCallback-memoized in useToast(), so this is stable
-    // and won't cause the effect (and its addEventListener subscriptions)
-    // to re-run on every render the way depending on `toast` itself would
-    // (useToast() returns a new object literal every render).
+    // and won't cause the effect (and its subscriptions) to re-run on every
+    // render the way depending on `toast` itself would (useToast() returns a
+    // new object literal every render).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, toast.error]);
+    [t, toast.error],
+  );
 
   const selectedRelease = useMemo(() => {
     if (!versionsData) return null;
@@ -306,15 +285,6 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
   const handleInstall = async () => {
     if (!selectedRelease) return;
 
-    const backend = getDeckyBackend();
-    if (!backend) {
-      toast.error(
-        headerText("toasts.header.unifideckUpdate"),
-        toastText("toasts.updater.noBackend"),
-      );
-      return;
-    }
-
     setInstalling(true);
     try {
       // Prerelease/dev tags are mutable — their single GitHub asset gets
@@ -379,20 +349,20 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
         toastText(installingKey),
       );
 
-      // Hand off to Decky Loader's installer via the GLOBAL ws router.
-      // (`call` from @decky/api is plugin-scoped and cannot reach utilities/*.)
-      // This only registers the request and pops Decky's native confirm modal
-      // (which has its own progress bar); it returns immediately. Decky's modal
-      // calls confirm_plugin_install on OK; our listeners mirror the progress.
-      // We deliberately stay open so that progress is visible underneath it.
-      await backend.call(
-        "utilities/install_plugin",
-        release.asset_url,
-        "Unifideck",
+      // We deliberately stay open so that progress is visible here, under
+      // Decky's own confirm modal when it is Decky that installs.
+      const refusal = await installRelease({
+        release,
         displayVersion,
-        release.sha256 || "",
         installType,
-      );
+      });
+      if (refusal) {
+        logEvent("refused", refusal);
+        toast.error(
+          headerText("toasts.header.unifideckUpdate"),
+          toastText(REFUSALS[refusal]),
+        );
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : undefined;
       logEvent("error", message ?? String(e));
@@ -452,7 +422,9 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
 
   return (
     <ConfirmModal
-      strTitle={t("updater.manageTitle", { defaultValue: "Plugin Update" })}
+      strTitle={t(
+        STANDALONE ? "toasts.header.unifideckUpdate" : "updater.manageTitle",
+      )}
       bAlertDialog
       strOKButtonText={t("common.close", { defaultValue: "Close" })}
       onOK={closeModal}
@@ -500,6 +472,12 @@ export const PluginUpdateModal: FC<Props> = ({ closeModal }) => {
                 nProgress={downloadPercent}
                 sOperationText={downloadStatus}
               />
+            </div>
+          )}
+
+          {reason && (
+            <div role="alert" style={{ marginTop: 12, fontSize: 13 }}>
+              {reason}
             </div>
           )}
 

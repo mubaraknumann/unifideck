@@ -28,6 +28,10 @@ on:
       - "py_modules/**"
       - "main.py"
       - "tests/**"
+      - "install.sh"
+      - "build-plugin.sh"
+      - "scripts/**"
+      - "src/platform/**"
       - "pyproject.toml"
       - "requirements*.txt"
   push:
@@ -42,6 +46,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # test_saved_data_compat.py runs this release's code against data
+      # the current code has written.
+      - name: Fetch the release that must still read our data
+        run: git fetch --depth=1 origin tag Release-0.8.1 --no-tags
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5

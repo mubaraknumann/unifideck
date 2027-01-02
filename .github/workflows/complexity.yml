@@ -49,6 +49,8 @@ on:
       - "main.py"
       - "tests/unit/_tooling/**"
       - ".flake8"
+      - "scripts/volumetry_check.py"
+      - ".github/workflows/complexity.yml"
       - "pyproject.toml"
   push:
     branches:
@@ -88,8 +90,8 @@ jobs:
         run: |
           python -m pytest tests/unit/_tooling/ -v --tb=short
 
-      # ── Hard gate: CC > 15 across the unifideck package ──────
-      # Scope: py_modules/unifideck/ + main.py (NOT py_modules/).
+      # ── Hard gate: CC > 15 across our packages ──────
+      # Scope: unifideck/, unifideck_host/ + main.py (NOT py_modules/).
       # Vendored libs are not our territory; .flake8 also excludes
       # them at the config level for defence in depth.
       #
@@ -109,6 +111,7 @@ jobs:
             --max-complexity=15 \
             --max-cognitive-complexity=15 \
             py_modules/unifideck/ \
+            py_modules/unifideck_host/ \
             main.py
 
       # ── Hard gate: cognitive complexity > 15 ─────────────────
@@ -125,6 +128,7 @@ jobs:
             --select=CCR \
             --max-cognitive-complexity=15 \
             py_modules/unifideck/ \
+            py_modules/unifideck_host/ \
             main.py
 
       # ── Hard gate: no function should reach grade E/F (CC>30)
@@ -143,8 +147,8 @@ jobs:
       # immune to radon format changes.
       - name: radon cc (fail on E/F grade)
         run: |
-          radon cc -s -n C py_modules/unifideck main.py | tee radon-cc.txt
-          violations=$(radon cc -s -n E py_modules/unifideck main.py)
+          radon cc -s -n C py_modules/unifideck py_modules/unifideck_host main.py | tee radon-cc.txt
+          violations=$(radon cc -s -n E py_modules/unifideck py_modules/unifideck_host main.py)
           if [ -n "$violations" ]; then
             echo "::error::Function with CC > 30 detected"
             echo "$violations"

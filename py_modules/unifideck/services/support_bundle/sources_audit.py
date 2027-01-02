@@ -25,7 +25,7 @@ store CLIs — where "present and executable" is the whole question.
 """
 from __future__ import annotations
 
-from .sources import COLLECTED
+from .sources import collected
 from .spec import SourceSpec
 
 # ── Credentials: stat only, never read ────────────────────────────
@@ -326,4 +326,4 @@ def all_sources() -> tuple[SourceSpec, ...]:
     priority order without re-filtering, and so the audit table reads
     top-down from "what we shipped" to "what we only looked at".
     """
-    return (*COLLECTED, *AUDIT_ONLY)
+    return (*collected(), *AUDIT_ONLY)

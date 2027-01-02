@@ -41,6 +41,11 @@ def this_host() -> str:
     return STANDALONE if os.environ.get("UNIFIDECK_HOST") == STANDALONE else PLUGIN
 
 
+def product_name() -> str:
+    """The name of the running product, for logs and reports."""
+    return "Unifideck app" if this_host() == STANDALONE else "Unifideck Decky plugin"
+
+
 def chosen_host() -> str:
     """The user's choice. A Unifideck app that is gone cannot be the choice."""
     try:

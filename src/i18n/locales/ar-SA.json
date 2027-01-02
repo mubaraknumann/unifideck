@@ -553,7 +553,9 @@
       "refreshFailed": "GitHub غير متاح",
       "reinstalling": "إعادة التثبيت…",
       "releaseGone": "أُزيل الإصدار",
-      "updating": "جارٍ التحديث…"
+      "updating": "جارٍ التحديث…",
+      "installed": "تم التحديث",
+      "downloadRunning": "التنزيل جارٍ"
     },
     "xboxPcApprove": "وافق من هاتفك",
     "xboxPcConfirmingDeviceBody": "جارٍ فحص الجهاز",
@@ -1017,7 +1019,8 @@
       "resetButton": "إعادة تعيين للافتراضي",
       "subtitle": "اختر الملف الذي يقوم بتشغيل اللعبة (على سبيل المثال: تخطي المشغل وتشغيل اللعبة مباشرة). مجلد العمل والحفظ السحابي لن يتأثرا.",
       "title": "تغيير الملف التنفيذي: {{game}}",
-      "unavailable": "تعذر قراءة مجلد هذه اللعبة."
+      "unavailable": "تعذر قراءة مجلد هذه اللعبة.",
+      "allFiles": "إظهار كل الملفات"
     },
     "playFrom": "اللعب من",
     "thisDevice": "هذا الجهاز"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "الإضافات {{addons}} (حجم اللعبة غير معروف)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "تطبيق Unifideck نشط.",
     "switchBack": "العودة إلى الإضافة",
     "deleteTitle": "حذف إضافة Unifideck لـ Decky؟",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "يعود كل شيء للعمل بعد إعادة التثبيت.",
     "keepDataOff": "يحذف الاختصارات والصور وتسجيلات الدخول والذاكرة المؤقتة.",
     "uninstallFailed": "لم يُلغَ تثبيت تطبيق Unifideck.",
-    "deletePluginLong": "حذف إضافة Unifideck لـ Decky"
+    "deletePluginLong": "حذف إضافة Unifideck لـ Decky",
+    "switchToApp": "الانتقال إلى تطبيق Unifideck",
+    "switchTitle": "الانتقال إلى تطبيق Unifideck؟",
+    "switchBody": "سيحصل Unifideck على علامة تبويب خاصة به ولن يحتاج إلى Decky. ستبقى ألعابك وملفات الحفظ وتسجيلات الدخول.",
+    "switch": "انتقال",
+    "switchFailed": "لم يُثبَّت تطبيق Unifideck."
   }
 }

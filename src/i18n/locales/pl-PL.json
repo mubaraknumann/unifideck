@@ -553,7 +553,9 @@
       "refreshFailed": "Brak GitHub",
       "reinstalling": "Instalowanie…",
       "releaseGone": "Wydanie usunięte",
-      "updating": "Aktualizowanie…"
+      "updating": "Aktualizowanie…",
+      "installed": "Zaktualizowano",
+      "downloadRunning": "Trwa pobieranie"
     },
     "xboxPcApprove": "Zatwierdź w apce",
     "xboxPcConfirmingDeviceBody": "Weryfikacja",
@@ -1017,7 +1019,8 @@
       "resetButton": "Przywróć domyślne",
       "subtitle": "Wybierz plik uruchamiający tę grę (np. pomiń launcher i uruchom grę bezpośrednio). Katalog roboczy oraz zapisy w chmurze nie zostaną naruszone.",
       "title": "Zmień plik wykonywalny: {{game}}",
-      "unavailable": "Nie można odczytać folderu tej gry."
+      "unavailable": "Nie można odczytać folderu tej gry.",
+      "allFiles": "Pokaż wszystkie pliki"
     },
     "playFrom": "Graj z",
     "thisDevice": "To urządzenie"
@@ -1446,7 +1449,7 @@
     "addonsOnly": "DLC {{addons}} (rozmiar gry nieznany)"
   },
   "standalone": {
-    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/).",
+    "_comment": "active, switchBack: the Unifideck Decky plugin's panel while the Unifideck app is active (src/platform/stepped-aside.tsx). The rest: the app's question whether to delete the plugin, and its settings section (src/standalone/). switch...: the plugin's button for the app (src/platform/SwitchToApp.tsx).",
     "active": "Aplikacja Unifideck jest aktywna.",
     "switchBack": "Wróć do wtyczki",
     "deleteTitle": "Usunąć wtyczkę Decky Unifideck?",
@@ -1462,6 +1465,11 @@
     "keepDataOn": "Po ponownej instalacji wszystko znów działa.",
     "keepDataOff": "Usuwa skróty, grafiki, logowania i pamięć podręczną.",
     "uninstallFailed": "Aplikacja Unifideck nie została odinstalowana.",
-    "deletePluginLong": "Usuń wtyczkę Decky Unifideck"
+    "deletePluginLong": "Usuń wtyczkę Decky Unifideck",
+    "switchToApp": "Przejdź na aplikację Unifideck",
+    "switchTitle": "Przejść na aplikację Unifideck?",
+    "switchBody": "Unifideck dostanie własną kartę i nie będzie już potrzebować Decky. Gry, zapisy i logowania zostają.",
+    "switch": "Przejdź",
+    "switchFailed": "Aplikacja Unifideck nie została zainstalowana."
   }
 }

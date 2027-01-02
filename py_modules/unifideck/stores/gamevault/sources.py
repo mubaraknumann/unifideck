@@ -36,6 +36,8 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 import aiohttp
 
+from .filename import parse_archive_name
+
 if TYPE_CHECKING:
     from unifideck.core.types import Game
 
@@ -63,9 +65,7 @@ class AcquiredArchive:
     path: Path
     title: str
     dir_name: str
-    # Both default False so a source that cannot know says nothing rather
-    # than guessing. Remote is in that position today: the server serves
-    # ``GameVersion.type``, but the library reader does not read it yet.
+    # From the type token in the archive's name. False when it has none.
     prefer_native: bool = False
     is_installer: bool = False
 
@@ -281,10 +281,13 @@ async def _download_archive(
         "[GameVault/remote] Downloaded %s (%d bytes) to %s",
         archive_path.name, downloaded, staging,
     )
+    parsed = parse_archive_name(archive_path.name)
     return AcquiredArchive(
         path=archive_path,
-        title=archive_path.stem,
+        title=parsed.display_title or archive_path.stem,
         dir_name=archive_path.stem,
+        prefer_native=parsed.is_linux,
+        is_installer=parsed.is_installer,
     )
 
 
