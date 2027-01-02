@@ -159,10 +159,6 @@
     "locales": ["de-DE", "nl-NL"],
     "reason": "'Update' is the native word in German and Dutch; shown uppercased."
   },
-  "gameDetailsSettings.simple": {
-    "locales": ["es-ES", "fr-FR"],
-    "reason": "'Simple' is spelled identically in Spanish and French."
-  },
   "confirmModals.later": {
     "locales": ["nl-NL"],
     "reason": "'Later' is the Dutch word."

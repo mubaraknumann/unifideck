@@ -220,6 +220,9 @@
     "deleting": "正在删除...",
     "removeAll": "移除所有 Unifideck 数据"
   },
+  "support": {
+    "title": "支持我们"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (zh-CN).",
     "title": "收集日志",
@@ -822,10 +825,6 @@
     "failedToLoadMetadata": "加载元数据失败",
     "lastSession": "上次游玩：解锁了 {{names}}",
     "collectionsHeader": "所在收藏夹"
-  },
-  "gameDetailsSettings": {
-    "title": "游戏详情页面视图",
-    "simpleLabel": "简洁游戏详情"
   },
   "installLanguageModal": {
     "title": "选择语言",

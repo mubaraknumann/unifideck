@@ -220,6 +220,9 @@
     "deleting": "正在刪除中…",
     "removeAll": "移除所有 Unifideck 資料"
   },
+  "support": {
+    "title": "支持我們"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection（QAM 設定分頁，顯示於 CleanupSection 下方）+ CaptureLogsConfirmModal。按鈕會呼叫 capture_logs RPC，將記錄、狀態檔與診斷報告打包成壓縮檔，存到下載資料夾，方便附加到錯誤回報。Toast 消失後仍會顯示路徑。partialNote 與 partialNote_other 供複數處理；bundleInfo 使用 {{files}}。",
     "title": "收集記錄",
@@ -836,10 +839,6 @@
     "errorOffline": "連接到網際網路以檢視成就。",
     "errorAuth": "登入此遊戲的商店以檢視成就。",
     "errorUnavailable": "此遊戲不支援成就。"
-  },
-  "gameDetailsSettings": {
-    "title": "遊戲詳情頁面視圖",
-    "simpleLabel": "簡潔遊戲詳細資料"
   },
   "collectionSettings": {
     "groupDuplicates": "合併重複項目",

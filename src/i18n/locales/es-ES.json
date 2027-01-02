@@ -220,6 +220,9 @@
     "deleting": "Eliminando...",
     "removeAll": "Quitar todos los datos de Unifideck"
   },
+  "support": {
+    "title": "Apóyanos"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (es-ES).",
     "title": "Capturar registros",
@@ -822,10 +825,6 @@
     "failedToLoadMetadata": "Error al cargar metadatos",
     "lastSession": "Última sesión: desbloqueado {{names}}",
     "collectionsHeader": "En estas colecciones"
-  },
-  "gameDetailsSettings": {
-    "title": "VISTA DE DETALLES DEL JUEGO",
-    "simpleLabel": "Detalles simples del juego"
   },
   "installLanguageModal": {
     "title": "Seleccionar idioma",

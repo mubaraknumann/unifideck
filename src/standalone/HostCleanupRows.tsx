@@ -1,11 +1,11 @@
 /**
- * Settings of the Unifideck app itself: uninstall it, and delete the
- * Unifideck Decky plugin while that is still there.
+ * The Unifideck app's own rows in the Cleanup section: uninstall the app, and
+ * delete the Unifideck Decky plugin while that is still there.
  */
 import { FC, useEffect, useState } from "react";
 import { ButtonItem } from "@decky/ui";
 import { useTranslation } from "react-i18next";
-import { PanelSection, PanelSectionRow } from "../components/shared/QamSection";
+import { PanelSectionRow } from "../components/shared/QamSection";
 import { useToast } from "../hooks/useToast";
 import { isAppRunning } from "../lib/steam-bridge/kit";
 import { headerText, toastText } from "../services/toast-text";
@@ -16,7 +16,7 @@ import {
 } from "./DeletePluginModal";
 import { askToUninstall } from "./UninstallModal";
 
-export const HostSection: FC = () => {
+export const HostCleanupRows: FC = () => {
   const { t } = useTranslation();
   const toast = useToast();
   const [plugin, setPlugin] = useState(false);
@@ -40,7 +40,7 @@ export const HostSection: FC = () => {
     askToUninstall();
   };
   return (
-    <PanelSection title={t("standalone.appSection")}>
+    <>
       {plugin && (
         <PanelSectionRow>
           <ButtonItem layout="below" onClick={askAboutPlugin}>
@@ -53,6 +53,6 @@ export const HostSection: FC = () => {
           {t("standalone.uninstallApp")}
         </ButtonItem>
       </PanelSectionRow>
-    </PanelSection>
+    </>
   );
 };

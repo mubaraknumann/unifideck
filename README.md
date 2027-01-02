@@ -193,6 +193,7 @@ If you want to support development or keep up with releases:
 
 - [Become a GitHub Sponsor](https://github.com/sponsors/mubaraknumann)
 - [Buy me a coffee on Ko-fi](https://ko-fi.com/mubaraknumann)
+- [Donate with PayPal](https://www.paypal.com/ncp/payment/88BRFVJR7BCMG)
 - [Join the Discord](https://discord.gg/s9KVK2jRnp)
 
 ## License

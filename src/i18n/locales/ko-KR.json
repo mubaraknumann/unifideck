@@ -220,6 +220,9 @@
     "deleting": "삭제 중...",
     "removeAll": "Unifideck 데이터 모두 삭제"
   },
+  "support": {
+    "title": "후원하기"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ko-KR).",
     "title": "로그 수집",
@@ -822,10 +825,6 @@
     "failedToLoadMetadata": "메타데이터 로드 실패",
     "lastSession": "지난 세션: {{names}} 달성",
     "collectionsHeader": "포함된 컬렉션"
-  },
-  "gameDetailsSettings": {
-    "title": "게임 상세 화면 레이아웃",
-    "simpleLabel": "간단한 게임 정보"
   },
   "installLanguageModal": {
     "title": "언어 선택",

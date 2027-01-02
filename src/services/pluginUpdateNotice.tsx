@@ -30,7 +30,7 @@ import { unwrapRpcEnvelope } from "../api/useRPC";
 import { setUpdatePending, type UpdateCheckResult } from "../lib/plugin-update";
 
 /** Shared origin with the rest of the plugin's persisted UI state
- *  (`unifideck.lang`, `unifideck:view-mode`, `unifideck:collections.*`). */
+ *  (`unifideck.lang`, `unifideck:collections.*`). */
 const STORAGE_KEY = "unifideck:plugin-update-notice";
 
 const MAX_NOTICES_PER_VERSION = 2;

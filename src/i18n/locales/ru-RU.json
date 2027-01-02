@@ -220,6 +220,9 @@
     "deleting": "Удаление...",
     "removeAll": "Удалить все данные Unifideck"
   },
+  "support": {
+    "title": "Поддержать нас"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (ru-RU).",
     "title": "Сбор журналов",
@@ -822,10 +825,6 @@
     "failedToLoadMetadata": "Не удалось загрузить метаданные",
     "lastSession": "Прошлая сессия: получено {{names}}",
     "collectionsHeader": "Входит в коллекции"
-  },
-  "gameDetailsSettings": {
-    "title": "ВИД СТРАНИЦЫ ИГРЫ",
-    "simpleLabel": "Простые сведения об игре"
   },
   "installLanguageModal": {
     "title": "Выбрать язык",

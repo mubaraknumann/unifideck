@@ -19,6 +19,7 @@ import {
   runFullCleanup,
   type CleanupChoice,
 } from "../../services/full-cleanup";
+import { HostCleanupRows } from "../../platform/HostCleanupRows";
 import { CleanupConfirmModal } from "../modals/CleanupConfirmModal";
 
 export const CleanupSection: FC = () => {
@@ -98,6 +99,7 @@ export const CleanupSection: FC = () => {
           {loading ? t("cleanup.deleting") : t("cleanup.removeAll")}
         </ButtonItem>
       </PanelSectionRow>
+      <HostCleanupRows />
     </PanelSection>
   );
 };

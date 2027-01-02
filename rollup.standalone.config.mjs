@@ -21,8 +21,8 @@ const hostParts = {
     if (/\/platform\/build$/.test(id)) {
       return here("./src/standalone/build.ts");
     }
-    if (/\/platform\/HostSection$/.test(id)) {
-      return here("./src/standalone/HostSection.tsx");
+    if (/\/platform\/HostCleanupRows$/.test(id)) {
+      return here("./src/standalone/HostCleanupRows.tsx");
     }
     if (/\/platform\/installer$/.test(id)) {
       return here("./src/standalone/installer.ts");

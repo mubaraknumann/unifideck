@@ -56,12 +56,12 @@ import {
   XboxPcSection,
   LibrarySync,
   LanguageSelector,
-  GameDetailsViewModeToggle,
   CollectionsToggle,
   StoreOwnershipToggle,
   CleanupSection,
   CaptureLogsSection,
   PluginUpdater,
+  SupportSection,
 } from "../components/settings";
 import { DownloadsTab } from "../components/downloads";
 import { HostSection } from "../platform/HostSection";
@@ -201,20 +201,20 @@ export const QuickAccessPanel: FC = () => {
             bTitleAlreadyLocalized: true,
             content: (
               <>
-                {/* Most used first. Cleanup (irreversible) goes last, below
+                {/* Most used first. Cleanup (irreversible) goes below
                     Capture Logs: users sent to Capture Logs for support no
                     longer pass the delete button on the way. */}
                 <StoreConnections />
                 <LibrarySync />
                 <XboxPcSection />
                 <LanguageSelector />
-                <GameDetailsViewModeToggle />
                 <CollectionsToggle />
                 <StoreOwnershipToggle />
                 <PluginUpdater />
                 <CaptureLogsSection />
                 <CleanupSection />
                 <HostSection />
+                <SupportSection />
               </>
             ),
           },

@@ -11,12 +11,11 @@
  *   4. NavButtons — Store Page / DLC / Community / Points /
  *      Discussions / Guides / Support.
  *
- * No header strip, no cover, no in-panel view-mode toggle: the
- * native Steam header above the panel already shows the hero
- * image and title, and the view-mode toggle lives in the QAM
- * settings tab ({@link GameDetailsViewModeToggle}). When the QAM
- * toggle is set to `compact`, the panel returns null entirely
- * (matches staging's "simple" semantics).
+ * No header strip and no cover: the native Steam header above the
+ * panel already shows the hero image and title.
+ *
+ * Only rendered by the fallback page in `AppDetailsPatch`, when the
+ * native App-Details integration is not active.
  */
 import { FC, useState } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
@@ -24,7 +23,6 @@ import { useTranslation } from "react-i18next";
 import { useGameInfo } from "../../hooks/useGameInfo";
 import { useGameMetadata } from "../../hooks/useGameMetadata";
 import { useDlcLink } from "../../hooks/useDlcLink";
-import { useViewMode } from "../../hooks/useViewMode";
 import { GameInfoCompatRow } from "./GameInfoCompatRow";
 import { GameInfoInfoRow } from "./GameInfoInfoRow";
 import { GameInfoSynopsisSection } from "./GameInfoSynopsisSection";
@@ -74,11 +72,7 @@ export const GameInfoPanel: FC<Props> = ({ appId }) => {
   } = useGameMetadata(appId);
   const { t } = useTranslation();
   const dlcAction = useDlcLink(game);
-  const { mode } = useViewMode();
   const [synopsisOpen, setSynopsisOpen] = useState(false);
-
-  // QAM-driven hide: matches staging's "simple" mode (panel absent).
-  if (mode === "compact") return null;
 
   // A failed metadata read gets a line and Retry; the panel would
   // otherwise stay missing for good with no hint why.

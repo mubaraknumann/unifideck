@@ -220,6 +220,9 @@
     "deleting": "Siliniyor...",
     "removeAll": "Tüm Unifideck verilerini kaldır"
   },
+  "support": {
+    "title": "Bizi destekleyin"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection + CaptureLogsConfirmModal (tr-TR).",
     "title": "Günlükleri topla",
@@ -822,10 +825,6 @@
     "failedToLoadMetadata": "Meta veriler yüklenemedi",
     "lastSession": "Son oturum: {{names}} açıldı",
     "collectionsHeader": "Bu koleksiyonlarda"
-  },
-  "gameDetailsSettings": {
-    "title": "OYUN DETAYLARI GÖRÜNÜMÜ",
-    "simpleLabel": "Basit oyun ayrıntıları"
   },
   "installLanguageModal": {
     "title": "Dil Seçin",

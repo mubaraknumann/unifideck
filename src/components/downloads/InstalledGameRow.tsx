@@ -203,6 +203,7 @@ export const InstalledGameRow: FC<Props> = ({ game, disk, onUninstalled }) => {
         <div
           style={{
             fontSize: 14,
+            fontWeight: 700,
             overflowWrap: "anywhere",
             wordBreak: "break-word",
             lineHeight: 1.3,

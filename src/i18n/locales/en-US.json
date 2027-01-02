@@ -220,6 +220,9 @@
     "deleting": "Deleting...",
     "removeAll": "Remove all Unifideck data"
   },
+  "support": {
+    "title": "Support Us"
+  },
   "captureLogs": {
     "_comment": "CaptureLogsSection (QAM Settings tab, rendered directly below CleanupSection) + CaptureLogsConfirmModal. One button calls the capture_logs RPC, which zips every log, state file and diagnostic report into the user's Downloads folder so it can be attached to a bug report. The returned path is kept on screen after the toast expires, rendered dir=ltr with word-break so a long POSIX path stays readable in a ~300px row. partialNote is genuinely pluralised via {{count}}, so both forms must exist; bundleInfo uses {{files}} instead to stay out of i18next's plural machinery.",
     "title": "Capture Logs",
@@ -836,10 +839,6 @@
     "errorOffline": "Connect to the internet to view achievements.",
     "errorAuth": "Sign in to this game's store to view achievements.",
     "errorUnavailable": "Achievements aren't available for this game."
-  },
-  "gameDetailsSettings": {
-    "title": "GAME DETAILS VIEW",
-    "simpleLabel": "Simple game details"
   },
   "collectionSettings": {
     "groupDuplicates": "Group duplicates",
