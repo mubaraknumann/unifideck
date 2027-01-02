@@ -30,6 +30,7 @@ import collections
 import logging
 import os
 import re
+import time
 from collections.abc import Mapping
 from typing import Any
 
@@ -97,38 +98,35 @@ def dead_config_link(env: Mapping[str, str]) -> str | None:
 
 
 def repair_dead_config_link(env: Mapping[str, str]) -> bool:
-    """Delete legendary's config link if it's not pointing to anything.
+    """Move legendary's config link aside if it's not pointing to anything.
 
-    legendary makes a fresh config folder on its next run, so you only
-    have to sign in again. The only time a link is deleted is when it's
-    pointed at a directory that doesn't exist.
+    legendary makes a fresh config folder on its next run. The link is
+    renamed, never deleted: a link into a drive that isn't mounted looks
+    just as dead, and its sign-in and install records are still there.
 
-    Returns True when legendary can start in the case that either nothing
-    was wrong to begin with, or we fixed it), False when the problematic
-    symlink is still there.
+    Returns True when legendary can start (nothing was wrong, or the link
+    was moved), False when the dead link is still in the way.
     """
     dead = dead_config_link(env)
     if dead is None:
         return True
+    backup = f"{dead}.broken-{time.time_ns()}"
     try:
         target = os.readlink(dead)
-    except OSError:
-        target = "?"
-    try:
-        # Check again right before deleting, in case it changed.
-        if os.path.islink(dead) and not os.path.exists(dead):
-            os.unlink(dead)
+        os.rename(dead, backup)
     except OSError as error:
         logger.warning(
-            "[epic_auth] legendary config dir %s is a dead symlink (-> %s) "
-            "and couldn't be removed: %s. Remove it by hand, then sign in again.",
-            dead, target, error,
+            "[epic_auth] legendary config dir %s is a dead symlink and "
+            "couldn't be moved aside: %s. Epic can't sign in until it is "
+            "removed by hand.",
+            dead, error,
         )
         return False
     logger.warning(
-        "[epic_auth] removed dead legendary config symlink %s (-> %s); "
-        "legendary will make a fresh one",
-        dead, target,
+        "[epic_auth] legendary config dir %s was a dead symlink (-> %s); "
+        "moved it to %s. legendary will make a fresh folder, so Epic needs "
+        "a new sign-in",
+        dead, target, backup,
     )
     return True
 
@@ -158,8 +156,8 @@ class EpicAuthFlow:
                 error="legendary_not_found",
                 store="epic",
             )
-        # Failing symlink means legendary won't start, instead of a vague
-        # "no OAuth URL" later on. Delete it, give up it it fails.
+        # legendary can't start with a dead config link. Move it aside, or
+        # say so here instead of a vague "no OAuth URL" later on.
         if not repair_dead_config_link(clean_cli_env()):
             await self._bus.emit(
                 Events.STORE_AUTH_FAILED,
