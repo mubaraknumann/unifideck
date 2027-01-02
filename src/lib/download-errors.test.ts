@@ -125,6 +125,10 @@ describe("friendlyDownloadError — bare backend codes", () => {
       "ea_claim_failed: EA refused the claim: NotFreeOrNoAppropriateSubscriptionError",
       "errors.download.eaClaimFailed",
     ],
+    // EA: no saved session reads as a sign-in problem; any other maxima-cli
+    // failure is a failed download, never a disk write.
+    ["ea_not_signed_in", "errors.download.authExpired"],
+    ["ea_install_failed: ERROR - Native(Wine(Fetch))", "errors.download.generic"],
   ])("maps %s", (raw, key) => {
     expect(friendlyDownloadError(raw, t)).toBe(key);
   });

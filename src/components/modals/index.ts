@@ -8,6 +8,7 @@
  *  - CloudSaveConflictModal   (cloud save resolution)
  *  - LanguageSelectModal      (multi-language installs: GOG, Epic)
  *  - DlcSelectModal           (Xbox PC DLC: install picker and the DLC button)
+ *  - ToggleListModal          (shared multi-select picker: Xbox PC DLC, Epic optional components)
  *  - GameVaultConnectModal    (remote server vs local vault chooser)
  *  - GameVaultLocalVaultModal (local vault folder setup)
  *  - ForceSyncModal           (force-sync artwork picker)
@@ -26,6 +27,7 @@ export { UninstallConfirmModal } from "./UninstallConfirmModal";
 export { CloudSaveConflictModal } from "./CloudSaveConflictModal";
 export { LanguageSelectModal } from "./LanguageSelectModal";
 export { DlcSelectModal } from "./DlcSelectModal";
+export { ToggleListModal } from "./ToggleListModal";
 export { GameVaultConnectModal } from "./GameVaultConnectModal";
 export { GameVaultCredentialsModal } from "./GameVaultCredentialsModal";
 export { GameVaultLocalVaultModal } from "./GameVaultLocalVaultModal";

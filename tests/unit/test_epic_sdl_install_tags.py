@@ -233,9 +233,9 @@ def test_no_requested_language_defaults_to_english() -> None:
     assert sdl.select_install_tags(data, None) == ["", "voice_en"]
 
 
-def test_non_language_extras_are_always_included() -> None:
+def test_non_language_extras_are_all_included_when_never_asked() -> None:
     tags = sdl.select_install_tags(_WITH_EXTRA, "fr-FR")
-    assert "chunk10optional" in tags  # HD textures: taken unconditionally
+    assert "chunk10optional" in tags  # HD textures: no picker choice saved
     assert "voice_fr" in tags
     assert "voice_de" not in tags  # other languages skipped
 

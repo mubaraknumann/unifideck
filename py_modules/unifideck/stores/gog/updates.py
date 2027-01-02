@@ -21,6 +21,7 @@ from typing import Any, cast
 
 from unifideck.core.native_entry import gog_linux_start_script
 from unifideck.core.types import Result
+from unifideck.stores.shared.dlc import gogdl_dlc_flags
 
 from . import linux_updates
 from .config import GOGConfig
@@ -339,6 +340,7 @@ class GOGUpdatesChecker:
                 install_path,
                 "--platform",
                 platform,
+                *gogdl_dlc_flags(game_id),
             ]
             proc = await asyncio.create_subprocess_exec(
                 *cmd,

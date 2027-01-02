@@ -1,6 +1,6 @@
 """Whether this machine can run an Easy Anti-Cheat Linux v2 game.
 
-Epic's EAC Linux v2 (December 2026, Fortnite first) runs a game under Proton
+Epic's EAC Linux v2 (December 2026) runs a game under Proton
 only on a host it can attest:
 
 * Secure Boot on, with the distro's keys;

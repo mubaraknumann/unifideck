@@ -17,12 +17,15 @@ from pathlib import Path
 from unifideck.launcher.proton.infrastructure.core import ProtonLaunchPlan
 from unifideck.launcher.proton.infrastructure.prefix_layout import (
     normalize_prefix_root,
+    resolve_registry_prefix,
 )
 from unifideck.launcher.proton.infrastructure.setup_env import build_setup_env
 from unifideck.launcher.proton.infrastructure.umu_runtime import (
     UMU_TIMEOUT_RC,
     run_umu_with_retry,
 )
+
+from .vcruntime_version import format_version, reg_runtime_version
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +51,11 @@ _VCRUNTIME_TIMEOUT_SECONDS = 120.0
 #
 # Name keeps the ``.unifideck_vcreg_`` prefix so ``prefix_init``'s
 # ``_clear_stale_compat_markers`` still matches it on a fresh createprefix.
-_MARKER_NAME = ".unifideck_vcreg_v3.done"
+#
+# v4: v3 imported a 14.29 stamp over the real vcrun2022 14.44 keys, which
+# fails Unreal Engine 5.2+'s minimum-version check. Bumping the name makes
+# every v3 prefix re-evaluate once and get the corrected, never-lower stamp.
+_MARKER_NAME = ".unifideck_vcreg_v4.done"
 
 
 def _prefix_root(plan: ProtonLaunchPlan) -> Path:
@@ -104,6 +111,45 @@ def vcruntime_fix_pending(plan: ProtonLaunchPlan) -> bool:
     return body != _prefix_proton_stamp(plan, prefix_root)
 
 
+def _read_text(path: Path) -> str:
+    """File text, or ``""`` when it cannot be read."""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _prefix_already_current(prefix_root: Path, reg_file: Path) -> bool:
+    """Whether the prefix's own runtime key is at least the bundled one.
+
+    The real vcredist installer (winetricks ``vcrun2022``) writes the key
+    with its true version. Importing our fixed stamp over a newer one is a
+    downgrade, and Unreal's bootstrap rejects a version below its floor.
+    Unknown bundled version means "import", the pre-existing behaviour.
+    """
+    bundled = reg_runtime_version(_read_text(reg_file))
+    if bundled is None:
+        return False
+    system_reg = resolve_registry_prefix(prefix_root) / "system.reg"
+    present = reg_runtime_version(_read_text(system_reg))
+    if present is None or present < bundled:
+        return False
+    logger.info(
+        "[compat.vcruntime] prefix runtime already %s (bundled %s), not importing",
+        format_version(present), format_version(bundled),
+    )
+    return True
+
+
+def _write_marker(prefix_root: Path, stamp: str) -> None:
+    """Record that the keys are in place for this prefix stamp."""
+    _drop_legacy_markers(prefix_root)
+    try:
+        (prefix_root / _MARKER_NAME).write_text(stamp, encoding="utf-8")
+    except OSError as e:
+        logger.debug("[compat.vcruntime] marker write failed: %s", e)
+
+
 def _wine_z_path(linux_path: Path) -> str:
     """Map an absolute Linux path to its Wine ``Z:`` drive path.
 
@@ -130,7 +176,9 @@ async def apply_vcruntime_fix(plan: ProtonLaunchPlan) -> bool:
     proton_name = plan.state.proton_tool_id or "unknown"
     if not vcruntime_fix_pending(plan):
         return False
-    marker = prefix_root / _MARKER_NAME
+    if _prefix_already_current(prefix_root, reg_file):
+        _write_marker(prefix_root, _prefix_proton_stamp(plan, prefix_root))
+        return False
 
     # Shared setup-helper env: GAMEID=umu-0 and PROTON_VERB=run (the inherited
     # ``waitforexitandrun`` would deadlock against the wineserver left by the
@@ -162,11 +210,7 @@ async def apply_vcruntime_fix(plan: ProtonLaunchPlan) -> bool:
         # the post-upgrade stamp is what makes the next launch a no-op instead
         # of re-importing forever.
         stamp = _prefix_proton_stamp(plan, prefix_root)
-        _drop_legacy_markers(prefix_root)
-        try:
-            marker.write_text(stamp, encoding="utf-8")
-        except OSError as e:
-            logger.debug("[compat.vcruntime] marker write failed: %s", e)
+        _write_marker(prefix_root, stamp)
         logger.info(
             "[compat.vcruntime] imported for proton=%s (prefix stamp %s)",
             proton_name, stamp,

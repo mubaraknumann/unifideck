@@ -1,11 +1,18 @@
 /**
- * The claim gate's two predicates: which games open the claim page, and
- * which `install_game` errors mean "claim it first".
+ * The claim gate's two predicates (which games open the claim page, which
+ * `install_game` errors mean "claim it first"), and the claim flow reading
+ * the real `{success, error, data}` RPC envelope.
  */
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@decky/api", () => ({ call: vi.fn() }));
 vi.mock("@decky/ui", () => ({ showModal: vi.fn(), ConfirmModal: () => null }));
+vi.mock("../../lib/steam-bridge/shortcut-types", () => ({
+  watchAppStopped: (_appId: number, cb: () => void) => {
+    queueMicrotask(cb);
+    return () => {};
+  },
+}));
 vi.mock("./StorefrontLauncher", () => ({
   BROWSER_MISSING: "edge_not_installed",
   openStorefrontWindow: vi.fn(),
@@ -30,5 +37,31 @@ describe("isClaimRequiredError", () => {
     [undefined, false],
   ])("%s → %s", (error, expected) => {
     expect(isClaimRequiredError(error)).toBe(expected);
+  });
+});
+
+describe("claimBeforeInstall with the real RPC envelope", () => {
+  it("reads `claimed` from the envelope's data", async () => {
+    const { call } = await import("@decky/api");
+    const { showModal } = await import("@decky/ui");
+    const launcher = await import("./StorefrontLauncher");
+    const { envelope } = await import("../../test-support/rpc-envelope");
+    const mockedCall = vi.mocked(call);
+    mockedCall
+      .mockResolvedValueOnce(envelope({ url: "u", bundle_title: "Bundle" }))
+      .mockResolvedValueOnce(envelope({ url: "u", bundle_title: "Bundle" }))
+      .mockResolvedValueOnce(envelope({ claimed: true }));
+    vi.mocked(showModal).mockImplementation((el) => {
+      const props = (el as { props: { onConfirm: () => void } }).props;
+      queueMicrotask(() => props.onConfirm());
+      return { Close: vi.fn() } as never;
+    });
+    vi.mocked(launcher.openStorefrontWindow).mockResolvedValue({
+      success: true,
+      app_id: 7,
+    } as never);
+    const { claimBeforeInstall } = await import("./claim-flow");
+    const game = { store: "itch", store_game_id: "1", title: "G" } as never;
+    expect(await claimBeforeInstall(game)).toEqual({ success: true });
   });
 });

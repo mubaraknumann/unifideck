@@ -281,6 +281,15 @@ async def test_a_failed_install_keeps_no_record(home: Path) -> None:
     assert read_record(_GAME_ID) is None
 
 
+async def test_an_install_without_an_ea_session_says_sign_in(home: Path) -> None:
+    final = "ERROR - [maxima-cli/src/main.rs:283] - Not signed in: Not signed in"
+    cli_path, _ = _fake_cli(home, rc=1, final=final)
+    installer = EAInstaller(MaximaCli(cli_path), AsyncMock(return_value=_ENTRY))
+    result = await installer.install(_GAME_ID, str(home / "Games"), None)
+    assert not result.success
+    assert result.error == "ea_not_signed_in"
+
+
 async def test_an_ea_play_game_is_claimed_before_its_first_download(home: Path) -> None:
     cli_path, calls = _fake_cli(home)
     entry = {**_ENTRY, "ownership": [], "claimable": True}

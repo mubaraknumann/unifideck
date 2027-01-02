@@ -365,6 +365,8 @@ export interface StoreInfo {
   supports_achievements: boolean;
   supports_cloud_saves: boolean;
   has_language_picker: boolean;
+  /** Install modal + game page DLC picker (backend `DLC_PICKER_STORES`). */
+  has_dlc_picker: boolean;
   has_browser_storefront: boolean;
   /** The game menu offers "Change executable…" (backend `EXE_OVERRIDE_STORES`). */
   supports_exe_override: boolean;
@@ -376,6 +378,7 @@ export type StoreCapability =
   | "supports_achievements"
   | "supports_cloud_saves"
   | "has_language_picker"
+  | "has_dlc_picker"
   | "has_browser_storefront"
   | "supports_exe_override"
   | "client_runs_in_prefix";

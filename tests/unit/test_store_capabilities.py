@@ -148,6 +148,7 @@ def test_capability_flags_covers_every_set() -> None:
         "supports_achievements": True,
         "supports_cloud_saves": True,
         "has_language_picker": True,
+        "has_dlc_picker": True,
         "has_browser_storefront": True,
         "supports_exe_override": True,
     }
