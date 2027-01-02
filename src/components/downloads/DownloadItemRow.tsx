@@ -109,7 +109,7 @@ export const DownloadItemRow: FC<Props> = ({ item, variant, game }) => {
         <span
           style={{
             flex: 1,
-            fontWeight: 500,
+            fontSize: 14,
             minWidth: 0,
             overflow: "hidden",
             textOverflow: "ellipsis",

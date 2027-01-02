@@ -5,8 +5,8 @@
 import { FC, useState } from "react";
 import { DialogButton } from "@decky/ui";
 import { useTranslation } from "react-i18next";
-import { FaGamepad } from "react-icons/fa";
 import { PanelSection } from "../components/shared/QamSection";
+import { UnifideckIcon } from "../components/shared/UnifideckIcon";
 import { initI18n } from "../i18n";
 import { checkSteppedAside, switchToPlugin } from "./active-host";
 
@@ -39,7 +39,7 @@ export function steppedAsidePlugin() {
     name: "Unifideck",
     titleView: <div>Unifideck</div>,
     content: <SteppedAsidePanel />,
-    icon: <FaGamepad />,
+    icon: <UnifideckIcon />,
     onDismount: () => undefined,
   };
 }

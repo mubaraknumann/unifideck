@@ -95,6 +95,7 @@ Installed games are playable immediately after install. The Steam restart is sti
 - **[Architecture & Build](docs/architecture.md)** - The layered backend, EventBus, RPC mixins, and build flow.
 - **[Ubisoft Store Spec](docs/ubisoft-store-spec.md)** - How the Ubisoft Connect integration works end to end.
 - **[UI Injection](docs/ui-injection.md)** & **[Steam UI Patching Reference](docs/STEAM_UI_PATCHING_REFERENCE.md)** - How Unifideck patches Steam's React UI.
+- **[Branding Guide](docs/branding.md)** - The logo files, colours, and how to use them.
 - **[CONTRIBUTING](CONTRIBUTING.md)** - PR process and contribution guidelines.
 
 ## Known Limitations

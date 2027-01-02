@@ -10,7 +10,7 @@
  * whole gamepad UI down. So all of them must be found, or toasts stay off.
  */
 import type { ComponentType, ReactNode } from "react";
-import { FaGamepad } from "react-icons/fa";
+import { UnifideckIcon } from "../components/shared/UnifideckIcon";
 import { viteModules } from "../lib/steam-bridge/steam-modules";
 
 const TOAST_TYPE = 21828;
@@ -111,7 +111,7 @@ function toastComponent(parts: ReturnType<typeof findParts>) {
   if (!Popup) return null;
   const UnifideckToast = ({ location, group, onDismiss }: ToastProps) => {
     const { data, rtCreated, bNewIndicator } = group.notifications[0];
-    const logo = data.logo ?? data.icon ?? <FaGamepad />;
+    const logo = data.logo ?? data.icon ?? <UnifideckIcon />;
     const body = data.subtext ? (
       <>
         {data.body}

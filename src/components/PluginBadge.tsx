@@ -24,9 +24,9 @@
  * flash an un-badged icon each time.
  */
 import { FC, useSyncExternalStore } from "react";
-import { FaGamepad } from "react-icons/fa";
 import { getUpdatePending, subscribeUpdatePending } from "../lib/plugin-update";
 import { UI } from "../lib/ui-colors";
+import { UnifideckIcon } from "./shared/UnifideckIcon";
 
 /** Subscribe to the pending-update store in `lib/plugin-update.ts`.
  *  The hook lives here, not there, so that module stays free of any
@@ -63,7 +63,7 @@ export const PluginIcon: FC = () => {
   const pending = useUpdatePending();
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
-      <FaGamepad />
+      <UnifideckIcon />
       {pending && <UpdateDot />}
     </span>
   );
