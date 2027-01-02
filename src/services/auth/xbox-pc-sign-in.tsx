@@ -146,7 +146,7 @@ function finishSignIn(status: XboxPcStatus | null): boolean {
     toastXboxPcError("sign-in", outcome?.error);
     return false;
   }
-  xboxPcToast(toastText("toasts.xboxPcSignedInBody"));
+  xboxPcToast(toastText("toasts.xboxPcSignedInBody"), "success");
   syncAfterXboxPc();
   return true;
 }

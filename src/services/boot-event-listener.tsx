@@ -95,6 +95,7 @@ export function startBootEventListener(): () => void {
         title: headerText("toasts.header.xboxLibrary"),
         body: toastText(key),
         duration: resolveToastDuration(undefined, "warning"),
+        severity: "warning",
       });
     }),
   );

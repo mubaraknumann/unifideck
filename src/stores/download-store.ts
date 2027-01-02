@@ -270,6 +270,8 @@ class DownloadStoreImpl {
           : headerText("toasts.header.download"),
         body: downloadErrorToast(error),
         duration: 7500,
+        severity: "error",
+        ...(title ? { gameTitle: title } : {}),
       });
     };
 

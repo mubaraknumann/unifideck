@@ -10,17 +10,19 @@ import { prepareForSync } from "../../lib/steam-bridge/prepare-sync";
 import { xboxPcErrorToast } from "../../lib/xbox-pc-errors";
 import { toastText, headerText, type ToastString } from "../toast-text";
 import { showToast } from "../show-toast";
+import type { ToastSeverity } from "../toast-art";
 import { xboxPcStore } from "../../stores/xbox-pc-store";
 import { XboxPcNoticeModal } from "../../components/modals/XboxPcNoticeModal";
 import { linkXboxPc } from "./xbox-pc-link";
 import type { StoreId, XboxPcStatus } from "../../types/api";
 
 /** An Xbox PC toast: `body` under the shared Xbox PC header. */
-export function xboxPcToast(body: ToastString): void {
+export function xboxPcToast(body: ToastString, severity?: ToastSeverity): void {
   showToast({
     title: headerText("toasts.header.xboxPc"),
     body,
     duration: 7000,
+    ...(severity ? { severity } : {}),
   });
 }
 
@@ -33,7 +35,7 @@ export function toastXboxPcError(
   code: string | undefined,
 ): void {
   console.error(`[XboxPc] ${context} failed:`, code);
-  xboxPcToast(xboxPcErrorToast(code));
+  xboxPcToast(xboxPcErrorToast(code), "error");
 }
 
 /**
@@ -87,7 +89,7 @@ export async function enableXboxPc(status: XboxPcStatus): Promise<boolean> {
   }
   if (!r.data?.xcloud_signed_in) {
     // Nothing to link yet: connecting Microsoft runs `linkXboxPc`.
-    xboxPcToast(toastText("toasts.xboxPcError.microsoftRequired"));
+    xboxPcToast(toastText("toasts.xboxPcError.microsoftRequired"), "error");
   } else if (r.data.account?.state === "signed_in") {
     // A saved sign-in still needs the components (downloaded on first use)
     // before the library can be read.

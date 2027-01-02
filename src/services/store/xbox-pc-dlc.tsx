@@ -34,6 +34,7 @@ function failed(error: string | null | undefined): void {
     title: headerText("toasts.header.xboxPc"),
     body: downloadErrorToast(error ?? undefined),
     duration: 7000,
+    severity: "error",
   });
 }
 

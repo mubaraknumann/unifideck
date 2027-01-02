@@ -103,6 +103,7 @@ function report(state: Status["state"], reason: string): void {
     title: headerText("toasts.header.unifideckUpdate"),
     body: toastText(message),
     duration: 8000,
+    severity: state === "done" ? "success" : "error",
   });
 }
 

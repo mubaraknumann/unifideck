@@ -64,6 +64,7 @@ function notifyBackendUnavailable(): void {
     title: headerText("toasts.header.unifideck"),
     body: toastText("toasts.backendUnavailableMessage"),
     duration: 8000,
+    severity: "error",
   });
 }
 

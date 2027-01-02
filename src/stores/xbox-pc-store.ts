@@ -36,6 +36,7 @@ import {
   type ToastString,
 } from "../services/toast-text";
 import { showToast } from "../services/show-toast";
+import type { ToastSeverity } from "../services/toast-art";
 import type { XboxPcStatus } from "../types/api";
 
 // ── Snapshot type ────────────────────────────────────────
@@ -114,11 +115,12 @@ function sameStatus(a: XboxPcStatus | null, b: XboxPcStatus | null): boolean {
 }
 
 /** An Xbox PC store toast. */
-function notify(body: ToastString): void {
+function notify(body: ToastString, severity?: ToastSeverity): void {
   showToast({
     title: headerText("toasts.header.xboxPc"),
     body,
     duration: 7000,
+    ...(severity ? { severity } : {}),
   });
 }
 
@@ -262,13 +264,13 @@ class XboxPcStoreImpl {
       // A full runtime needs no toast: the sign-in toast follows. One that
       // lacks features says so, since the user loses them (rule 8).
       const missing = degradedToast(next.runtime.degraded);
-      if (missing) notify(missing);
+      if (missing) notify(missing, "warning");
     } else if (next.runtime.state === "failed") {
       console.error(
         "[XboxPcStore] component install failed:",
         next.runtime.error,
       );
-      notify(xboxPcErrorToast(next.runtime.error));
+      notify(xboxPcErrorToast(next.runtime.error), "error");
     }
   }
 
@@ -280,7 +282,7 @@ class XboxPcStoreImpl {
   /** Say why a working sign-in is gone (rule 8); the window itself may not open. */
   private _announceReset(prev: XboxPcStatus | null, next: XboxPcStatus): void {
     if (next.account.reset && !prev?.account.reset) {
-      notify(toastText("toasts.syncSkipped.xboxPcSignInNeeded"));
+      notify(toastText("toasts.syncSkipped.xboxPcSignInNeeded"), "warning");
     }
   }
 

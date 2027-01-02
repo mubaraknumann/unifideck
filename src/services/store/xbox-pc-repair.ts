@@ -25,6 +25,7 @@ export async function repairXboxPcGame(gameId: string): Promise<boolean> {
     title: headerText("toasts.header.gameRepair"),
     body: downloadErrorToast(r.error),
     duration: 7000,
+    severity: "error",
   });
   return false;
 }

@@ -8,7 +8,7 @@
  *
  * `i18n_title_key` is the header (a `toasts.header.*` key naming the
  * feature) and `i18n_key` the body. The action's label, when the toast is
- * clickable, is the subtext.
+ * clickable, follows the body.
  */
 import type { ToastActionPayload } from "../types/events";
 import { resolveToastAction } from "./toast-action";
@@ -47,6 +47,7 @@ export function showStageToast(payload: ToastActionPayload): void {
     params,
   );
 
+  const severity = payload.severity === "info" ? undefined : payload.severity;
   const onClick = resolveToastAction(payload.action);
   const labelKey = payload.action?.i18n_label_key;
   showToast({
@@ -55,5 +56,7 @@ export function showStageToast(payload: ToastActionPayload): void {
     ...(onClick && labelKey ? { subtext: backendToastText(labelKey) } : {}),
     duration: resolveToastDuration(payload.duration_ms, payload.severity),
     ...(onClick ? { onClick } : {}),
+    ...(severity ? { severity } : {}),
+    ...(payload.game_title ? { gameTitle: payload.game_title } : {}),
   });
 }

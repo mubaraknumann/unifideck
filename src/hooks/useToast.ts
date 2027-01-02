@@ -10,12 +10,13 @@ import { useCallback } from "react";
 import { DEFAULT_DURATION, ERROR_DURATION } from "../services/toast-duration";
 import { type ToastHeader, type ToastString } from "../services/toast-text";
 import { showToast } from "../services/show-toast";
+import type { ToastSeverity } from "../services/toast-art";
 
 interface ToastOptions {
   duration?: number;
   body?: ToastString;
   onClick?: () => void;
-  severity?: "success" | "error";
+  severity?: ToastSeverity;
 }
 
 /**

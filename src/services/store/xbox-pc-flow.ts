@@ -27,7 +27,7 @@ export async function runXboxPcSetup(): Promise<boolean> {
     await xboxPcStore.refresh();
   }
   if (xboxPcStore.getSnapshot().status?.xcloud_signed_in === false) {
-    xboxPcToast(toastText("toasts.xboxPcError.microsoftRequired"));
+    xboxPcToast(toastText("toasts.xboxPcError.microsoftRequired"), "error");
     return false;
   }
   // The link can finish on the backend alone. An install needs the runtime too.

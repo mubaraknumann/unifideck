@@ -10,7 +10,7 @@
  * whole gamepad UI down. So all of them must be found, or toasts stay off.
  */
 import type { ComponentType, ReactNode } from "react";
-import { UnifideckIcon } from "../components/shared/UnifideckIcon";
+import { ErrorBoundary } from "@decky/ui";
 import { viteModules } from "../lib/steam-bridge/steam-modules";
 
 const TOAST_TYPE = 21828;
@@ -21,7 +21,6 @@ const POPUP = 1;
 export interface ToastInput {
   title: ReactNode;
   body?: ReactNode;
-  subtext?: ReactNode;
   icon?: ReactNode;
   logo?: ReactNode;
   duration?: number;
@@ -111,21 +110,13 @@ function toastComponent(parts: ReturnType<typeof findParts>) {
   if (!Popup) return null;
   const UnifideckToast = ({ location, group, onDismiss }: ToastProps) => {
     const { data, rtCreated, bNewIndicator } = group.notifications[0];
-    const logo = data.logo ?? data.icon ?? <UnifideckIcon />;
-    const body = data.subtext ? (
-      <>
-        {data.body}
-        <div style={{ opacity: 0.8 }}>{data.subtext}</div>
-      </>
-    ) : (
-      data.body
-    );
+    const { logo, icon, title, body } = data;
     if (location === POPUP || !Row || !RowHeader || !RowBody) {
       return (
         <Popup
           logo={logo}
-          icon={data.logo ? data.icon : undefined}
-          title={data.title}
+          icon={icon}
+          title={title}
           body={body}
           onActivate={data.onClick}
           onDismiss={onDismiss}
@@ -140,8 +131,8 @@ function toastComponent(parts: ReturnType<typeof findParts>) {
         bNewIndicator={bNewIndicator}
       >
         <RowHeader
-          icon={data.icon}
-          title={data.title}
+          icon={icon}
+          title={title}
           location={location}
           timestamp={rtCreated}
         />
@@ -149,7 +140,14 @@ function toastComponent(parts: ReturnType<typeof findParts>) {
       </Row>
     );
   };
-  return UnifideckToast;
+  // Steam draws every toast in one window: an error in ours would close it
+  // for all of them until Steam restarts.
+  const SafeToast = (props: ToastProps) => (
+    <ErrorBoundary>
+      <UnifideckToast {...props} />
+    </ErrorBoundary>
+  );
+  return SafeToast;
 }
 
 let mounted = false;
@@ -206,7 +204,8 @@ export function sendToast(input: ToastInput): void {
         tray.unshift({ eType: TOAST_TYPE, notifications: [notification] }),
     },
     {
-      nNotificationID: store.m_nNextTestNotificationID++,
+      // The name Steam uses: it finds the toast to expire by this id.
+      notificationID: store.m_nNextTestNotificationID++,
       bNewIndicator: true,
       rtCreated: Math.floor(Date.now() / 1000),
       eType: TOAST_TYPE,
