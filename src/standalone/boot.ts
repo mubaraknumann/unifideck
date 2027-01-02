@@ -132,10 +132,7 @@ export async function start(config: HostConfig): Promise<unknown> {
   if (config.decky) await deckyStarted();
   if (config.decky && config.plugin) await pluginAside();
   if (steam.webpackChunksteamui) {
-    throw new Error(
-      "this Steam version is not supported by the Unifideck app yet: it needs " +
-        "the Steam beta with the new UI build",
-    );
+    throw new Error("Steam is out of date: update it to use the Unifideck app");
   }
   const began = performance.now();
   await steamModules.initModules(resolveScope);

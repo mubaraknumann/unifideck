@@ -7,7 +7,7 @@ import re
 
 import pytest
 import vdf
-from unifideck_host import cli, handover, paths
+from unifideck_host import handover, paths
 from unifideck_host.handover import Handover, HandoverError
 
 ACCOUNT = "225630054"
@@ -201,23 +201,3 @@ def test_unreadable_file_is_never_taken_for_an_empty_one(device):
     with pytest.raises(HandoverError):
         handover.launcher_rows(device.file)
     assert _run(device) == 0
-
-
-def test_removing_the_standalone_moves_the_shortcuts_back(device, monkeypatch, capsys):
-    _run(device)
-
-    async def back():
-        return await handover.move_shortcuts(
-            device, handover.own_launcher(), handover.plugin_launcher())
-    monkeypatch.setattr(cli, "_move_back", back)
-    assert cli._free_shortcuts() is True
-    assert handover.uses_folder(paths.INSTALLED_APP) == 0
-    assert handover.uses_folder(paths.PLUGIN) == 3
-
-
-def test_the_standalone_stays_when_it_is_all_the_games_have(device, capsys):
-    _run(device)
-    asyncio.run(handover.delete_plugin(device))
-    assert cli._free_shortcuts() is False
-    assert "Install the Unifideck Decky plugin first" in capsys.readouterr().out
-    assert cli.switch_to_plugin() == 5

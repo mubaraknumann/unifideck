@@ -1453,7 +1453,15 @@
     "deleteBody": "De Unifideck-app is klaar. Je games, saves en aanmeldingen blijven.",
     "deletePlugin": "Plugin verwijderen",
     "keepPlugin": "Plugin behouden",
-    "pluginSection": "Unifideck Decky-plugin",
-    "deleteFailed": "De plugin is niet verwijderd."
+    "deleteFailed": "De plugin is niet verwijderd.",
+    "appSection": "Unifideck-app",
+    "uninstallApp": "Unifideck-app verwijderen",
+    "uninstallTitle": "Unifideck-app verwijderen?",
+    "uninstall": "Verwijderen",
+    "keepData": "Mijn gegevens bewaren",
+    "keepDataOn": "Na opnieuw installeren werkt alles weer.",
+    "keepDataOff": "Verwijdert snelkoppelingen, afbeeldingen, aanmeldingen en cache.",
+    "uninstallFailed": "De Unifideck-app is niet verwijderd.",
+    "deletePluginLong": "Unifideck Decky-plugin verwijderen"
   }
 }

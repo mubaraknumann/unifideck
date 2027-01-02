@@ -1453,7 +1453,15 @@
     "deleteBody": "O app Unifideck está pronto. Seus jogos, saves e logins ficam.",
     "deletePlugin": "Excluir plugin",
     "keepPlugin": "Manter plugin",
-    "pluginSection": "Plugin do Decky do Unifideck",
-    "deleteFailed": "O plugin não foi excluído."
+    "deleteFailed": "O plugin não foi excluído.",
+    "appSection": "App Unifideck",
+    "uninstallApp": "Desinstalar o app Unifideck",
+    "uninstallTitle": "Desinstalar o app Unifideck?",
+    "uninstall": "Desinstalar",
+    "keepData": "Manter meus dados",
+    "keepDataOn": "Tudo volta a funcionar ao reinstalar.",
+    "keepDataOff": "Exclui atalhos, imagens, logins e cache.",
+    "uninstallFailed": "O app Unifideck não foi desinstalado.",
+    "deletePluginLong": "Excluir plugin do Decky do Unifideck"
   }
 }

@@ -1453,7 +1453,15 @@
     "deleteBody": "Unifideck 앱이 준비되었습니다. 게임, 저장 데이터, 로그인은 유지됩니다.",
     "deletePlugin": "플러그인 삭제",
     "keepPlugin": "플러그인 유지",
-    "pluginSection": "Unifideck Decky 플러그인",
-    "deleteFailed": "플러그인이 삭제되지 않았습니다."
+    "deleteFailed": "플러그인이 삭제되지 않았습니다.",
+    "appSection": "Unifideck 앱",
+    "uninstallApp": "Unifideck 앱 제거",
+    "uninstallTitle": "Unifideck 앱을 제거할까요?",
+    "uninstall": "제거",
+    "keepData": "내 데이터 유지",
+    "keepDataOn": "다시 설치하면 모두 그대로 작동합니다.",
+    "keepDataOff": "바로가기, 이미지, 로그인, 캐시를 삭제합니다.",
+    "uninstallFailed": "Unifideck 앱이 제거되지 않았습니다.",
+    "deletePluginLong": "Unifideck Decky 플러그인 삭제"
   }
 }

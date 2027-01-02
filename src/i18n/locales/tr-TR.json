@@ -1453,7 +1453,15 @@
     "deleteBody": "Unifideck uygulaması hazır. Oyunların, kayıtların ve oturumların kalır.",
     "deletePlugin": "Eklentiyi sil",
     "keepPlugin": "Eklentiyi tut",
-    "pluginSection": "Unifideck Decky eklentisi",
-    "deleteFailed": "Eklenti silinmedi."
+    "deleteFailed": "Eklenti silinmedi.",
+    "appSection": "Unifideck uygulaması",
+    "uninstallApp": "Unifideck uygulamasını kaldır",
+    "uninstallTitle": "Unifideck uygulaması kaldırılsın mı?",
+    "uninstall": "Kaldır",
+    "keepData": "Verilerimi sakla",
+    "keepDataOn": "Yeniden kurunca her şey tekrar çalışır.",
+    "keepDataOff": "Kısayolları, görselleri, oturumları ve önbelleği siler.",
+    "uninstallFailed": "Unifideck uygulaması kaldırılmadı.",
+    "deletePluginLong": "Unifideck Decky eklentisini sil"
   }
 }

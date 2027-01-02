@@ -9,15 +9,15 @@ import logging.handlers
 import os
 import shutil
 import signal
+import subprocess
 import sys
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 from unifideck.core import active_host
 
 from . import decky, handover, paths
 from .injector import Injector
-from .server import Server
+from .server import HostCall, Server
 
 logger = logging.getLogger(__name__)
 
@@ -157,16 +157,44 @@ async def _serve() -> int:
     return code
 
 
-def _host_calls(injector: Injector) -> dict[str, Callable[[], Awaitable[Any]]]:
-    async def delete_plugin() -> bool:
+def systemctl(*args: str) -> int:
+    return subprocess.run(
+        ["systemctl", "--user", *args], check=False, stderr=subprocess.DEVNULL,
+    ).returncode
+
+
+def stop_service(*, disable: bool = False) -> None:
+    systemctl(*(("disable", "--now") if disable else ("stop",)), paths.UNIT_NAME)
+
+
+def _host_calls(injector: Injector) -> dict[str, HostCall]:
+    async def delete_plugin(_args: dict[str, Any]) -> bool:
         if injector.session is None:
             return False
         return await handover.delete_plugin(injector.session)
 
-    async def can_delete_plugin() -> bool:
+    async def can_delete_plugin(_args: dict[str, Any]) -> bool:
         return await asyncio.to_thread(handover.can_delete_plugin)
 
-    return {"delete_plugin": delete_plugin, "can_delete_plugin": can_delete_plugin}
+    async def uninstall(args: dict[str, Any]) -> bool:
+        """The UI has cleaned up already if the user wanted that."""
+        from unifideck.core.cleanup_scope import CleanupScope
+
+        from .removal import start_from_service
+
+        scope = None
+        if args.get("deleteData"):
+            scope = CleanupScope(
+                bool(args.get("deleteGames")), bool(args.get("deleteSaves")),
+            )
+        proc = await asyncio.create_subprocess_exec(*start_from_service(scope))
+        return await proc.wait() == 0
+
+    return {
+        "delete_plugin": delete_plugin,
+        "can_delete_plugin": can_delete_plugin,
+        "uninstall": uninstall,
+    }
 
 
 async def _hand_over(plugin: Any, started: asyncio.Event, injector: Injector) -> None:

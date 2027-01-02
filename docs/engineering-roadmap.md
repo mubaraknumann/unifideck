@@ -85,6 +85,6 @@ Written at the v0.7.0 handoff (2026-07-02, commit c64dbe0) after an audit of the
 
 ## Horizon (unscoped)
 
-- **Companion Steam desktop app** — a separate initiative that was in early research at handoff time (CDP-based Steam integration outside Decky). Ask the maintainer before investing.
+- **The Unifideck app** (Unifideck without Decky): built, not released. What is left is in [app-release-plan.md](app-release-plan.md).
 - Frontend RPC types generated from Python signatures (extends #5).
 - Per-store API sandbox tests where stores offer staging environments.

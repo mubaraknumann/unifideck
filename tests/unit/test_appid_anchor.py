@@ -132,3 +132,16 @@ def test_unwritable_folder_still_gives_the_right_ids(steam_file, monkeypatch, ca
     assert establish_anchor([steam_file([_row("epic:a")])], NEW) == OLD
     assert shortcut_app_id(NEW, "epic:a") == generate_app_id(OLD, "epic:a")
     assert "could not save" in caplog.text
+
+
+def test_the_app_alone_gives_the_ids_the_plugin_would(steam_file, monkeypatch):
+    """Somebody who never had the plugin, and anyone after deleting all data."""
+    monkeypatch.setenv("UNIFIDECK_HOST", "standalone")
+    plugin = str(Path.home() / "homebrew/plugins/Unifideck/bin/unifideck-launcher")
+    assert establish_anchor([], NEW) == plugin
+    assert shortcut_app_id(NEW, "gog:1") == generate_app_id(plugin, "gog:1")
+    rows = [_row("gog:1", exe=NEW, keyed_on=plugin)]
+    assert establish_anchor([steam_file(rows)], NEW) == plugin
+    _restart()
+    monkeypatch.delenv("UNIFIDECK_HOST")
+    assert shortcut_app_id(NEW, "gog:1") == rows[0]["appid"]

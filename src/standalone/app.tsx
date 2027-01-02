@@ -1,5 +1,6 @@
 /** Puts Unifideck into Steam, part by part, and can take it all out again. */
 import { startUnifideck } from "../app/start-unifideck";
+import { runFullCleanup } from "../services/full-cleanup";
 import { STANDALONE_ACTIVE_KEY } from "../platform/active-host";
 import { askAboutPlugin } from "./DeletePluginModal";
 import { mountQuickAccessTab } from "./quick-access";
@@ -42,6 +43,8 @@ export function mount(build: string): Record<string, string> {
   );
   (window as unknown as Record<string, unknown>).__unifideckStandalone = {
     build,
+    // For `unifideck-host uninstall`, which has no UI of its own.
+    cleanUp: runFullCleanup,
     askAboutPlugin: () => {
       askAboutPlugin();
       return true;

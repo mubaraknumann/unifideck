@@ -1453,7 +1453,15 @@
     "deleteBody": "Unifideck 應用程式已就緒。遊戲、存檔和登入都會保留。",
     "deletePlugin": "刪除外掛程式",
     "keepPlugin": "保留外掛程式",
-    "pluginSection": "Unifideck Decky 外掛程式",
-    "deleteFailed": "外掛程式未被刪除。"
+    "deleteFailed": "外掛程式未被刪除。",
+    "appSection": "Unifideck 應用程式",
+    "uninstallApp": "解除安裝 Unifideck 應用程式",
+    "uninstallTitle": "解除安裝 Unifideck 應用程式？",
+    "uninstall": "解除安裝",
+    "keepData": "保留我的資料",
+    "keepDataOn": "重新安裝後一切恢復正常。",
+    "keepDataOff": "刪除捷徑、圖片、登入和快取。",
+    "uninstallFailed": "Unifideck 應用程式未被解除安裝。",
+    "deletePluginLong": "刪除 Unifideck Decky 外掛程式"
   }
 }

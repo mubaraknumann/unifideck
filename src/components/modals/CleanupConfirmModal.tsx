@@ -7,25 +7,19 @@
  * the backend (`core/cleanup_scope.py`).
  */
 import { FC, useState } from "react";
-import { ConfirmModal, ToggleField } from "@decky/ui";
+import { ConfirmModal } from "@decky/ui";
 import { useTranslation } from "react-i18next";
-import { SaveLossWarning } from "./SaveLossWarning";
-
-export interface CleanupChoice {
-  deleteGames: boolean;
-  deleteSaves: boolean;
-}
+import type { CleanupChoice } from "../../services/full-cleanup";
+import { CleanupToggles, DELETE_NEITHER } from "./CleanupToggles";
 
 interface Props {
   onConfirm: (choice: CleanupChoice) => void;
   closeModal?: () => void;
 }
 
-const NOTHING: CleanupChoice = { deleteGames: false, deleteSaves: false };
-
 export const CleanupConfirmModal: FC<Props> = ({ onConfirm, closeModal }) => {
   const { t } = useTranslation();
-  const [choice, setChoice] = useState(NOTHING);
+  const [choice, setChoice] = useState(DELETE_NEITHER);
 
   return (
     <ConfirmModal
@@ -41,26 +35,7 @@ export const CleanupConfirmModal: FC<Props> = ({ onConfirm, closeModal }) => {
       bHideCloseIcon={false}
       bDestructiveWarning
     >
-      <ToggleField
-        label={t("cleanup.deleteFilesLabel")}
-        description={t("cleanup.deleteFilesDescription")}
-        checked={choice.deleteGames}
-        // Turning it off also drops the saves choice, which depends on it.
-        onChange={(on) => setChoice({ ...NOTHING, deleteGames: on })}
-      />
-      {choice.deleteGames && (
-        <ToggleField
-          label={t("cleanup.deleteSavesLabel")}
-          description={t("cleanup.deleteSavesDescription")}
-          checked={choice.deleteSaves}
-          onChange={(on) => setChoice({ deleteGames: true, deleteSaves: on })}
-        />
-      )}
-      {choice.deleteSaves && (
-        <div style={{ marginTop: 12 }}>
-          <SaveLossWarning text={t("cleanup.savesWarning")} />
-        </div>
-      )}
+      <CleanupToggles choice={choice} onChange={setChoice} />
     </ConfirmModal>
   );
 };

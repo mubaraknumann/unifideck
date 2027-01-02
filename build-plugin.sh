@@ -52,6 +52,7 @@ If you do name one, it must come first.
   app quick-install
                     install the Unifideck app (no Decky, no root) to
                     ~/.local/lib/unifideck/app and start it
+  app package       make its release files in out/ (see scripts/build_standalone.sh)
   -h, --help        show this message
 
 Examples:
@@ -906,6 +907,8 @@ _stage_plugin_files() {
     for dir in py_modules bin defaults src; do
         [ -d "$SCRIPT_DIR/$dir" ] && cp -r "$SCRIPT_DIR/$dir" "$dest/"
     done
+    # The Unifideck app's own host. The plugin never runs it.
+    rm -rf "${dest:?}/py_modules/unifideck_host" "${dest:?}/bin/unifideck-host"
     cp -r "$SCRIPT_DIR/assets" "$dest/" 2>/dev/null || true
 
     # pnpm-workspace.yaml carries the builder's build-script approvals
@@ -1476,6 +1479,7 @@ quick_install() {
             sudo rsync "${rsync_opts[@]}" \
                 --exclude='__pycache__' --exclude='*.pyc' \
                 --exclude='.git' --exclude='node_modules' \
+                --exclude='unifideck_host' --exclude='unifideck-host' \
                 "$SCRIPT_DIR/$dir/" "$install_dir/$dir/"
             log_success "synced $dir/"
         fi

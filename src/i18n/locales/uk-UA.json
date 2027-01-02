@@ -1453,7 +1453,15 @@
     "deleteBody": "Застосунок Unifideck готовий. Ігри, збереження та входи залишаться.",
     "deletePlugin": "Видалити плагін",
     "keepPlugin": "Залишити плагін",
-    "pluginSection": "Плагін Unifideck для Decky",
-    "deleteFailed": "Плагін не видалено."
+    "deleteFailed": "Плагін не видалено.",
+    "appSection": "Застосунок Unifideck",
+    "uninstallApp": "Видалити застосунок Unifideck",
+    "uninstallTitle": "Видалити застосунок Unifideck?",
+    "uninstall": "Видалити",
+    "keepData": "Зберегти мої дані",
+    "keepDataOn": "Після перевстановлення все знову працюватиме.",
+    "keepDataOff": "Видаляє ярлики, обкладинки, входи та кеш.",
+    "uninstallFailed": "Застосунок Unifideck не видалено.",
+    "deletePluginLong": "Видалити плагін Unifideck для Decky"
   }
 }

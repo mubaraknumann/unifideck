@@ -4,19 +4,20 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import shutil
-import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
 from unifideck.core import active_host
+from unifideck.core.cleanup_scope import CleanupScope
 
-from . import cdp, decky, handover, paths, service
+from . import decky, paths, removal, service
 
 _UNIT = """\
 [Unit]
 Description=Unifideck
+# Quietly off when somebody deleted the folder by hand.
+ConditionPathExists={script}
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
@@ -31,12 +32,6 @@ KillMode=mixed
 [Install]
 WantedBy=default.target
 """
-
-
-def _systemctl(*args: str) -> int:
-    return subprocess.run(
-        ["systemctl", "--user", *args], check=False, stderr=subprocess.DEVNULL,
-    ).returncode
 
 
 def install() -> int:
@@ -67,10 +62,10 @@ def _enable_steam_debugging() -> None:
 
 def start() -> int:
     active_host.choose_host(active_host.STANDALONE)
-    _systemctl("daemon-reload")
-    _systemctl("reset-failed", paths.UNIT_NAME)
-    _systemctl("enable", paths.UNIT_NAME)
-    code = _systemctl("restart", paths.UNIT_NAME)
+    service.systemctl("daemon-reload")
+    service.systemctl("reset-failed", paths.UNIT_NAME)
+    service.systemctl("enable", paths.UNIT_NAME)
+    code = service.systemctl("restart", paths.UNIT_NAME)
     print("Unifideck is starting." if code == 0 else "The service did not start.")
     return code
 
@@ -80,60 +75,35 @@ def switch_to_plugin() -> int:
     if not paths.plugin_installed():
         print("The Unifideck Decky plugin is not installed. Install it first.")
         return 5
-    return _stop_standalone()
-
-
-def _stop_standalone() -> int:
     active_host.choose_host(active_host.PLUGIN)
-    _systemctl("disable", "--now", paths.UNIT_NAME)
+    service.stop_service(disable=True)
     reloaded = asyncio.run(decky.reload_plugin(step_aside=False))
     print("The Unifideck Decky plugin is active again." if reloaded
           else "The Unifideck app is off. The plugin starts when Decky does.")
     return 0
 
 
-def uninstall() -> int:
-    """Remove the Unifideck app's code. Games, saves and settings stay."""
-    _systemctl("stop", paths.UNIT_NAME)
-    if not _free_shortcuts():
-        _systemctl("start", paths.UNIT_NAME)
-        return 6
-    _stop_standalone()
-    paths.UNIT.unlink(missing_ok=True)
-    _systemctl("daemon-reload")
-    shutil.rmtree(paths.RUNTIME, ignore_errors=True)
-    if paths.APP == paths.INSTALLED_APP:
-        shutil.rmtree(paths.INSTALLED_APP)
-    print("The Unifideck app is removed. Your library, saves and settings are untouched.")
+
+
+def uninstall(args: argparse.Namespace) -> int:
+    """Remove the app. Asks about the data unless an option says."""
+    scope = None
+    if args.delete_data:
+        scope = CleanupScope(args.delete_games, args.delete_games and args.delete_saves)
+        if not args.cleaned:
+            print("Deleting Unifideck's data. This can take a few minutes...")
+            left = asyncio.run(removal.clean_up(scope))
+            for folder in left:
+                print(f"Could not delete {folder}")
+    asyncio.run(removal.remove_app(scope))
+    print("The Unifideck app is removed.")
+    if scope is None and not paths.plugin_installed():
+        print("Your data and shortcuts are kept. Games start again once the app is back.")
     return 0
 
 
-def _free_shortcuts() -> bool:
-    """Nothing may run the launcher that is about to go."""
-    try:
-        if not handover.uses_folder(paths.INSTALLED_APP):
-            return True
-        if not paths.plugin_installed():
-            print("Your games launch through the Unifideck app. Install the "
-                  "Unifideck Decky plugin first, or none of them will start.")
-            return False
-        count = asyncio.run(_move_back())
-        print(f"{count} shortcuts launch through the Unifideck Decky plugin again.")
-        return not handover.uses_folder(paths.INSTALLED_APP)
-    except (OSError, RuntimeError, TimeoutError) as e:
-        print(f"Your games still launch through the Unifideck app, so it stays: {e}")
-        return False
-
-
-async def _move_back() -> int:
-    async with cdp.connect() as session:
-        return await handover.move_shortcuts(
-            session, handover.own_launcher(), handover.plugin_launcher(),
-        )
-
-
 def status() -> int:
-    running = _systemctl("is-active", "--quiet", paths.UNIT_NAME) == 0
+    running = service.systemctl("is-active", "--quiet", paths.UNIT_NAME) == 0
     build = {}
     if (paths.APP / "dev_build.json").is_file():
         build = json.loads((paths.APP / "dev_build.json").read_text())
@@ -153,11 +123,22 @@ COMMANDS: dict[str, Callable[[], int]] = {
     "start": start,
     "status": status,
     "switch-to-plugin": switch_to_plugin,
-    "uninstall": uninstall,
 }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="unifideck-host", description=__doc__)
-    parser.add_argument("command", choices=sorted(COMMANDS))
-    return COMMANDS[parser.parse_args(argv).command]()
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in COMMANDS:
+        commands.add_parser(name)
+    remove = commands.add_parser("uninstall", help="remove the app")
+    data = remove.add_mutually_exclusive_group()
+    data.add_argument("--keep-data", action="store_true", help="the default")
+    data.add_argument("--delete-data", action="store_true",
+                      help="also shortcuts, artwork, sign-ins and caches")
+    remove.add_argument("--delete-games", action="store_true", help="also installed games")
+    remove.add_argument("--delete-saves", action="store_true",
+                        help="also Proton files and saves, only with --delete-games")
+    remove.add_argument("--cleaned", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    return uninstall(args) if args.command == "uninstall" else COMMANDS[args.command]()

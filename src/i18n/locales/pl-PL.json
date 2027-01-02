@@ -1453,7 +1453,15 @@
     "deleteBody": "Aplikacja Unifideck jest gotowa. Gry, zapisy i logowania zostają.",
     "deletePlugin": "Usuń wtyczkę",
     "keepPlugin": "Zachowaj wtyczkę",
-    "pluginSection": "Wtyczka Decky Unifideck",
-    "deleteFailed": "Wtyczka nie została usunięta."
+    "deleteFailed": "Wtyczka nie została usunięta.",
+    "appSection": "Aplikacja Unifideck",
+    "uninstallApp": "Odinstaluj aplikację Unifideck",
+    "uninstallTitle": "Odinstalować aplikację Unifideck?",
+    "uninstall": "Odinstaluj",
+    "keepData": "Zachowaj moje dane",
+    "keepDataOn": "Po ponownej instalacji wszystko znów działa.",
+    "keepDataOff": "Usuwa skróty, grafiki, logowania i pamięć podręczną.",
+    "uninstallFailed": "Aplikacja Unifideck nie została odinstalowana.",
+    "deletePluginLong": "Usuń wtyczkę Decky Unifideck"
   }
 }

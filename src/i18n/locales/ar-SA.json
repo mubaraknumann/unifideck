@@ -1453,7 +1453,15 @@
     "deleteBody": "تطبيق Unifideck جاهز. ستبقى ألعابك وملفات الحفظ وتسجيلات الدخول.",
     "deletePlugin": "حذف الإضافة",
     "keepPlugin": "الاحتفاظ بالإضافة",
-    "pluginSection": "إضافة Unifideck لـ Decky",
-    "deleteFailed": "لم تُحذف الإضافة."
+    "deleteFailed": "لم تُحذف الإضافة.",
+    "appSection": "تطبيق Unifideck",
+    "uninstallApp": "إلغاء تثبيت تطبيق Unifideck",
+    "uninstallTitle": "إلغاء تثبيت تطبيق Unifideck؟",
+    "uninstall": "إلغاء التثبيت",
+    "keepData": "الاحتفاظ ببياناتي",
+    "keepDataOn": "يعود كل شيء للعمل بعد إعادة التثبيت.",
+    "keepDataOff": "يحذف الاختصارات والصور وتسجيلات الدخول والذاكرة المؤقتة.",
+    "uninstallFailed": "لم يُلغَ تثبيت تطبيق Unifideck.",
+    "deletePluginLong": "حذف إضافة Unifideck لـ Decky"
   }
 }

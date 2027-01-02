@@ -21,6 +21,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from unifideck.core import active_host
+
 from .games_map import generate_app_id
 from .launch_options import get_full_id
 from .orphan_scan import _is_launcher_exe
@@ -30,12 +32,25 @@ logger = logging.getLogger(__name__)
 
 _FILE_NAME = "shortcut_identity.json"
 _KEY = "appid_anchor"
+_PLUGIN_LAUNCHER = "homebrew/plugins/Unifideck/bin/unifideck-launcher"
 #: Anchor per file, so a sync of a whole library reads the file once.
 _loaded: dict[Path, str | None] = {}
 
 
 def _anchor_file() -> Path:
     return Path.home() / ".local" / "share" / "unifideck" / _FILE_NAME
+
+
+def _default_anchor(launcher_path: str) -> str:
+    """For a user without shortcuts yet.
+
+    The Unifideck app takes the path the Unifideck Decky plugin would have,
+    installed or not. So a game has the same ID in both, and gets it back
+    after everything was deleted and installed again.
+    """
+    if active_host.this_host() == active_host.STANDALONE:
+        return str(Path.home() / _PLUGIN_LAUNCHER)
+    return launcher_path
 
 
 def _stored_anchor() -> str | None:
@@ -64,7 +79,9 @@ def shortcut_app_id(launcher_path: str, identity: str) -> int:
     formula; calling it with the current launcher path would re-key the
     library once the launcher moves.
     """
-    return generate_app_id(_stored_anchor() or launcher_path, identity)
+    return generate_app_id(
+        _stored_anchor() or _default_anchor(launcher_path), identity,
+    )
 
 
 def count_matches(
@@ -125,15 +142,16 @@ def establish_anchor(shortcut_files: Iterable[Path], launcher_path: str) -> str:
         for path in shortcut_files
         for row in entries_of(read_vdf_sync(str(path)).data).values()
     ]
-    matches = count_matches(rows, [stored or "", launcher_path])
+    default = _default_anchor(launcher_path)
+    matches = count_matches(rows, [stored or "", launcher_path, default])
     best = max(
         matches,
-        # On a tie the saved anchor wins, then the current launcher.
-        key=lambda path: (matches[path], path == stored, path == launcher_path),
+        # On a tie the saved anchor wins, then the default.
+        key=lambda path: (matches[path], path == stored, path == default),
         default="",
     )
     if not best or not matches[best]:
-        return stored or launcher_path
+        return stored or default
     if best != stored:
         _replace_anchor(stored, best, matches[best])
     return best

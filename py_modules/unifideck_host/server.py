@@ -28,13 +28,15 @@ _CORS = {
     "Access-Control-Max-Age": "600",
 }
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
+#: Gets the arguments the UI sent.
+HostCall = Callable[[dict[str, Any]], Awaitable[Any]]
 
 
 class Server:
     def __init__(
         self, plugin: Any, ready: Callable[[], Awaitable[Any]],
         share_scope: Callable[[int], Awaitable[bool]], dist: Path,
-        host_calls: dict[str, Callable[[], Awaitable[Any]]],
+        host_calls: dict[str, HostCall],
     ) -> None:
         self.token = secrets.token_urlsafe(32)
         self.port = 0
@@ -95,11 +97,12 @@ class Server:
 
     async def _host(self, request: web.Request) -> web.StreamResponse:
         """What only the Unifideck app has: its own host, not the backend."""
-        action = self._host_calls.get(str((await request.json()).get("method")))
+        body = await request.json()
+        action = self._host_calls.get(str(body.get("method")))
         if action is None:
             return web.json_response({"ok": False, "error": "unknown method"})
         try:
-            return web.json_response({"ok": True, "result": await action()})
+            return web.json_response({"ok": True, "result": await action(body.get("args") or {})})
         except Exception as e:
             logger.exception("host call failed")
             return web.json_response({"ok": False, "error": str(e)})

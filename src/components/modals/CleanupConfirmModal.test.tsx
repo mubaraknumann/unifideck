@@ -30,6 +30,7 @@ function find(node: unknown, type: string): Node[] {
   if (Array.isArray(node)) return node.flatMap((n) => find(n, type));
   if (!node || typeof node !== "object") return [];
   const el = node as Node;
+  if (typeof el.type === "function") return find(el.type(el.props), type);
   return [...(el.type === type ? [el] : []), ...find(el.props?.children, type)];
 }
 

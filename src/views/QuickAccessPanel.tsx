@@ -211,9 +211,9 @@ export const QuickAccessPanel: FC = () => {
                 <StoreOwnershipToggle />
                 {/* The updater installs through Decky. */}
                 {!STANDALONE && <PluginUpdater />}
-                <HostSection />
                 <CaptureLogsSection />
                 <CleanupSection />
+                <HostSection />
               </>
             ),
           },

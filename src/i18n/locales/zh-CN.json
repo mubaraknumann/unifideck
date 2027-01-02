@@ -1453,7 +1453,15 @@
     "deleteBody": "Unifideck 应用已就绪。游戏、存档和登录都会保留。",
     "deletePlugin": "删除插件",
     "keepPlugin": "保留插件",
-    "pluginSection": "Unifideck Decky 插件",
-    "deleteFailed": "插件未被删除。"
+    "deleteFailed": "插件未被删除。",
+    "appSection": "Unifideck 应用",
+    "uninstallApp": "卸载 Unifideck 应用",
+    "uninstallTitle": "卸载 Unifideck 应用？",
+    "uninstall": "卸载",
+    "keepData": "保留我的数据",
+    "keepDataOn": "重新安装后一切恢复正常。",
+    "keepDataOff": "删除快捷方式、图片、登录和缓存。",
+    "uninstallFailed": "Unifideck 应用未被卸载。",
+    "deletePluginLong": "删除 Unifideck Decky 插件"
   }
 }

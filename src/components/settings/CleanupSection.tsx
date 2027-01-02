@@ -8,40 +8,23 @@
  * deletes the `[Unifideck] *` Steam Collections, and reports
  * accurate counts via a toast.
  */
-import { FC } from "react";
+import { FC, useState } from "react";
 import { ButtonItem, showModal } from "@decky/ui";
 import { PanelSection, PanelSectionRow } from "../shared/QamSection";
 import { useTranslation } from "react-i18next";
-import { useRPCMutation } from "../../api/useRPC";
-import { rpcRoutes } from "../../api/rpc-routes";
 import { useToast } from "../../hooks/useToast";
 import { toastText, headerText } from "../../services/toast-text";
-import { deleteAllUnifideckCollections } from "../../lib/steam-bridge/collection-manager";
-import { removeLiveShortcuts } from "../../lib/steam-bridge/remove-live-shortcuts";
 import { isAppRunning } from "../../lib/steam-bridge/kit/navigation";
 import {
-  CleanupConfirmModal,
+  runFullCleanup,
   type CleanupChoice,
-} from "../modals/CleanupConfirmModal";
-
-interface CleanupResult {
-  deleted_games: number;
-  deleted_artwork_count: number;
-  logged_out_count: number;
-  deleted_stray_files_count: number;
-  deleted_residual_count: number;
-  deleted_app_ids?: number[];
-  /** Game folders that are still on disk. */
-  failed_folders?: string[];
-}
+} from "../../services/full-cleanup";
+import { CleanupConfirmModal } from "../modals/CleanupConfirmModal";
 
 export const CleanupSection: FC = () => {
   const { t } = useTranslation();
   const toast = useToast();
-  const { mutate, loading, error } = useRPCMutation<
-    [boolean, boolean],
-    CleanupResult
-  >(rpcRoutes.performFullCleanup);
+  const [loading, setLoading] = useState(false);
 
   const runCleanup = async (choice: CleanupChoice) => {
     // Feedback on confirm — the backend wipe can take several seconds.
@@ -58,30 +41,20 @@ export const CleanupSection: FC = () => {
         ),
       400,
     );
-    const result = await mutate(choice.deleteGames, choice.deleteSaves);
+    setLoading(true);
+    const result = await runFullCleanup(choice)
+      .catch((e) => {
+        console.error("[Cleanup] reset failed:", e);
+        return null;
+      })
+      .finally(() => setLoading(false));
     if (!result) {
-      console.error("[Cleanup] reset failed:", error);
       toast.error(
         headerText("toasts.header.fullReset"),
         toastText("toasts.deleteFailed"),
       );
       return;
     }
-    if (result.deleted_app_ids?.length) {
-      removeLiveShortcuts(result.deleted_app_ids);
-    }
-    await deleteAllUnifideckCollections().catch((e) =>
-      console.error("[Cleanup] delete collections failed", e),
-    );
-    // Tell the frontend its library is gone. Two mechanisms, two scopes:
-    // the backend emits SHORTCUT_INSTALL_STATE_CHANGED per cleared game
-    // (Downloads tab + per-app install flags), while this window event is
-    // the existing "re-read the whole library" hook — LibraryContext,
-    // library-filters and overview-enrichment all
-    // listen, so store tabs and counts drop to zero without a reload.
-    // Safe after the collection delete: an empty library makes
-    // `syncTab` delete leftover `[Unifideck]` collections, never create them.
-    window.dispatchEvent(new CustomEvent("unifideck-sync-completed"));
     const totalTouched =
       result.deleted_games +
       result.deleted_artwork_count +

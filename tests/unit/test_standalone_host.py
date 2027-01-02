@@ -44,10 +44,13 @@ def call(tmp_path):
             async def ready():
                 return True
 
+            async def ask(args):
+                return args or True
+
             async def share(key):
                 return key == 7
 
-            server = Server(_Plugin(), ready, share, tmp_path, {"ask": ready})
+            server = Server(_Plugin(), ready, share, tmp_path, {"ask": ask})
             await server.start()
             headers = {"X-Unifideck-Token": server.token if token is None else token}
             if origin:
@@ -236,5 +239,6 @@ def test_ui_is_taken_out_of_steam_and_a_dead_steam_is_no_problem(tmp_path):
 
 def test_host_calls_are_the_listed_ones(call):
     assert json.loads(call("POST", "/host", body={"method": "ask"})[1]) == {"ok": True, "result": True}
+    assert json.loads(call("POST", "/host", body={"method": "ask", "args": {"a": 1}})[1])["result"] == {"a": 1}
     assert json.loads(call("POST", "/host", body={"method": "other"})[1])["ok"] is False
     assert call("POST", "/host", token="x", body={"method": "ask"})[0] == 403

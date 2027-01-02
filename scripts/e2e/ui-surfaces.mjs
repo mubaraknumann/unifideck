@@ -10,12 +10,12 @@
  *   node scripts/e2e/ui-surfaces.mjs [--host localhost] [--port 8080]
  *                                     [--app <shortcut appid>] [--out <dir>]
  *
- * Needs Steam with CEF debugging, Decky with Unifideck loaded, and at least
+ * Needs Steam with CEF debugging, the Unifideck app or the Unifideck Decky plugin, and at least
  * one installed Unifideck game (picked from the Installed tab unless --app).
  * It only navigates and opens/closes the game menu; it never launches,
  * installs or uninstalls anything.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const argv = process.argv.slice(2);
@@ -119,6 +119,26 @@ async function cancelUninstallDialog() {
     cancelIn(box)?.click();
     return true;
   })()`);
+}
+
+/** Without Decky: the class from our own table for this Steam build. */
+function menuClassFromTable(clstamp) {
+  const dir = new URL(
+    "../../src/lib/steam-bridge/steam-modules/class-tables/",
+    import.meta.url,
+  );
+  const newest = readdirSync(dir)
+    .filter((f) => /^\d+\.json$/.test(f) && parseInt(f) <= Number(clstamp))
+    .sort((a, b) => parseInt(b) - parseInt(a))[0];
+  if (!newest) return null;
+  const { maps } = JSON.parse(readFileSync(new URL(newest, dir), "utf8"));
+  for (const [keys, classes] of maps) {
+    const k = keys.split(" ");
+    if (!["PlayBar", "StickyHeader", "MenuButton"].every((x) => k.includes(x)))
+      continue;
+    return classes.split("|")[k.indexOf("MenuButton")].split(" ")[0];
+  }
+  return null;
 }
 
 // ── checks ─────────────────────────────────────────────────
@@ -287,10 +307,11 @@ await check("game menu items", async () => {
   // The gear is the last play-bar button with Steam's MenuButton class
   // (the controller button shares it). Decky exposes the class on every
   // version it ships.
-  const menuClass = await shared.evaluate(
-    "window.DFL?.playSectionClasses?.MenuButton ?? null",
-  );
-  assert(menuClass, "MenuButton class unknown (window.DFL.playSectionClasses)");
+  const menuClass =
+    (await shared.evaluate(
+      "window.DFL?.playSectionClasses?.MenuButton ?? null",
+    )) ?? menuClassFromTable(build.clstamp);
+  assert(menuClass, "MenuButton class unknown (neither Decky nor our table)");
   // Our own play-bar buttons (Uninstall) also wear Steam's button classes:
   // never click anything inside our markup.
   const opened = await bpm.evaluate(`(() => {

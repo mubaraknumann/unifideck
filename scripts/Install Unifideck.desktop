@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Unifideck
+Comment=Installs or updates the Unifideck app
+Icon=steam
+Exec=sh -c "curl -fsSL https://raw.githubusercontent.com/mubaraknumann/unifideck/main/install.sh | sh; echo; echo Press Enter to close this window.; read answer"
+Terminal=true
+Categories=Game;
+StartupNotify=false

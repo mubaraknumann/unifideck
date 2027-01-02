@@ -1453,7 +1453,15 @@
     "deleteBody": "Unifideckアプリの準備ができました。ゲーム、セーブ、サインインは残ります。",
     "deletePlugin": "プラグインを削除",
     "keepPlugin": "プラグインを残す",
-    "pluginSection": "Unifideck Deckyプラグイン",
-    "deleteFailed": "プラグインは削除されませんでした。"
+    "deleteFailed": "プラグインは削除されませんでした。",
+    "appSection": "Unifideckアプリ",
+    "uninstallApp": "Unifideckアプリをアンインストール",
+    "uninstallTitle": "Unifideckアプリをアンインストールしますか？",
+    "uninstall": "アンインストール",
+    "keepData": "データを残す",
+    "keepDataOn": "再インストールすると元どおり使えます。",
+    "keepDataOff": "ショートカット、画像、サインイン、キャッシュを削除します。",
+    "uninstallFailed": "Unifideckアプリはアンインストールされませんでした。",
+    "deletePluginLong": "Unifideck Deckyプラグインを削除"
   }
 }
