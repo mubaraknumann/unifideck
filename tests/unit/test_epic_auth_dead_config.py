@@ -2,7 +2,7 @@
 
 legendary fails with ``FileExistsError`` at login when its config dir
 is symlinked to non-existent dir, resulting in "no OAuth URL". Dead
-link is now cleared, and sign-in resumes.
+link is now moved aside, and sign-in resumes.
 """
 from __future__ import annotations
 
@@ -62,15 +62,30 @@ def test_live_link_and_real_dir_are_fine(tmp_path: Path) -> None:
     assert dead_config_link({"HOME": str(tmp_path / "nope")}) is None
 
 
-def test_repair_deletes_only_a_dead_link(tmp_path: Path) -> None:
+def test_repair_moves_a_dead_link_aside(tmp_path: Path) -> None:
     (tmp_path / ".config").mkdir()
     link = tmp_path / ".config" / "legendary"
     os.symlink(tmp_path / "gone", link)
     env = {"HOME": str(tmp_path)}
 
     assert repair_dead_config_link(env) is True
-    assert not os.path.lexists(link)  # gone, legendary makes a new one
+    assert not os.path.lexists(link)  # out of the way, legendary makes a new one
+    [backup] = (tmp_path / ".config").glob("legendary.broken-*")
+    assert os.readlink(backup) == str(tmp_path / "gone")
     assert repair_dead_config_link(env) is True  # nothing to do now
+
+
+def test_moved_link_works_again_once_its_drive_is_back(tmp_path: Path) -> None:
+    (tmp_path / ".config").mkdir()
+    card = tmp_path / "card" / "legendary"
+    os.symlink(card, tmp_path / ".config" / "legendary")
+
+    assert repair_dead_config_link({"HOME": str(tmp_path)}) is True
+    card.mkdir(parents=True)
+    (card / "user.json").write_text("{}")
+
+    [backup] = (tmp_path / ".config").glob("legendary.broken-*")
+    assert (backup / "user.json").read_text() == "{}"
 
 
 def test_repair_leaves_real_folders_and_live_links(tmp_path: Path) -> None:
@@ -118,15 +133,15 @@ async def test_start_auth_fixes_dead_link_and_carries_on(
     assert not any(kw.get("error") == "legendary_config_broken" for _e, kw in bus.events)
 
 
-async def test_start_auth_stops_if_link_cant_be_removed(
+async def test_start_auth_stops_if_link_cant_be_moved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _dead_link_home(tmp_path, monkeypatch)
 
-    def refuse(_path: str) -> None:
+    def refuse(_src: str, _dst: str) -> None:
         raise PermissionError("read-only")
 
-    monkeypatch.setattr(epic_auth.os, "unlink", refuse)
+    monkeypatch.setattr(epic_auth.os, "rename", refuse)
     bus, orch = _Bus(), _Orch()
     flow = EpicAuthFlow(bus, orch, cli_path="/bin/legendary")  # type: ignore[arg-type]
 
