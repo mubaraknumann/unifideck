@@ -16,6 +16,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("@decky/ui", () => ({ gamepadTabbedPageClasses: undefined }));
 vi.mock("i18next", () => ({ default: { t: (key: string) => key } }));
 vi.mock("../library-filters", () => ({
+  getHiddenAppIds: () => new Set<number>(),
   runFilters: () => true,
   setStoreCountSink: () => {},
 }));
