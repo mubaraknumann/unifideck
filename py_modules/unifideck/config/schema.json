@@ -946,7 +946,7 @@
               "type": "boolean"
             },
             "source": {
-              "$ref": "#/$defs/nonEmptyString"
+              "type": "string"
             },
             "notice_ack_version": {
               "type": "integer",
