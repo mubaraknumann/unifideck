@@ -113,6 +113,13 @@ class UpdateStoreImpl {
     }
   };
 
+  /** Stop listening, for teardown. The next subscriber starts it again. */
+  stop(): void {
+    this._unsub?.();
+    this._unsub = null;
+    this._hydrated = false;
+  }
+
   // ── Internals ─────────────────────────────────────────
 
   private _start(): void {

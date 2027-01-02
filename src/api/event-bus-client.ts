@@ -167,10 +167,27 @@ class EventBusClientImpl {
     this.ensurePolling();
     return () => {
       set?.delete(handler);
-      if (set?.size === 0) this.subscribers.delete(name);
+      // Only its own set: after `stop()` the name may have a new one.
+      if (set?.size === 0 && this.subscribers.get(name) === set) {
+        this.subscribers.delete(name);
+      }
       if (this.subscribers.size === 0) this.stopPolling();
     };
   }
+
+  /**
+   * Drop every subscriber and stop polling: the last step of a teardown.
+   *
+   * A game page that is open at that moment stays mounted, and its
+   * components would keep this poll running against a backend that is gone.
+   * Subscribing again starts it again.
+   */
+  stop(): void {
+    this.subscribers.clear();
+    this.primedWaiters = [];
+    this.stopPolling();
+  }
+
   /**
    * Resolves once the first poll after this load has completed.
    *

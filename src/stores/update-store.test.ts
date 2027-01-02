@@ -125,4 +125,15 @@ describe("UpdateStore", () => {
     expect(UpdateStore.hasUpdate(undefined, "Sugar")).toBe(false);
     expect(UpdateStore.hasUpdate("epic", undefined)).toBe(false);
   });
+
+  it("leaves the event bus on stop, and joins again for a new subscriber", () => {
+    mockUnsub.mockClear();
+    UpdateStore.subscribe(() => undefined);
+    UpdateStore.stop();
+    expect(mockUnsub).toHaveBeenCalledTimes(1);
+
+    busHandler = null;
+    UpdateStore.subscribe(() => undefined);
+    expect(busHandler).not.toBeNull();
+  });
 });

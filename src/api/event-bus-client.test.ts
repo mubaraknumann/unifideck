@@ -186,3 +186,43 @@ describe("whenPrimed", () => {
     await EventBusClient.whenPrimed();
   });
 });
+
+describe("EventBusClient.stop", () => {
+  it("stops polling although a page still holds a subscription", async () => {
+    const { EventBusClient } = await import("./event-bus-client");
+    mockCall.mockResolvedValue([]);
+    EventBusClient.subscribe("game_stopped", vi.fn());
+    await vi.advanceTimersByTimeAsync(POLL_SLOW_MS);
+    expect(mockCall).toHaveBeenCalledTimes(1);
+
+    EventBusClient.stop();
+    await vi.advanceTimersByTimeAsync(POLL_SLOW_MS * 5);
+    expect(mockCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not start again when it is stopped during a poll", async () => {
+    const { EventBusClient } = await import("./event-bus-client");
+    let fail = (_: Error): void => undefined;
+    mockCall.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    EventBusClient.subscribe("game_stopped", vi.fn());
+    await vi.advanceTimersByTimeAsync(POLL_SLOW_MS);
+    EventBusClient.stop();
+    fail(new Error("Failed to fetch"));
+    await vi.advanceTimersByTimeAsync(POLL_SLOW_MS * 5);
+    expect(mockCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("works again for a new subscriber, whatever the old page does", async () => {
+    const { EventBusClient } = await import("./event-bus-client");
+    const leaveOldPage = EventBusClient.subscribe("game_stopped", vi.fn());
+    EventBusClient.stop();
+    const fresh = vi.fn();
+    EventBusClient.subscribe("game_stopped", fresh);
+    leaveOldPage();
+    mockCall.mockResolvedValueOnce([]).mockResolvedValue([
+      { event: "game_stopped", kwargs: {}, timestamp: 5 },
+    ]);
+    await vi.advanceTimersByTimeAsync(POLL_SLOW_MS * 2);
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+});

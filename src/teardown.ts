@@ -11,6 +11,8 @@
  * path is best-effort, an uncaught exception leaves the
  * plugin in a half-loaded state until the next reboot.
  */
+import { EventBusClient } from "./api/event-bus-client";
+import { UpdateStore } from "./stores/update-store";
 import type { RouterPatchHandle } from "./lib/steam-bridge";
 import type { CollectionManagerHandle } from "./lib/steam-bridge/collection-manager";
 import type { Unregisterable } from "./types/steam";
@@ -132,6 +134,11 @@ export function runTeardown(handles: TeardownHandles): void {
   } catch (e) {
     console.warn("[Teardown] xboxPcStore stop failed:", e);
   }
+  try {
+    UpdateStore.stop();
+  } catch (e) {
+    console.warn("[Teardown] UpdateStore stop failed:", e);
+  }
   for (const [name, dispose] of Object.entries(DISPOSERS)) {
     try {
       dispose(handles);
@@ -139,4 +146,6 @@ export function runTeardown(handles: TeardownHandles): void {
       console.warn(`[Teardown] ${name} disposal failed:`, e);
     }
   }
+  // Last, so nothing above can start it again.
+  EventBusClient.stop();
 }

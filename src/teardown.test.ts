@@ -21,6 +21,8 @@ const stops = {
   auth: vi.fn(),
   storeInfo: vi.fn(),
   xboxPc: vi.fn(),
+  updates: vi.fn(),
+  bus: vi.fn(),
 };
 
 vi.mock("./stores/sync-store", () => ({ syncStore: { stop: () => stops.sync() } }));
@@ -33,6 +35,13 @@ vi.mock("./stores/store-info-store", () => ({
 }));
 vi.mock("./stores/xbox-pc-store", () => ({
   xboxPcStore: { stop: () => stops.xboxPc() },
+}));
+
+vi.mock("./stores/update-store", () => ({
+  UpdateStore: { stop: () => stops.updates() },
+}));
+vi.mock("./api/event-bus-client", () => ({
+  EventBusClient: { stop: () => stops.bus() },
 }));
 
 /** Every key of `TeardownHandles`, with the shape each one disposes by.
@@ -99,6 +108,18 @@ describe("runTeardown", () => {
     expect(stops.storeInfo).toHaveBeenCalledTimes(1);
     // Holds the event subscription and the boot status timer.
     expect(stops.xboxPc).toHaveBeenCalledTimes(1);
+    expect(stops.updates).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops the event bus last, so nothing can start it again", async () => {
+    const { runTeardown } = await import("./teardown");
+    const { calls, handles } = buildHandles();
+    runTeardown(handles as never);
+    expect(stops.bus).toHaveBeenCalledTimes(1);
+    const busAt = stops.bus.mock.invocationCallOrder[0];
+    for (const spy of [...Object.values(calls), stops.updates]) {
+      expect(spy.mock.invocationCallOrder[0]).toBeLessThan(busAt);
+    }
   });
 
   it("tolerates absent handles", async () => {
